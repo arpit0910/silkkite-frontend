@@ -1,0 +1,150 @@
+import type { Environment, RequestDefinition, RunResult } from '../contracts/index.js';
+import { useAppStore } from '../store/useAppStore.js';
+import { executeBrowserDirect, postpeckerApi } from './client.js';
+
+const activeControllers = new Map<string, AbortController>();
+
+export interface RunRequestOptions {
+  request: RequestDefinition;
+  executionMode: 'backend-runner' | 'browser-direct';
+  environmentId?: string;
+  environmentVariables: Environment['variables'];
+  collectionVariables?: Environment['variables'];
+  globalVariables?: Environment['variables'];
+  onComplete?: () => void;
+}
+
+/**
+ * Executes a request while tracking per-request cancellation and loading state.
+ * Duplicate calls for an already in-flight requestId are ignored.
+ */
+export async function executeRequestRun(options: RunRequestOptions): Promise<RunResult | null> {
+  const {
+    request,
+    executionMode,
+    environmentId,
+    environmentVariables,
+    collectionVariables = [],
+    globalVariables,
+    onComplete,
+  } = options;
+  if (activeControllers.has(request.id)) {
+    return null;
+  }
+
+  const resolvedGlobals =
+    globalVariables ?? useAppStore.getState().globalVariablesByWorkspace[request.workspaceId] ?? [];
+
+  let requestWithCookies = request;
+  let targetHost = '';
+  try {
+    targetHost = new URL(request.urlTemplate).hostname;
+  } catch {
+    targetHost = '';
+  }
+  if (request.settings.sendCookies && targetHost) {
+    const stored = useAppStore
+      .getState()
+      .cookies.filter((c) => targetHost === c.domain || targetHost.endsWith(`.${c.domain}`));
+    const hasCookieHeader = request.headers.some((h) => h.enabled && h.key.toLowerCase() === 'cookie');
+    if (stored.length > 0 && !hasCookieHeader) {
+      requestWithCookies = {
+        ...request,
+        headers: [
+          ...request.headers,
+          {
+            id: `cookie-auto-${Date.now()}`,
+            key: 'Cookie',
+            value: stored.map((c) => `${c.name}=${c.value}`).join('; '),
+            enabled: true,
+          },
+        ],
+      };
+    }
+  }
+
+  const controller = new AbortController();
+  activeControllers.set(request.id, controller);
+  useAppStore.getState().setSending(request.id, true);
+
+  try {
+    const result =
+      executionMode === 'browser-direct'
+        ? await executeBrowserDirect(
+            requestWithCookies,
+            [...resolvedGlobals, ...collectionVariables, ...environmentVariables],
+            controller.signal,
+          )
+        : await postpeckerApi.executeViaBackend(
+            {
+              request: requestWithCookies,
+              environmentId,
+              environmentVariables,
+              collectionVariables,
+              globalVariables: resolvedGlobals,
+              iterationData: {},
+              executionMode: 'backend-runner',
+            },
+            controller.signal,
+          );
+    if (request.settings.storeCookies && targetHost && result.cookies?.length) {
+      useAppStore.getState().mergeResponseCookies(targetHost, result.cookies);
+    }
+    useAppStore.getState().setResponse(request.id, result);
+    onComplete?.();
+    return result;
+  } catch (err) {
+    const aborted = controller.signal.aborted;
+    const fallback: RunResult = {
+      runId: `err-${Date.now()}`,
+      requestId: request.id,
+      executionMode,
+      status: aborted ? 'cancelled' : 'failed',
+      statusCode: null,
+      statusText: '',
+      headers: [],
+      cookies: [],
+      bodyText: null,
+      bodyBase64: null,
+      contentType: null,
+      byteCount: 0,
+      truncated: false,
+      timings: { totalMs: 0, dnsMs: null, connectMs: null, tlsMs: null, ttfbMs: null, downloadMs: null },
+      assertions: [],
+      consoleOutput: [],
+      error: {
+        category: aborted ? 'cancelled' : 'transport',
+        code: aborted ? 'REQUEST_CANCELLED' : 'EXECUTION_FAILED',
+        message: aborted ? 'Request cancelled' : err instanceof Error ? err.message : 'Execution failed',
+      },
+      startedAt: new Date().toISOString(),
+      finishedAt: new Date().toISOString(),
+    };
+    useAppStore.getState().setResponse(request.id, fallback);
+    return fallback;
+  } finally {
+    if (activeControllers.get(request.id) === controller) {
+      activeControllers.delete(request.id);
+    }
+    useAppStore.getState().setSending(request.id, false);
+  }
+}
+
+/**
+ * Cancels an in-flight request by ID. Safe to call repeatedly.
+ */
+export function cancelRequestRun(requestId: string): boolean {
+  const controller = activeControllers.get(requestId);
+  if (!controller) return false;
+  controller.abort();
+  return true;
+}
+
+/**
+ * Cancels all in-flight requests (e.g., on workspace switch or unmount).
+ */
+export function cancelAllRequestRuns(): void {
+  for (const controller of activeControllers.values()) {
+    controller.abort();
+  }
+}

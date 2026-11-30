@@ -1,0 +1,59 @@
+@import "tailwindcss";
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@import "./ui/tokens.css";
+
+[role="dialog"] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+[role="dialog"] select,
+[role="dialog"] textarea {
+  padding: 0.5rem 0.75rem;
+  line-height: 1.4;
+}
+
+[role="dialog"] input.pr-9 {
+  padding-right: 2.25rem;
+}
+
+[role="dialog"] input.pl-8 {
+  padding-left: 2rem;
+}
+
+[role="dialog"] label > span:first-child {
+  display: block;
+  margin-bottom: 0.375rem;
+}
+
+/* Minimal, near-invisible scrollbars across sidebar and panels */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.14) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.14);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.35);
+}
+
+[data-theme="dark"] * {
+  scrollbar-color: rgba(148, 163, 184, 0.1) transparent;
+}
+
+[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.1);
+}
+
+[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.28);
+}

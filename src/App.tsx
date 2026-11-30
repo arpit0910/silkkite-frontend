@@ -1,0 +1,701 @@
+import { useEffect, useRef, useState } from 'react';
+import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
+import { io, type Socket } from 'socket.io-client';
+import { Activity, Clock, FileCode2, FolderKanban, Globe, Layers, Server, Sparkles, Users, Webhook, Workflow } from 'lucide-react';
+import { StatusState } from './ui/index.js';
+import { ApiClientError, getSessionToken, postpeckerApi } from './api/client.js';
+import { flushOfflineQueue, loadOfflineQueue } from './api/offlineQueue.js';
+import { AdminModal } from './components/AdminModal.js';
+import { AiAssistModal } from './components/AiAssistModal.js';
+import { AuthModal } from './components/AuthModal.js';
+import { CatalogModal, WebhookModal } from './components/CatalogAndWebhooksModal.js';
+import { CollectionModal } from './components/CollectionModal.js';
+import { CommandPalette } from './components/CommandPalette.js';
+import { ConflictModal } from './components/ConflictModal.js';
+import { CookieModal } from './components/CookieModal.js';
+import { DialogModal } from './components/DialogModal.js';
+import { DocsPortal } from './components/DocsPortal.js';
+import { FlowsModal } from './components/FlowsModal.js';
+import { FolderModal } from './components/FolderModal.js';
+import { GlobalVarsModal } from './components/GlobalVarsModal.js';
+import { ImportModal } from './components/ImportModal.js';
+import { InfoPages, type InfoPageKind } from './components/InfoPages.js';
+import { LandingPage, WebsiteChrome } from './components/LandingPage.js';
+import { ProfileModal } from './components/ProfileModal.js';
+import { RequestEditor } from './components/RequestEditor.js';
+import { ResponseInspector } from './components/ResponseInspector.js';
+import { RunnerModal } from './components/RunnerModal.js';
+import { Sidebar } from './components/Sidebar.js';
+import { SpecDesignerModal } from './components/SpecDesignerModal.js';
+import { TopBar } from './components/TopBar.js';
+import { WorkspaceModal } from './components/WorkspaceModal.js';
+import { useAppStore } from './store/useAppStore.js';
+
+function readOfflineCache<T>(key: string): T | undefined {
+  try {
+    if (typeof localStorage === 'undefined') return undefined;
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function writeOfflineCache(key: string, value: unknown): void {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: 1,
+      refetchOnWindowFocus: false,
+    },
+  },
+});
+
+function WorkspaceShell() {
+  const rqClient = useQueryClient();
+  const {
+    activeWorkspaceId,
+    setActiveWorkspaceId,
+    openTabs,
+    sidebarTab,
+    setSidebarTab,
+    setAdminModalOpen,
+    setAuthModalOpen,
+    infoPage,
+    setInfoPage,
+    executionMode,
+    sessionToken,
+  } = useAppStore();
+  const [browserOnline, setBrowserOnline] = useState(
+    typeof navigator !== 'undefined' ? navigator.onLine : true,
+  );
+  const [pathname, setPathname] = useState(
+    typeof window !== 'undefined' ? window.location.pathname : '/',
+  );
+  const [commandOpen, setCommandOpen] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [flowsOpen, setFlowsOpen] = useState(false);
+  const [specsOpen, setSpecsOpen] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
+  const [webhooksOpen, setWebhooksOpen] = useState(false);
+  const syncSocketRef = useRef<Socket | null>(null);
+  const [sidebarWidth, setSidebarWidth] = useState<number>(() => {
+    try {
+      const saved = Number(localStorage.getItem('sk_sidebar_width'));
+      return Number.isFinite(saved) && saved >= 180 && saved <= 560 ? saved : 248;
+    } catch {
+      return 248;
+    }
+  });
+  const [responseHeight, setResponseHeight] = useState<number>(() => {
+    try {
+      const saved = Number(localStorage.getItem('sk_response_height'));
+      return Number.isFinite(saved) && saved >= 140 && saved <= 640 ? saved : 288;
+    } catch {
+      return 288;
+    }
+  });
+
+  const startSidebarResize = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const startWidth = sidebarWidth;
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+    const onMove = (moveEvent: MouseEvent) => {
+      const next = Math.max(180, Math.min(560, startWidth + (moveEvent.clientX - startX)));
+      setSidebarWidth(next);
+      try {
+        localStorage.setItem('sk_sidebar_width', String(next));
+      } catch {
+        // ignore storage errors
+      }
+    };
+    const onUp = () => {
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+  };
+
+  const startResponseResize = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const startY = e.clientY;
+    const startHeight = responseHeight;
+    document.body.style.cursor = 'row-resize';
+    document.body.style.userSelect = 'none';
+    const onMove = (moveEvent: MouseEvent) => {
+      const next = Math.max(140, Math.min(640, startHeight + (startY - moveEvent.clientY)));
+      setResponseHeight(next);
+      try {
+        localStorage.setItem('sk_response_height', String(next));
+      } catch {
+        // ignore storage errors
+      }
+    };
+    const onUp = () => {
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+  };
+  const [catalogOpen, setCatalogOpen] = useState(false);
+
+  useEffect(() => {
+    const onPopState = () => setPathname(window.location.pathname);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCommandOpen((o) => !o);
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, []);
+
+  const navigateTo = (path: string) => {
+    if (typeof window !== 'undefined' && window.location.pathname !== path) {
+      window.history.pushState(null, '', path);
+      setPathname(path);
+    }
+    setInfoPage(null);
+  };
+
+  const docsToken = pathname.startsWith('/docs/') ? pathname.slice('/docs/'.length).replace(/\/+$/, '') : '';
+  const normalizedPath = pathname === '/' ? '/' : pathname.replace(/\/+$/, '');
+  const websiteInfoPage: InfoPageKind | null =
+    normalizedPath === '/features'
+      ? 'features'
+      : normalizedPath === '/help'
+        ? 'help'
+        : normalizedPath === '/faq'
+          ? 'faq'
+          : null;
+  const isPlatformRoute = normalizedPath === '/home';
+
+  useEffect(() => {
+    const hasDirty = openTabs.some((t) => t.dirty);
+    if (!hasDirty) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [openTabs]);
+
+  useEffect(() => {
+    const onOnline = () => {
+      setBrowserOnline(true);
+      if (activeWorkspaceId) {
+        void flushOfflineQueue(activeWorkspaceId, postpeckerApi.pushSync).then((res) => {
+          if (res.flushed > 0) {
+            rqClient.invalidateQueries({ queryKey: ['workspace-tree', activeWorkspaceId] });
+          }
+        });
+      }
+    };
+    const onOffline = () => setBrowserOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, [activeWorkspaceId, rqClient]);
+
+  const isSignedIn = Boolean(sessionToken);
+
+  const meQuery = useQuery({
+    queryKey: ['me', sessionToken],
+    queryFn: postpeckerApi.me,
+    enabled: isSignedIn,
+  });
+
+  useEffect(() => {
+    useAppStore.getState().setUserRole(meQuery.data?.user.role ?? null);
+  }, [meQuery.data?.user.role]);
+
+  const workspacesQuery = useQuery({
+    queryKey: ['workspaces', sessionToken],
+    queryFn: async () => {
+      const res = await postpeckerApi.listWorkspaces();
+      writeOfflineCache('postpecker:cache:workspaces', res);
+      return res;
+    },
+    initialData: () => readOfflineCache<Awaited<ReturnType<typeof postpeckerApi.listWorkspaces>>>('postpecker:cache:workspaces'),
+    enabled: isSignedIn,
+  });
+
+  const workspaces = workspacesQuery.data?.items ?? [];
+  const hasValidWorkspace = workspaces.some((w) => w.id === activeWorkspaceId);
+
+  useEffect(() => {
+    if (workspaces.length > 0 && !hasValidWorkspace) {
+      setActiveWorkspaceId(workspaces[0]!.id);
+    }
+  }, [workspaces, hasValidWorkspace, setActiveWorkspaceId]);
+
+  const treeQuery = useQuery({
+    queryKey: ['workspace-tree', activeWorkspaceId, sessionToken],
+    queryFn: async () => {
+      const res = await postpeckerApi.listWorkspaceTree(activeWorkspaceId);
+      writeOfflineCache(`postpecker:cache:tree:${activeWorkspaceId}`, res);
+      return res;
+    },
+    initialData: () =>
+      readOfflineCache<Awaited<ReturnType<typeof postpeckerApi.listWorkspaceTree>>>(`postpecker:cache:tree:${activeWorkspaceId}`),
+    enabled: isSignedIn && hasValidWorkspace,
+  });
+
+  const envQuery = useQuery({
+    queryKey: ['environments', activeWorkspaceId, sessionToken],
+    queryFn: async () => {
+      const res = await postpeckerApi.listEnvironments(activeWorkspaceId);
+      const sanitized = {
+        items: res.items.map((e) => ({
+          ...e,
+          variables: e.variables.map((v) => (v.isSecret ? { ...v, value: '' } : v)),
+        })),
+      };
+      writeOfflineCache(`postpecker:cache:env:${activeWorkspaceId}`, sanitized);
+      return res;
+    },
+    initialData: () =>
+      readOfflineCache<Awaited<ReturnType<typeof postpeckerApi.listEnvironments>>>(`postpecker:cache:env:${activeWorkspaceId}`),
+    enabled: isSignedIn && hasValidWorkspace,
+  });
+
+  const historyQuery = useQuery({
+    queryKey: ['history', activeWorkspaceId, sessionToken],
+    queryFn: () => postpeckerApi.listHistory(activeWorkspaceId),
+    enabled: isSignedIn && hasValidWorkspace,
+  });
+
+  const isPermissionDenied =
+    (meQuery.error instanceof ApiClientError && meQuery.error.status === 403) ||
+    (workspacesQuery.error instanceof ApiClientError && workspacesQuery.error.status === 403);
+  const showLanding = !infoPage && !websiteInfoPage && !isPermissionDenied && !isPlatformRoute;
+
+  const backendReachable = browserOnline && !meQuery.isError;
+  const organisationId = meQuery.data?.user.organisationId ?? 'org-default';
+
+  useEffect(() => {
+    if (!activeWorkspaceId) return;
+    const apiBase = import.meta.env.VITE_API_BASE_URL || '';
+    const origin = apiBase.startsWith('http') ? new URL(apiBase).origin : window.location.origin;
+    const socket = io(`${origin}/sync`, {
+      auth: { token: getSessionToken() ?? undefined },
+      transports: ['websocket', 'polling'],
+    });
+    syncSocketRef.current = socket;
+    socket.on('connect', () => {
+      socket.emit('sync:subscribe', { workspaceId: activeWorkspaceId });
+      socket.emit('presence:focus', {
+        workspaceId: activeWorkspaceId,
+        requestId: useAppStore.getState().activeTabId,
+      });
+    });
+    socket.on('sync:hint', () => {
+      rqClient.invalidateQueries({ queryKey: ['workspace-tree', activeWorkspaceId] });
+    });
+    socket.on('presence:state', (payload: { members?: Array<{ socketId: string; userId: string; email: string; displayName: string; requestId: string | null }> }) => {
+      useAppStore.getState().setPresenceMembers(payload.members ?? []);
+    });
+    return () => {
+      syncSocketRef.current = null;
+      socket.disconnect();
+    };
+  }, [activeWorkspaceId, rqClient]);
+
+  const activeTabIdForPresence = useAppStore((s) => s.activeTabId);
+  useEffect(() => {
+    const sock = syncSocketRef.current;
+    if (!sock || !sock.connected || !activeWorkspaceId) return;
+    sock.emit('presence:focus', {
+      workspaceId: activeWorkspaceId,
+      requestId: activeTabIdForPresence,
+    });
+  }, [activeWorkspaceId, activeTabIdForPresence]);
+
+  if (docsToken) {
+    return <DocsPortal token={docsToken} onBack={() => navigateTo('/')} />;
+  }
+
+  if (websiteInfoPage) {
+    return (
+      <>
+        <WebsiteChrome
+          activePath={`/${websiteInfoPage}`}
+          isSignedIn={isSignedIn}
+          onNavigate={navigateTo}
+          onOpenWorkspace={() => navigateTo('/home')}
+          onSignIn={() => {
+            navigateTo('/home');
+            setAuthModalOpen(true, 'login');
+          }}
+          onSignUp={() => {
+            navigateTo('/home');
+            setAuthModalOpen(true, 'register');
+          }}
+        >
+          <InfoPages
+            page={websiteInfoPage}
+            variant="website"
+            onNavigate={(page) => navigateTo(`/${page}`)}
+            onClose={() => navigateTo('/')}
+          />
+        </WebsiteChrome>
+        <AuthModal />
+      </>
+    );
+  }
+
+  return (
+    <div className="flex h-screen flex-col bg-[var(--pp-bg)] text-[var(--pp-text)]">
+      {!showLanding ? (
+        <TopBar
+          workspaces={workspaces}
+          environments={envQuery.data?.items ?? []}
+          online={backendReachable}
+          userEmail={meQuery.data?.user.email}
+          userDisplayName={meQuery.data?.user.displayName}
+          userRole={meQuery.data?.user.role}
+          organisationName={meQuery.data?.organisation?.name}
+          onToggleMobileNav={() => setMobileNavOpen((prev) => !prev)}
+        />
+      ) : null}
+
+      {!browserOnline && !showLanding ? (
+        <div className="p-4">
+          <StatusState
+            kind="offline"
+            title="You are offline"
+            description="Browser network is offline. Reconnect to sync changes with the SilkKite backend."
+          />
+        </div>
+      ) : null}
+
+      {infoPage ? (
+        <InfoPages page={infoPage} onNavigate={setInfoPage} onClose={() => setInfoPage(null)} />
+      ) : isPermissionDenied ? (
+        <div className="flex flex-1 items-center justify-center p-8">
+          <StatusState
+            kind="permission_denied"
+            title="Permission denied"
+            description="Your account does not have membership access to this organisation or workspace."
+          />
+        </div>
+      ) : showLanding ? (
+        <LandingPage
+          isSignedIn={isSignedIn}
+          onNavigate={navigateTo}
+          onOpenWorkspace={() => navigateTo('/home')}
+          onSignIn={() => {
+            navigateTo('/home');
+            setAuthModalOpen(true, 'login');
+          }}
+          onSignUp={() => {
+            navigateTo('/home');
+            setAuthModalOpen(true, 'register');
+          }}
+          onOpenInfo={(page) => navigateTo(`/${page}`)}
+        />
+      ) : !isSignedIn ? (
+        <main className="flex min-h-0 flex-1 items-center justify-center p-6">
+          <div className="w-full max-w-md space-y-4 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-6 text-center shadow-lg">
+            <h2 className="text-base font-semibold text-[var(--pp-text)]">
+              Sign in to access the API Platform
+            </h2>
+            <p className="text-xs text-[var(--pp-text-muted)]">
+              Please sign in or create an account to view collections, run requests, and manage environments.
+            </p>
+            <div className="flex justify-center gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setAuthModalOpen(true, 'login')}
+                className="rounded-md border border-[var(--pp-border)] bg-[var(--pp-surface-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--pp-text)] hover:opacity-90"
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                onClick={() => setAuthModalOpen(true, 'register')}
+                className="rounded-md bg-[var(--pp-accent-strong)] px-3 py-1.5 text-xs font-medium text-[var(--pp-accent-contrast)] hover:opacity-90"
+              >
+                Sign Up
+              </button>
+            </div>
+          </div>
+        </main>
+      ) : (
+        <main className="relative flex min-h-0 flex-1 overflow-hidden">
+          {mobileNavOpen ? (
+            <div
+              role="presentation"
+              onClick={() => setMobileNavOpen(false)}
+              className="fixed inset-0 z-30 bg-black/50 md:hidden"
+            />
+          ) : null}
+          <div
+            className={`${
+              mobileNavOpen
+                ? 'fixed inset-y-12 left-0 z-40 flex bg-[var(--pp-surface)] shadow-2xl'
+                : 'hidden md:flex'
+            } min-h-0 shrink-0`}
+          >
+            <nav
+              aria-label="Primary sections"
+              className="flex w-16 shrink-0 flex-col items-center gap-1 border-r border-[var(--pp-border)] bg-[var(--pp-surface)] py-2"
+            >
+              {([
+                ['collections', 'Collections', FolderKanban],
+                ['environments', 'Envs', Layers],
+                ['history', 'History', Clock],
+                ['monitors', 'Monitors', Activity],
+                ['mocks', 'Mocks', Server],
+              ] as const).map(([key, label, Icon]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setSidebarTab(key)}
+                  className={`flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[10px] font-medium transition-colors ${sidebarTab === key
+                    ? 'bg-[var(--sk-selected)] text-[var(--sk-brand)]'
+                    : 'text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]'
+                    }`}
+                >
+                  <Icon className="h-4 w-4" />
+                  <span>{label}</span>
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileNavOpen(false);
+                  setAdminModalOpen(true);
+                }}
+                className="flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[10px] font-medium text-[var(--pp-text-muted)] transition-colors hover:text-[var(--pp-text)]"
+              >
+                <Users className="h-4 w-4" />
+                <span>Team</span>
+              </button>
+              <button
+                type="button"
+                title="Feature Tests & API Flows"
+                onClick={() => {
+                  setMobileNavOpen(false);
+                  setFlowsOpen(true);
+                }}
+                className="flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[10px] font-medium text-[var(--pp-text-muted)] transition-colors hover:text-[var(--pp-text)]"
+              >
+                <Workflow className="h-4 w-4" />
+                <span>Tests</span>
+              </button>
+              <button
+                type="button"
+                title="OpenAPI Spec Designer"
+                onClick={() => {
+                  setMobileNavOpen(false);
+                  setSpecsOpen(true);
+                }}
+                className="flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[10px] font-medium text-[var(--pp-text-muted)] transition-colors hover:text-[var(--pp-text)]"
+              >
+                <FileCode2 className="h-4 w-4" />
+                <span>Specs</span>
+              </button>
+              <button
+                type="button"
+                title="SilkKite AI Assistant"
+                onClick={() => {
+                  setMobileNavOpen(false);
+                  setAiOpen(true);
+                }}
+                className="flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[10px] font-medium text-[var(--pp-text-muted)] transition-colors hover:text-[var(--pp-text)]"
+              >
+                <Sparkles className="h-4 w-4" />
+                <span>AI</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileNavOpen(false);
+                  setWebhooksOpen(true);
+                }}
+                className="flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[10px] font-medium text-[var(--pp-text-muted)] transition-colors hover:text-[var(--pp-text)]"
+              >
+                <Webhook className="h-4 w-4" />
+                <span>Hooks</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileNavOpen(false);
+                  setCatalogOpen(true);
+                }}
+                className="flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[10px] font-medium text-[var(--pp-text-muted)] transition-colors hover:text-[var(--pp-text)]"
+              >
+                <Globe className="h-4 w-4" />
+                <span>Catalog</span>
+              </button>
+            </nav>
+            <Sidebar
+              collections={treeQuery.data?.items ?? []}
+              folders={treeQuery.data?.folders ?? []}
+              requests={treeQuery.data?.requests ?? []}
+              examples={treeQuery.data?.examples ?? []}
+              environments={envQuery.data?.items ?? []}
+              history={historyQuery.data?.items ?? []}
+              workspaceName={workspaces.find((w) => w.id === activeWorkspaceId)?.name ?? 'My Workspace'}
+              isLoading={treeQuery.isLoading || workspacesQuery.isLoading}
+              error={(treeQuery.error ?? workspacesQuery.error) as Error | null}
+              widthPx={sidebarWidth}
+            />
+          </div>
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Resize sidebar width"
+            title="Drag to resize sidebar (double-click to reset)"
+            onMouseDown={startSidebarResize}
+            onDoubleClick={() => {
+              setSidebarWidth(248);
+              try {
+                localStorage.setItem('sk_sidebar_width', '248');
+              } catch {
+                // ignore
+              }
+            }}
+            className="hidden w-1 -ml-0.5 shrink-0 cursor-col-resize bg-transparent transition-colors hover:bg-[var(--pp-accent)]/40 active:bg-[var(--pp-accent)] md:block"
+          />
+          <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+            <RequestEditor
+              environments={envQuery.data?.items ?? []}
+              collections={treeQuery.data?.items ?? []}
+              requests={treeQuery.data?.requests ?? []}
+            />
+            <div
+              role="separator"
+              aria-orientation="horizontal"
+              aria-label="Resize response inspector height"
+              title="Drag to resize response panel (double-click to reset)"
+              onMouseDown={startResponseResize}
+              onDoubleClick={() => {
+                setResponseHeight(288);
+                try {
+                  localStorage.setItem('sk_response_height', '288');
+                } catch {
+                  // ignore
+                }
+              }}
+              className="h-1.5 shrink-0 cursor-row-resize bg-transparent transition-colors hover:bg-[var(--pp-accent)]/40 active:bg-[var(--pp-accent)]"
+            />
+            <ResponseInspector heightPx={responseHeight} />
+          </div>
+        </main>
+      )}
+
+      {!showLanding ? (
+        <footer className="flex h-7 shrink-0 items-center justify-between border-t border-[var(--pp-border)] bg-[var(--pp-surface)] px-3 text-[11px] text-[var(--pp-text-muted)]">
+          <div className="flex items-center gap-3">
+            <span>{backendReachable ? '● Cloud / Local Synced' : '○ Offline (Cached)'}</span>
+            {loadOfflineQueue(activeWorkspaceId).length > 0 ? (
+              <span className="text-[var(--pp-warning)]">
+                Queued: {loadOfflineQueue(activeWorkspaceId).length}
+              </span>
+            ) : null}
+            <span>Team: {meQuery.data?.organisation?.name ?? organisationId}</span>
+          </div>
+          <div className="flex items-center gap-3">
+            <span>Mode: {executionMode === 'backend-runner' ? 'Backend Runner' : 'Browser Direct'}</span>
+            <span>SilkKite Web</span>
+            <nav aria-label="Footer links" className="flex items-center gap-3 border-l border-[var(--pp-border)] pl-3">
+              {(['features', 'help', 'faq'] as const).map((page) => (
+                <button
+                  key={page}
+                  type="button"
+                  aria-current={infoPage === page ? 'page' : undefined}
+                  onClick={() => navigateTo(`/${page}`)}
+                  className={`capitalize transition-colors hover:text-[var(--pp-text)] ${
+                    infoPage === page ? 'font-semibold text-[var(--pp-text)] underline underline-offset-2' : ''
+                  }`}
+                >
+                  {page === 'faq' ? 'FAQ' : page}
+                </button>
+              ))}
+            </nav>
+          </div>
+        </footer>
+      ) : null}
+
+      <ImportModal />
+      <CollectionModal collections={treeQuery.data?.items ?? []} requests={treeQuery.data?.requests ?? []} />
+      <FolderModal folders={treeQuery.data?.folders ?? []} />
+      <GlobalVarsModal />
+      <CookieModal />
+      <WorkspaceModal workspaces={workspaces} />
+      <DialogModal />
+      <ConflictModal />
+      <AuthModal />
+      <ProfileModal user={meQuery.data?.user} organisation={meQuery.data?.organisation} />
+      <AdminModal organisationId={organisationId} />
+      <RunnerModal
+        collections={treeQuery.data?.items ?? []}
+        requests={treeQuery.data?.requests ?? []}
+        environments={envQuery.data?.items ?? []}
+      />
+      <FlowsModal
+        open={flowsOpen}
+        onClose={() => setFlowsOpen(false)}
+        requests={treeQuery.data?.requests ?? []}
+        environments={envQuery.data?.items ?? []}
+      />
+      <WebhookModal open={webhooksOpen} onClose={() => setWebhooksOpen(false)} />
+      <CatalogModal open={catalogOpen} onClose={() => setCatalogOpen(false)} />
+      <AiAssistModal open={aiOpen} onClose={() => setAiOpen(false)} />
+      <SpecDesignerModal
+        open={specsOpen}
+        workspaceId={activeWorkspaceId}
+        onClose={() => setSpecsOpen(false)}
+        onCollectionSynced={() => {
+          rqClient.invalidateQueries({ queryKey: ['workspace-tree', activeWorkspaceId] });
+        }}
+      />
+      <CommandPalette
+        collections={treeQuery.data?.items ?? []}
+        requests={treeQuery.data?.requests ?? []}
+        environments={envQuery.data?.items ?? []}
+        open={commandOpen}
+        onClose={() => setCommandOpen(false)}
+        onOpenFlows={() => setFlowsOpen(true)}
+        onOpenWebhooks={() => setWebhooksOpen(true)}
+        onOpenCatalog={() => setCatalogOpen(true)}
+      />
+    </div>
+  );
+}
+
+export function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <WorkspaceShell />
+    </QueryClientProvider>
+  );
+}

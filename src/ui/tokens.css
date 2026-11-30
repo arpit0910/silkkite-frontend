@@ -1,0 +1,85 @@
+:root,
+[data-theme='light'] {
+  --sk-brand: #5145CD;
+  --sk-brand-hover: #4034B3;
+  --sk-teal: #0F766E;
+  --sk-selected: #EEECFF;
+  --sk-code-surface: #F6F7FB;
+  --sk-btn-secondary-bg: #172039;
+  --sk-btn-secondary-hover: #263254;
+  --sk-btn-secondary-text: #FFFFFF;
+
+  --pp-bg: #F7F8FC;
+  --pp-surface: #FFFFFF;
+  --pp-surface-elevated: #F1F3F9;
+  --pp-border: #E1E5EF;
+  --pp-text: #172039;
+  --pp-text-muted: #5D657B;
+  --pp-accent: #5145CD;
+  --pp-accent-strong: #4034B3;
+  --pp-accent-contrast: #FFFFFF;
+  --pp-success: #13734A;
+  --pp-warning: #92400E;
+  --pp-danger: #B42318;
+  --pp-focus-ring: #5145CD;
+  --pp-font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --pp-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+[data-theme='dark'] {
+  --sk-brand: #A49BFF;
+  --sk-brand-hover: #C1BBFF;
+  --sk-teal: #5EEAD4;
+  --sk-selected: #302A52;
+  --sk-code-surface: #111525;
+  --sk-btn-secondary-bg: #E6E9F4;
+  --sk-btn-secondary-hover: #FFFFFF;
+  --sk-btn-secondary-text: #101321;
+
+  --pp-bg: #101321;
+  --pp-surface: #171B2C;
+  --pp-surface-elevated: #1F243A;
+  --pp-border: #30364C;
+  --pp-text: #F0F2FA;
+  --pp-text-muted: #A8B0C6;
+  --pp-accent: #A49BFF;
+  --pp-accent-strong: #C1BBFF;
+  --pp-accent-contrast: #101321;
+  --pp-success: #6EE7A0;
+  --pp-warning: #FCD34D;
+  --pp-danger: #FF9C93;
+  --pp-focus-ring: #A49BFF;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background-color: var(--pp-bg);
+  color: var(--pp-text);
+  font-family: var(--pp-font-sans);
+}
+
+:focus-visible {
+  outline: 1px solid var(--pp-focus-ring);
+  outline-offset: 1px;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: none;
+  border-color: var(--pp-focus-ring);
+}
