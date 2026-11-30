@@ -1196,11 +1196,14 @@ export async function executeBrowserDirect(
       body: ['GET', 'HEAD'].includes(req.method.toUpperCase()) ? undefined : body,
       signal: requestSignal,
     });
+    const responseAt = performance.now();
+    const roundMs = (v: number) => Math.round(Math.max(0, v) * 100) / 100;
     const contentType = res.headers.get('content-type');
     const isText =
       !contentType ||
       /text\/|json|xml|javascript|x-www-form-urlencoded/i.test(contentType);
     const buffer = await res.arrayBuffer();
+    const finishedAtPerf = performance.now();
     const bytes = new Uint8Array(buffer);
     const text = isText ? new TextDecoder().decode(bytes) : null;
     let bodyBase64: string | null = null;
@@ -1213,6 +1216,38 @@ export async function executeBrowserDirect(
     }
     const resHeaders: Array<{ name: string; value: string }> = [];
     res.headers.forEach((value, name) => resHeaders.push({ name, value }));
+
+    let dnsMs: number | null = null;
+    let connectMs: number | null = null;
+    let tlsMs: number | null = null;
+    let ttfbMs = roundMs(responseAt - start);
+    let downloadMs = roundMs(finishedAtPerf - responseAt);
+    let totalMs = roundMs(finishedAtPerf - start);
+    if (typeof performance.getEntriesByName === 'function') {
+      const entries = performance.getEntriesByName(resolvedUrl.toString(), 'resource') as PerformanceResourceTiming[];
+      const latest = entries[entries.length - 1];
+      if (latest && latest.responseStart > 0) {
+        if (latest.domainLookupEnd > latest.domainLookupStart) {
+          dnsMs = roundMs(latest.domainLookupEnd - latest.domainLookupStart);
+        }
+        if (latest.connectEnd > latest.connectStart) {
+          const tcpEnd = latest.secureConnectionStart > 0 ? latest.secureConnectionStart : latest.connectEnd;
+          connectMs = roundMs(tcpEnd - latest.connectStart);
+          if (latest.secureConnectionStart > 0) {
+            tlsMs = roundMs(latest.connectEnd - latest.secureConnectionStart);
+          }
+        }
+        if (latest.requestStart > 0 && latest.responseStart >= latest.requestStart) {
+          ttfbMs = roundMs(latest.responseStart - latest.requestStart);
+        }
+        if (latest.responseEnd >= latest.responseStart) {
+          downloadMs = roundMs(latest.responseEnd - latest.responseStart);
+        }
+        if (latest.duration > 0) {
+          totalMs = roundMs(latest.duration);
+        }
+      }
+    }
 
     return {
       runId: `browser-${Date.now()}`,
@@ -1229,12 +1264,12 @@ export async function executeBrowserDirect(
       byteCount: bytes.byteLength,
       truncated: false,
       timings: {
-        totalMs: performance.now() - start,
-        dnsMs: null,
-        connectMs: null,
-        tlsMs: null,
-        ttfbMs: null,
-        downloadMs: null,
+        totalMs,
+        dnsMs,
+        connectMs,
+        tlsMs,
+        ttfbMs,
+        downloadMs,
       },
       assertions: [],
       consoleOutput: [],
@@ -1262,7 +1297,7 @@ export async function executeBrowserDirect(
       byteCount: 0,
       truncated: false,
       timings: {
-        totalMs: performance.now() - start,
+        totalMs: Math.round(Math.max(0, performance.now() - start) * 100) / 100,
         dnsMs: null,
         connectMs: null,
         tlsMs: null,
