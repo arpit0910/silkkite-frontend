@@ -519,28 +519,9 @@ export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
                 </span>
               );
             })()}
-            {(() => {
-              const encoder = new TextEncoder();
-              const headersBytes = res.headers.reduce(
-                (acc, h) => acc + encoder.encode(`${h.name}: ${h.value}\r\n`).byteLength,
-                0,
-              );
-              const totalBytes = res.byteCount + headersBytes;
-              const formatBytes = (n: number) =>
-                n < 1024
-                  ? `${n} B`
-                  : n < 1024 * 1024
-                    ? `${(n / 1024).toFixed(1)} KB`
-                    : `${(n / (1024 * 1024)).toFixed(2)} MB`;
-              return (
-                <span
-                  className="inline-flex items-center rounded-md border border-violet-500/35 bg-violet-500/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-violet-700 dark:text-violet-300"
-                  title={`Total: ${totalBytes.toLocaleString()} B (Body: ${res.byteCount.toLocaleString()} B · Headers: ${headersBytes.toLocaleString()} B)`}
-                >
-                  {formatBytes(totalBytes)}
-                </span>
-              );
-            })()}
+            <span className="inline-flex items-center rounded-md border border-violet-500/35 bg-violet-500/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-violet-700 dark:text-violet-300">
+              {res.byteCount} B
+            </span>
             {res.truncated ? <Badge tone="warning">Truncated</Badge> : null}
             {formatted.invalidJson ? <Badge tone="warning">Invalid JSON</Badge> : null}
             {res.bodyText ? (
@@ -974,10 +955,7 @@ export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
                   ['Download', res.timings.downloadMs, 'bg-amber-500'],
                 ].map(([label, val, color]) => {
                   const num = typeof val === 'number' ? val : 0;
-                  const pct =
-                    res.timings.totalMs > 0 && typeof val === 'number'
-                      ? Math.min(100, Math.max(val > 0 ? 3 : 0, Math.round((num / res.timings.totalMs) * 100)))
-                      : 0;
+                  const pct = res.timings.totalMs > 0 ? Math.min(100, Math.round((num / res.timings.totalMs) * 100)) : 0;
                   return (
                     <div key={String(label)} className="rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] p-2">
                       <div className="flex justify-between text-[10px] text-[var(--pp-text-muted)]">

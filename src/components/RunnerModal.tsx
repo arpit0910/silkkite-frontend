@@ -23,6 +23,9 @@ export function RunnerModal({ collections, requests, environments }: RunnerModal
   const [dataContent, setDataContent] = useState('');
   const [virtualUsers, setVirtualUsers] = useState(5);
   const [iterationsPerVu, setIterationsPerVu] = useState(5);
+  const [loadProfile, setLoadProfile] = useState<'steady' | 'burst-spam' | 'spike' | 'ramp-up'>('steady');
+  const [thinkTimeMs, setThinkTimeMs] = useState(0);
+  const [maxRequests, setMaxRequests] = useState('');
   const [maxP95Ms, setMaxP95Ms] = useState('');
   const [minPassRate, setMinPassRate] = useState('');
   const [distributed, setDistributed] = useState(false);
@@ -63,6 +66,9 @@ export function RunnerModal({ collections, requests, environments }: RunnerModal
           {
             virtualUsers,
             iterationsPerVu,
+            profile: loadProfile,
+            thinkTimeMs: loadProfile === 'burst-spam' ? 0 : thinkTimeMs,
+            maxRequests: maxRequests.trim() ? Number(maxRequests) : undefined,
             environmentVariables: activeEnv?.variables ?? [],
             maxP95Ms: maxP95Ms.trim() ? Number(maxP95Ms) : undefined,
             minPassRate: minPassRate.trim() ? Number(minPassRate) : undefined,
@@ -195,6 +201,43 @@ export function RunnerModal({ collections, requests, environments }: RunnerModal
                 placeholder="Optional"
                 value={minPassRate}
                 onChange={(e) => setMinPassRate(e.target.value)}
+                className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1 text-[var(--pp-text)]"
+              />
+            </label>
+            <label className="space-y-1">
+              <span className="block font-semibold text-[var(--pp-text)]">Traffic Profile</span>
+              <select
+                value={loadProfile}
+                onChange={(e) => setLoadProfile(e.target.value as 'steady' | 'burst-spam' | 'spike' | 'ramp-up')}
+                className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1 text-[var(--pp-text)]"
+              >
+                <option value="steady">Steady Load</option>
+                <option value="burst-spam">Spam / Burst Flood (0ms delay)</option>
+                <option value="spike">Traffic Spike</option>
+                <option value="ramp-up">Gradual Ramp-Up</option>
+              </select>
+            </label>
+            <label className="space-y-1">
+              <span className="block font-semibold text-[var(--pp-text)]">Think Time (ms)</span>
+              <input
+                type="number"
+                min={0}
+                max={10000}
+                disabled={loadProfile === 'burst-spam'}
+                value={loadProfile === 'burst-spam' ? 0 : thinkTimeMs}
+                onChange={(e) => setThinkTimeMs(Math.max(0, Math.min(10000, Number(e.target.value) || 0)))}
+                className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1 text-[var(--pp-text)] disabled:opacity-50"
+              />
+            </label>
+            <label className="space-y-1 md:col-span-2">
+              <span className="block font-semibold text-[var(--pp-text)]">Max Requests Cap (1-5000)</span>
+              <input
+                type="number"
+                min={1}
+                max={5000}
+                placeholder="Optional (caps total spam/load requests)"
+                value={maxRequests}
+                onChange={(e) => setMaxRequests(e.target.value)}
                 className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1 text-[var(--pp-text)]"
               />
             </label>
@@ -358,11 +401,30 @@ export function RunnerModal({ collections, requests, environments }: RunnerModal
               <Badge tone={loadSummary.slaPassed ? 'success' : 'danger'}>
                 {loadSummary.slaPassed ? 'SLA PASSED' : 'SLA FAILED'}
               </Badge>
+              {loadSummary.profile && (
+                <Badge tone="info">{loadSummary.profile.toUpperCase()}</Badge>
+              )}
+              {(loadSummary.rateLimitedCount ?? 0) > 0 && (
+                <Badge tone="warning">429 Rate Limited: {loadSummary.rateLimitedCount}</Badge>
+              )}
               <span>VUs: {loadSummary.virtualUsers}</span>
               <span>RPS: {loadSummary.rps}</span>
               <span>Requests: {loadSummary.passedRequests}/{loadSummary.totalRequests} passed</span>
               <span>Duration: {loadSummary.durationMs} ms</span>
             </div>
+            {loadSummary.statusBreakdown && Object.keys(loadSummary.statusBreakdown).length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-semibold text-[var(--pp-text-muted)]">HTTP Status Breakdown:</span>
+                {Object.entries(loadSummary.statusBreakdown).map(([code, count]) => (
+                  <Badge
+                    key={code}
+                    tone={code.startsWith('2') ? 'success' : code === '429' ? 'warning' : 'danger'}
+                  >
+                    {code}: {count}
+                  </Badge>
+                ))}
+              </div>
+            )}
             {loadSummary.latencyMs && (
               <div className="grid grid-cols-3 gap-2 md:grid-cols-6">
                 {(['min', 'avg', 'p50', 'p95', 'p99', 'max'] as const).map((k) => (

@@ -52,7 +52,7 @@ export function getSessionToken(): string | null {
   return sessionToken;
 }
 
-async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function apiFetch<T>(path: string, init: RequestInit = {}, retried = false): Promise<T> {
   const headers = new Headers(init.headers);
   if (init.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
@@ -69,6 +69,10 @@ async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
       parsed = (await res.json()) as ApiError;
     } catch {
       parsed = undefined;
+    }
+    if (res.status === 401 && parsed?.code === 'INVALID_TOKEN' && sessionToken && !retried) {
+      setSessionToken(null);
+      return apiFetch<T>(path, init, true);
     }
     throw new ApiClientError(res.status, parsed?.message ?? `HTTP ${res.status}`, parsed);
   }
@@ -389,6 +393,9 @@ export const postpeckerApi = {
     payload: {
       virtualUsers: number;
       iterationsPerVu: number;
+      profile?: 'steady' | 'burst-spam' | 'spike' | 'ramp-up';
+      thinkTimeMs?: number;
+      maxRequests?: number;
       environmentVariables: Environment['variables'];
       maxP95Ms?: number;
       minPassRate?: number;
@@ -400,10 +407,13 @@ export const postpeckerApi = {
     apiFetch<{
       runId: string;
       distributed?: boolean;
+      profile?: 'steady' | 'burst-spam' | 'spike' | 'ramp-up';
       virtualUsers: number;
       totalRequests: number;
       passedRequests: number;
       failedRequests: number;
+      rateLimitedCount?: number;
+      statusBreakdown?: Record<string, number>;
       durationMs?: number;
       rps?: number;
       avgMs?: number;
@@ -1196,14 +1206,11 @@ export async function executeBrowserDirect(
       body: ['GET', 'HEAD'].includes(req.method.toUpperCase()) ? undefined : body,
       signal: requestSignal,
     });
-    const responseAt = performance.now();
-    const roundMs = (v: number) => Math.round(Math.max(0, v) * 100) / 100;
     const contentType = res.headers.get('content-type');
     const isText =
       !contentType ||
       /text\/|json|xml|javascript|x-www-form-urlencoded/i.test(contentType);
     const buffer = await res.arrayBuffer();
-    const finishedAtPerf = performance.now();
     const bytes = new Uint8Array(buffer);
     const text = isText ? new TextDecoder().decode(bytes) : null;
     let bodyBase64: string | null = null;
@@ -1216,38 +1223,6 @@ export async function executeBrowserDirect(
     }
     const resHeaders: Array<{ name: string; value: string }> = [];
     res.headers.forEach((value, name) => resHeaders.push({ name, value }));
-
-    let dnsMs: number | null = null;
-    let connectMs: number | null = null;
-    let tlsMs: number | null = null;
-    let ttfbMs = roundMs(responseAt - start);
-    let downloadMs = roundMs(finishedAtPerf - responseAt);
-    let totalMs = roundMs(finishedAtPerf - start);
-    if (typeof performance.getEntriesByName === 'function') {
-      const entries = performance.getEntriesByName(resolvedUrl.toString(), 'resource') as PerformanceResourceTiming[];
-      const latest = entries[entries.length - 1];
-      if (latest && latest.responseStart > 0) {
-        if (latest.domainLookupEnd > latest.domainLookupStart) {
-          dnsMs = roundMs(latest.domainLookupEnd - latest.domainLookupStart);
-        }
-        if (latest.connectEnd > latest.connectStart) {
-          const tcpEnd = latest.secureConnectionStart > 0 ? latest.secureConnectionStart : latest.connectEnd;
-          connectMs = roundMs(tcpEnd - latest.connectStart);
-          if (latest.secureConnectionStart > 0) {
-            tlsMs = roundMs(latest.connectEnd - latest.secureConnectionStart);
-          }
-        }
-        if (latest.requestStart > 0 && latest.responseStart >= latest.requestStart) {
-          ttfbMs = roundMs(latest.responseStart - latest.requestStart);
-        }
-        if (latest.responseEnd >= latest.responseStart) {
-          downloadMs = roundMs(latest.responseEnd - latest.responseStart);
-        }
-        if (latest.duration > 0) {
-          totalMs = roundMs(latest.duration);
-        }
-      }
-    }
 
     return {
       runId: `browser-${Date.now()}`,
@@ -1264,12 +1239,12 @@ export async function executeBrowserDirect(
       byteCount: bytes.byteLength,
       truncated: false,
       timings: {
-        totalMs,
-        dnsMs,
-        connectMs,
-        tlsMs,
-        ttfbMs,
-        downloadMs,
+        totalMs: performance.now() - start,
+        dnsMs: null,
+        connectMs: null,
+        tlsMs: null,
+        ttfbMs: null,
+        downloadMs: null,
       },
       assertions: [],
       consoleOutput: [],
@@ -1297,7 +1272,7 @@ export async function executeBrowserDirect(
       byteCount: 0,
       truncated: false,
       timings: {
-        totalMs: Math.round(Math.max(0, performance.now() - start) * 100) / 100,
+        totalMs: performance.now() - start,
         dnsMs: null,
         connectMs: null,
         tlsMs: null,
