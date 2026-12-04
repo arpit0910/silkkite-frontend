@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
 import { io, type Socket } from 'socket.io-client';
-import { Activity, Clock, FileCode2, FolderKanban, Globe, Layers, Server, Sparkles, Users, Webhook, Workflow } from 'lucide-react';
+import { Activity, Clock, FileCode2, FolderKanban, Globe, Layers, Server, Sparkles, Terminal, Users, Webhook, Workflow } from 'lucide-react';
 import { StatusState } from './ui/index.js';
 import { ApiClientError, getSessionToken, postpeckerApi } from './api/client.js';
 import { flushOfflineQueue, loadOfflineQueue } from './api/offlineQueue.js';
@@ -12,6 +12,7 @@ import { CatalogModal, WebhookModal } from './components/CatalogAndWebhooksModal
 import { CollectionModal } from './components/CollectionModal.js';
 import { CommandPalette } from './components/CommandPalette.js';
 import { ConflictModal } from './components/ConflictModal.js';
+import { ConsoleDrawer } from './components/ConsoleDrawer.js';
 import { CookieModal } from './components/CookieModal.js';
 import { DialogModal } from './components/DialogModal.js';
 import { DocsPortal } from './components/DocsPortal.js';
@@ -73,6 +74,11 @@ function WorkspaceShell() {
     setInfoPage,
     executionMode,
     sessionToken,
+    consoleOpen,
+    setConsoleOpen,
+    consoleEntries,
+    sessionRevokedMessage,
+    setSessionRevokedMessage,
   } = useAppStore();
   const [browserOnline, setBrowserOnline] = useState(
     typeof navigator !== 'undefined' ? navigator.onLine : true,
@@ -201,6 +207,17 @@ function WorkspaceShell() {
     window.addEventListener('beforeunload', onBeforeUnload);
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
   }, [openTabs]);
+
+  useEffect(() => {
+    const onRevoked = (ev: Event) => {
+      const detail = (ev as CustomEvent<string>).detail;
+      setSessionRevokedMessage(detail || 'Signed in on another device. This session was signed out.');
+      setAuthModalOpen(true, 'login');
+      rqClient.invalidateQueries();
+    };
+    window.addEventListener('pp:session-revoked', onRevoked);
+    return () => window.removeEventListener('pp:session-revoked', onRevoked);
+  }, [rqClient, setAuthModalOpen, setSessionRevokedMessage]);
 
   useEffect(() => {
     const onOnline = () => {
@@ -612,9 +629,37 @@ function WorkspaceShell() {
         </main>
       )}
 
+      {sessionRevokedMessage ? (
+        <div className="flex items-center justify-between border-b border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-xs text-amber-800 dark:text-amber-200">
+          <span>{sessionRevokedMessage}</span>
+          <button
+            type="button"
+            onClick={() => setSessionRevokedMessage(null)}
+            className="ml-4 font-semibold underline"
+          >
+            Dismiss
+          </button>
+        </div>
+      ) : null}
+
+      {!showLanding ? (
+        <ConsoleDrawer />
+      ) : null}
+
       {!showLanding ? (
         <footer className="flex h-7 shrink-0 items-center justify-between border-t border-[var(--pp-border)] bg-[var(--pp-surface)] px-3 text-[11px] text-[var(--pp-text-muted)]">
           <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setConsoleOpen(!consoleOpen)}
+              className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 transition-colors hover:bg-[var(--pp-surface-2)] hover:text-[var(--pp-text)] ${
+                consoleOpen ? 'font-semibold text-[var(--pp-accent)]' : ''
+              }`}
+            >
+              <Terminal className="h-3 w-3" />
+              <span>Console</span>
+              {consoleEntries.length > 0 ? <span>({consoleEntries.length})</span> : null}
+            </button>
             <span>{backendReachable ? '● Cloud / Local Synced' : '○ Offline (Cached)'}</span>
             {loadOfflineQueue(activeWorkspaceId).length > 0 ? (
               <span className="text-[var(--pp-warning)]">

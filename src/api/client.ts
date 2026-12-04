@@ -74,6 +74,16 @@ async function apiFetch<T>(path: string, init: RequestInit = {}, retried = false
       setSessionToken(null);
       return apiFetch<T>(path, init, true);
     }
+    if (res.status === 401 && parsed?.code === 'SESSION_REVOKED') {
+      setSessionToken(null);
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('pp:session-revoked', {
+            detail: parsed?.message ?? 'Signed in on another device. This session has been signed out.',
+          }),
+        );
+      }
+    }
     throw new ApiClientError(res.status, parsed?.message ?? `HTTP ${res.status}`, parsed);
   }
   return (await res.json()) as T;
@@ -86,6 +96,32 @@ export const postpeckerApi = {
       user: { userId: string; email: string; displayName: string; organisationId: string; role: string };
       organisation: { id: string; name: string } | null;
     }>('/me'),
+  logout: () => apiFetch<{ ok: boolean }>('/auth/logout', { method: 'POST' }),
+  listPersonalAccessTokens: () =>
+    apiFetch<{
+      items: Array<{
+        id: string;
+        name: string;
+        tokenPrefix: string;
+        scopes: string[];
+        expiresAt: string | null;
+        lastUsedAt: string | null;
+        createdAt: string;
+        revokedAt: string | null;
+      }>;
+    }>('/auth/tokens'),
+  createPersonalAccessToken: (payload: { name: string; scopes?: string[]; expiresInDays?: number | null }) =>
+    apiFetch<{
+      id: string;
+      name: string;
+      tokenPrefix: string;
+      token: string;
+      scopes: string[];
+      expiresAt: string | null;
+      createdAt: string;
+    }>('/auth/tokens', { method: 'POST', body: JSON.stringify(payload) }),
+  revokePersonalAccessToken: (id: string) =>
+    apiFetch<{ revoked: boolean }>(`/auth/tokens/${id}`, { method: 'DELETE' }),
   devLogin: (payload: {
     email: string;
     displayName?: string;

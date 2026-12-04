@@ -9,6 +9,7 @@ import { useAppStore } from '../store/useAppStore.js';
 import { CollectionEditor } from './CollectionModal.js';
 import { uiConfirm, uiPrompt } from './DialogModal.js';
 import { MultiEnvModal } from './MultiEnvModal.js';
+import { buildVariableSuggestions } from './VariableInput.js';
 
 const STANDARD_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
 
@@ -888,6 +889,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
             aria-label="Request URL"
             type="text"
             value={req.urlTemplate}
+            list="pp-url-var-suggestions"
             onScroll={(e) => {
               if (urlOverlayRef.current) {
                 urlOverlayRef.current.scrollLeft = e.currentTarget.scrollLeft;
@@ -902,6 +904,20 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
             placeholder="https://api.example.com/v1/resource or {{baseUrl}}/health"
             className="relative z-10 w-full bg-transparent px-3 py-1.5 font-mono text-xs text-transparent caret-[var(--pp-text)] placeholder:text-[var(--pp-text-muted)] focus:outline-none selection:bg-[#5145CD]/25"
           />
+          <datalist id="pp-url-var-suggestions">
+            {buildVariableSuggestions(
+              activeEnv?.variables ?? [],
+              collections.find((c) => c.id === req.collectionId)?.variables ?? [],
+              useAppStore.getState().globalVariablesByWorkspace[activeWorkspaceId] ?? [],
+            ).map((s) => (
+              <option
+                key={`${s.scope}-${s.key}`}
+                value={`${req.urlTemplate.replace(/\{\{[^}]*$/, '')}{{${s.key}}}`}
+              >
+                {`${s.scope}: ${s.isSecret ? '••••••' : s.value}`}
+              </option>
+            ))}
+          </datalist>
           {urlHovered && req.urlTemplate.trim() !== ''
             ? (() => {
                 const activeCol = collections.find((c) => c.id === req.collectionId);

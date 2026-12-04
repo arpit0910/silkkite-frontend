@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Badge, Button, StatusState } from '../ui/index.js';
-import { BookmarkPlus, ChevronsDownUp, ChevronsUpDown, Copy, Download, Pencil, Sparkles, Trash2, WrapText } from 'lucide-react';
+import { BookmarkPlus, ChevronsDownUp, ChevronsUpDown, Copy, Download, GitCompare, Pencil, Sparkles, Trash2, Wand2, WrapText } from 'lucide-react';
 import { postpeckerApi } from '../api/client.js';
+import { computeLineDiff, templatizeJsonAsFakerMock } from '../api/diff.js';
 import { useAppStore } from '../store/useAppStore.js';
 import { uiAlert, uiConfirm, uiPrompt } from './DialogModal.js';
 import { JsonTreeViewer } from './JsonTreeViewer.js';
@@ -292,7 +293,8 @@ export function validateResponseContract(
 export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
   const queryClient = useQueryClient();
   const { activeWorkspaceId, activeTabId, activeCollectionTabId, activeEnvironmentId, openTabs, responsesByRequestId, isSendingByRequestId, updateActiveDraft } = useAppStore();
-  const [tab, setTab] = useState<'body' | 'headers' | 'cookies' | 'tests' | 'console' | 'visualize' | 'examples' | 'types' | 'contract' | 'security' | 'promote'>('body');
+  const [tab, setTab] = useState<'body' | 'headers' | 'cookies' | 'tests' | 'console' | 'visualize' | 'examples' | 'diff' | 'types' | 'contract' | 'security' | 'promote'>('body');
+  const [diffBaselineId, setDiffBaselineId] = useState<string>('');
   const [bodyView, setBodyView] = useState<'pretty' | 'raw' | 'preview'>('pretty');
   const [wrapLines, setWrapLines] = useState(true);
   const [indentSize, setIndentSize] = useState<2 | 4>(2);
@@ -378,7 +380,7 @@ export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pp-border)] px-4 py-2 text-xs">
         <div className="flex flex-wrap items-center gap-3">
-          {(['body', 'headers', 'cookies', 'tests', 'console', 'visualize', 'examples', 'types', 'contract', 'security', 'promote'] as const).map((t) => (
+          {(['body', 'headers', 'cookies', 'tests', 'console', 'visualize', 'examples', 'diff', 'types', 'contract', 'security', 'promote'] as const).map((t) => (
             <button
               key={t}
               type="button"
@@ -561,6 +563,37 @@ export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
                 }}
               >
                 <BookmarkPlus className="h-3 w-3" /> Save Example
+              </Button>
+            ) : null}
+            {res.statusCode && res.bodyText !== null ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={saveExampleMutation.isPending}
+                title="Generate a dynamic Faker mock example from this response"
+                onClick={() => {
+                  const mockBody = templatizeJsonAsFakerMock(res.bodyText ?? '');
+                  saveExampleMutation.mutate({
+                    workspaceId: activeWorkspaceId,
+                    requestId: activeTabId,
+                    name: `Faker Mock (${res.statusCode})`,
+                    statusCode: res.statusCode!,
+                    headers: res.headers,
+                    bodyText: mockBody,
+                  });
+                  const activeTab = openTabs.find((t) => t.id === activeTabId);
+                  let mockPath = '/mock';
+                  try {
+                    mockPath = new URL(
+                      (activeTab?.draft.urlTemplate ?? '').replace(/\{\{[^}]+\}\}/g, 'http://mock.local'),
+                    ).pathname;
+                  } catch {
+                    mockPath = '/mock';
+                  }
+                  setGeneratedNote(`Faker mock saved! Endpoint: /api/v1/mock/${activeWorkspaceId}${mockPath}`);
+                }}
+              >
+                <Wand2 className="h-3 w-3" /> Generate Mock
               </Button>
             ) : null}
             {res.statusCode ? (
@@ -799,6 +832,84 @@ export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
               description="Call pm.visualizer.set(template, data) in a post-response script to render HTML here."
             />
           )
+        ) : tab === 'diff' ? (
+          (() => {
+            const examples = examplesQuery.data?.items ?? [];
+            const pastRuns = (historyQuery.data?.items ?? []).filter(
+              (h) => h.requestId === activeTabId && h.runId !== res.runId,
+            );
+            const candidates: Array<{ id: string; label: string; body: string; status: number | null }> = [
+              ...examples.map((ex) => ({
+                id: `ex:${ex.id}`,
+                label: `Example: ${ex.name} (${ex.statusCode})`,
+                body: ex.body ?? '',
+                status: ex.statusCode,
+              })),
+              ...pastRuns.map((h) => ({
+                id: `run:${h.runId}`,
+                label: `History: ${new Date(h.startedAt).toLocaleTimeString()} (${h.statusCode ?? h.status})`,
+                body: h.bodyText ?? '',
+                status: h.statusCode,
+              })),
+            ];
+            if (candidates.length === 0) {
+              return (
+                <StatusState
+                  kind="empty"
+                  title="Nothing to diff against"
+                  description="Save an Example or run this request at least twice to compare responses."
+                />
+              );
+            }
+            const selected = candidates.find((c) => c.id === diffBaselineId) ?? candidates[0]!;
+            const prettyCurrent = formatResponseBody(res.bodyText, res.contentType, 'pretty', false).text;
+            const prettyBaseline = formatResponseBody(selected.body, res.contentType, 'pretty', false).text;
+            const diffLines = computeLineDiff(prettyBaseline, prettyCurrent);
+            const addedCount = diffLines.filter((l) => l.kind === 'add').length;
+            const removedCount = diffLines.filter((l) => l.kind === 'remove').length;
+            return (
+              <div className="space-y-2 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] p-2">
+                  <div className="flex items-center gap-2">
+                    <GitCompare className="h-3.5 w-3.5 text-[var(--pp-accent)]" />
+                    <span className="font-semibold text-[var(--pp-text)]">Baseline:</span>
+                    <select
+                      value={selected.id}
+                      onChange={(e) => setDiffBaselineId(e.target.value)}
+                      className="rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2 py-1 text-xs text-[var(--pp-text)]"
+                    >
+                      {candidates.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="flex items-center gap-2 font-mono text-[11px]">
+                    <span className="text-emerald-600 dark:text-emerald-400">+{addedCount} added</span>
+                    <span className="text-rose-600 dark:text-rose-400">-{removedCount} removed</span>
+                  </div>
+                </div>
+                <pre className="max-h-72 overflow-auto rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] p-2 font-mono text-[11px]">
+                  {diffLines.map((line, idx) => (
+                    <div
+                      key={idx}
+                      className={
+                        line.kind === 'add'
+                          ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                          : line.kind === 'remove'
+                            ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                            : 'text-[var(--pp-text-muted)]'
+                      }
+                    >
+                      {line.kind === 'add' ? '+ ' : line.kind === 'remove' ? '- ' : '  '}
+                      {line.text}
+                    </div>
+                  ))}
+                </pre>
+              </div>
+            );
+          })()
         ) : tab === 'types' ? (
           <div className="space-y-2 text-xs">
             <div className="flex items-center justify-between">

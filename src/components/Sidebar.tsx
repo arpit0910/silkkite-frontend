@@ -1286,6 +1286,69 @@ export function Sidebar({
                 <Plus className="h-3.5 w-3.5" /> New
               </Button>
             </div>
+            {(monitorsQuery.data?.items ?? []).length > 0 || history.length > 0 ? (() => {
+              const mons = monitorsQuery.data?.items ?? [];
+              const runs = history.slice(0, 30);
+              const healthyMons = mons.filter((m) => m.lastStatus === 'completed').length;
+              const activeMons = mons.filter((m) => Boolean(m.lastStatus)).length;
+              const uptimePct =
+                activeMons > 0
+                  ? Math.round((healthyMons / activeMons) * 100)
+                  : runs.length > 0
+                    ? Math.round((runs.filter((r) => r.status === 'completed').length / runs.length) * 100)
+                    : 100;
+              const latencies = runs.map((r) => r.timings.totalMs).filter((ms) => ms > 0);
+              const sorted = [...latencies].sort((a, b) => a - b);
+              const avgMs = latencies.length > 0 ? latencies.reduce((a, b) => a + b, 0) / latencies.length : 0;
+              const p95Ms = sorted.length > 0 ? sorted[Math.min(sorted.length - 1, Math.floor(0.95 * (sorted.length - 1)))]! : 0;
+              const errRate = runs.length > 0 ? Math.round((runs.filter((r) => r.status !== 'completed' || (r.statusCode ?? 200) >= 500).length / runs.length) * 100) : 0;
+              const maxLat = Math.max(1, ...latencies);
+              const sparkPoints = latencies
+                .slice(0, 20)
+                .reverse()
+                .map((v, i, arr) => {
+                  const x = arr.length > 1 ? (i / (arr.length - 1)) * 180 : 90;
+                  const y = 26 - (v / maxLat) * 22;
+                  return `${x.toFixed(1)},${y.toFixed(1)}`;
+                })
+                .join(' ');
+              return (
+                <div className="space-y-2 rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] p-2.5">
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">
+                    Uptime &amp; Latency Trend
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5 font-mono text-[11px]">
+                    <div className="rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1">
+                      <div className="text-[9px] text-[var(--pp-text-muted)]">Uptime</div>
+                      <div className="font-semibold text-emerald-600 dark:text-emerald-400">{uptimePct}%</div>
+                    </div>
+                    <div className="rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1">
+                      <div className="text-[9px] text-[var(--pp-text-muted)]">Error Rate</div>
+                      <div className={`font-semibold ${errRate > 0 ? 'text-rose-500' : 'text-[var(--pp-text)]'}`}>{errRate}%</div>
+                    </div>
+                    <div className="rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1">
+                      <div className="text-[9px] text-[var(--pp-text-muted)]">Avg Latency</div>
+                      <div className="font-semibold text-[var(--pp-text)]">{avgMs.toFixed(0)} ms</div>
+                    </div>
+                    <div className="rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1">
+                      <div className="text-[9px] text-[var(--pp-text-muted)]">p95 Latency</div>
+                      <div className="font-semibold text-amber-600 dark:text-amber-400">{p95Ms.toFixed(0)} ms</div>
+                    </div>
+                  </div>
+                  {latencies.length > 1 ? (
+                    <svg viewBox="0 0 180 30" className="h-8 w-full overflow-visible rounded bg-[var(--pp-surface)] p-1">
+                      <polyline
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                        className="text-[var(--pp-accent)]"
+                        points={sparkPoints}
+                      />
+                    </svg>
+                  ) : null}
+                </div>
+              );
+            })() : null}
             {(monitorsQuery.data?.items ?? []).length === 0 ? (
               <StatusState
                 kind="empty"

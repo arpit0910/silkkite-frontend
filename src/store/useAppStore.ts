@@ -143,6 +143,23 @@ function applyThemeToDocument(resolved: 'light' | 'dark', pref: ThemePreference)
   }
 }
 
+export interface ConsoleLogEntry {
+  id: string;
+  timestamp: string;
+  requestId: string;
+  method: string;
+  url: string;
+  executionMode: 'backend-runner' | 'browser-direct';
+  status: 'completed' | 'failed' | 'cancelled';
+  statusCode: number | null;
+  totalMs: number;
+  byteCount: number;
+  requestHeaders: Array<{ key: string; value: string }>;
+  responseHeaders: Array<{ name: string; value: string }>;
+  consoleOutput: string[];
+  errorMessage?: string | null;
+}
+
 interface AppState {
   theme: 'light' | 'dark';
   themePreference: ThemePreference;
@@ -213,6 +230,13 @@ interface AppState {
   infoPage: 'help' | 'faq' | 'features' | null;
   setInfoPage: (page: 'help' | 'faq' | 'features' | null) => void;
   setActiveConflict: (conflict: ConflictState | null) => void;
+  consoleOpen: boolean;
+  setConsoleOpen: (open: boolean) => void;
+  consoleEntries: ConsoleLogEntry[];
+  pushConsoleEntry: (entry: ConsoleLogEntry) => void;
+  clearConsoleEntries: () => void;
+  sessionRevokedMessage: string | null;
+  setSessionRevokedMessage: (msg: string | null) => void;
 }
 
 export const useAppStore = create<AppState>((set) => {
@@ -495,5 +519,15 @@ export const useAppStore = create<AppState>((set) => {
     infoPage: null,
     setInfoPage: (infoPage) => set({ infoPage }),
     setActiveConflict: (activeConflict) => set({ activeConflict }),
+    consoleOpen: false,
+    setConsoleOpen: (consoleOpen) => set({ consoleOpen }),
+    consoleEntries: [],
+    pushConsoleEntry: (entry) =>
+      set((state) => ({
+        consoleEntries: [entry, ...state.consoleEntries].slice(0, 200),
+      })),
+    clearConsoleEntries: () => set({ consoleEntries: [] }),
+    sessionRevokedMessage: null,
+    setSessionRevokedMessage: (sessionRevokedMessage) => set({ sessionRevokedMessage }),
   };
 });

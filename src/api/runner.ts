@@ -91,6 +91,23 @@ export async function executeRequestRun(options: RunRequestOptions): Promise<Run
       useAppStore.getState().mergeResponseCookies(targetHost, result.cookies);
     }
     useAppStore.getState().setResponse(request.id, result);
+    useAppStore.getState().pushConsoleEntry({
+      id: `con-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      timestamp: result.finishedAt || new Date().toISOString(),
+      requestId: request.id,
+      method: result.redactedRequest?.method ?? request.method,
+      url: result.redactedRequest?.url ?? request.urlTemplate,
+      executionMode,
+      status: result.status,
+      statusCode: result.statusCode,
+      totalMs: result.timings.totalMs,
+      byteCount: result.byteCount,
+      requestHeaders: result.redactedRequest?.headers?.map((h) => ({ key: h.key, value: h.value })) ??
+        requestWithCookies.headers.filter((h) => h.enabled).map((h) => ({ key: h.key, value: h.value })),
+      responseHeaders: result.headers ?? [],
+      consoleOutput: result.consoleOutput ?? [],
+      errorMessage: result.error?.message ?? null,
+    });
     onComplete?.();
     return result;
   } catch (err) {
