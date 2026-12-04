@@ -605,6 +605,140 @@ export function LandingPage({
         </div>
       </section>
 
+      {/* Visual Architecture & API Flows */}
+      <section className="border-t border-[#23283B] bg-[#0B0E18] px-6 py-16">
+        <div className="mx-auto max-w-6xl space-y-10">
+          <div className="space-y-1.5">
+            <p className="m-0 font-mono text-[11px] font-semibold uppercase tracking-widest text-[#5EEAD4]">
+              Architecture &amp; Flows
+            </p>
+            <h2 className="m-0 text-2xl font-bold tracking-tight text-white">
+              How requests, flows, mocks, and monitors connect
+            </h2>
+            <p className="m-0 text-sm text-[#949DB8]">
+              Visual pipelines from local authoring to CI/CD reports and production uptime monitoring.
+            </p>
+          </div>
+
+          <div className="grid gap-6 lg:grid-cols-2">
+            {/* Diagram 1: Chained API Flow & Collection Report */}
+            <div className="space-y-4 rounded-xl border border-[#23283B] bg-[#131726] p-5">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-semibold text-white">1. Visual API Flow &amp; Collection Report</span>
+                <span className="rounded bg-[#5145CD]/20 px-2 py-0.5 font-mono text-[10px] text-[#A49BFF]">
+                  Flows + Runner
+                </span>
+              </div>
+              <svg viewBox="0 0 520 175" className="w-full rounded-lg border border-[#23283B] bg-[#0D101B]" role="img" aria-label="Visual API Flow diagram">
+                <defs>
+                  <marker id="arrow-indigo" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                    <path d="M0,0 L6,3 L0,6 Z" fill="#A49BFF" />
+                  </marker>
+                  <marker id="arrow-emerald" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                    <path d="M0,0 L6,3 L0,6 Z" fill="#34D399" />
+                  </marker>
+                </defs>
+                {/* Step 1 */}
+                <rect x="16" y="28" width="112" height="66" rx="8" fill="#171B2E" stroke="#5145CD" strokeWidth="1.5" />
+                <text x="26" y="47" fill="#34D399" fontSize="9" fontFamily="monospace" fontWeight="bold">POST /auth/login</text>
+                <text x="26" y="63" fill="#E6E9F2" fontSize="10" fontWeight="600">01. Sign In</text>
+                <text x="26" y="79" fill="#949DB8" fontSize="8.5" fontFamily="monospace">extract: token</text>
+
+                <line x1="128" y1="61" x2="152" y2="61" stroke="#A49BFF" strokeWidth="1.5" markerEnd="url(#arrow-indigo)" />
+
+                {/* Step 2 */}
+                <rect x="158" y="28" width="116" height="66" rx="8" fill="#171B2E" stroke="#30364C" strokeWidth="1.5" />
+                <text x="168" y="47" fill="#60A5FA" fontSize="9" fontFamily="monospace" fontWeight="bold">POST /orders</text>
+                <text x="168" y="63" fill="#E6E9F2" fontSize="10" fontWeight="600">02. Create Order</text>
+                <text x="168" y="79" fill="#949DB8" fontSize="8.5" fontFamily="monospace">{'{{token}} + pm.test'}</text>
+
+                <line x1="274" y1="61" x2="298" y2="61" stroke="#A49BFF" strokeWidth="1.5" markerEnd="url(#arrow-indigo)" />
+
+                {/* Step 3 */}
+                <rect x="304" y="28" width="102" height="66" rx="8" fill="#171B2E" stroke="#30364C" strokeWidth="1.5" />
+                <text x="314" y="47" fill="#FBBF24" fontSize="9" fontFamily="monospace" fontWeight="bold">GET /orders/:id</text>
+                <text x="314" y="63" fill="#E6E9F2" fontSize="10" fontWeight="600">03. Verify &amp; Diff</text>
+                <text x="314" y="79" fill="#949DB8" fontSize="8.5" fontFamily="monospace">tv4 + Diff</text>
+
+                <line x1="406" y1="61" x2="426" y2="61" stroke="#34D399" strokeWidth="1.5" markerEnd="url(#arrow-emerald)" />
+
+                {/* Report Node */}
+                <rect x="432" y="28" width="74" height="66" rx="8" fill="#0F2922" stroke="#34D399" strokeWidth="1.5" />
+                <text x="442" y="50" fill="#34D399" fontSize="9.5" fontFamily="monospace" fontWeight="bold">REPORT</text>
+                <text x="442" y="66" fill="#E6E9F2" fontSize="9">HTML</text>
+                <text x="442" y="80" fill="#E6E9F2" fontSize="9">JUnit XML</text>
+
+                {/* Bottom summary bar */}
+                <rect x="16" y="114" width="490" height="42" rx="6" fill="#111525" stroke="#23283B" />
+                <text x="28" y="132" fill="#949DB8" fontSize="9" fontFamily="monospace">
+                  DATA: JSON/CSV rows  ·  LOAD: 1–50 VUs  ·  SLA: p95 &lt; 250ms, 100% pass  ·  CLI: pp_pat_*
+                </text>
+                <text x="28" y="147" fill="#34D399" fontSize="9" fontFamily="monospace">
+                  ✓ 12/12 assertions passed  ·  Avg 38 ms  ·  p95 64 ms  ·  0 errors
+                </text>
+              </svg>
+              <p className="m-0 text-xs leading-relaxed text-[#949DB8]">
+                Chain requests sequentially, pass extracted JSON values downstream without writing glue code, and export HTML or JUnit XML run reports.
+              </p>
+            </div>
+
+            {/* Diagram 2: Dual Execution, Security & Mock/Monitor Loop */}
+            <div className="space-y-4 rounded-xl border border-[#23283B] bg-[#131726] p-5">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-semibold text-white">2. Secure Runner, Faker Mocks &amp; Monitors</span>
+                <span className="rounded bg-[#0F766E]/25 px-2 py-0.5 font-mono text-[10px] text-[#5EEAD4]">
+                  Security + Ops
+                </span>
+              </div>
+              <svg viewBox="0 0 520 175" className="w-full rounded-lg border border-[#23283B] bg-[#0D101B]" role="img" aria-label="Secure Runner and Mock Monitor diagram">
+                {/* Browser */}
+                <rect x="16" y="20" width="110" height="54" rx="8" fill="#171B2E" stroke="#5145CD" strokeWidth="1.5" />
+                <text x="26" y="42" fill="#A49BFF" fontSize="9.5" fontFamily="monospace" fontWeight="bold">Browser UI</text>
+                <text x="26" y="58" fill="#949DB8" fontSize="8.5">1-Device Session</text>
+
+                <line x1="126" y1="47" x2="158" y2="47" stroke="#A49BFF" strokeWidth="1.5" markerEnd="url(#arrow-indigo)" />
+
+                {/* Backend Runner */}
+                <rect x="164" y="16" width="176" height="62" rx="8" fill="#171B2E" stroke="#5EEAD4" strokeWidth="1.5" />
+                <text x="176" y="34" fill="#5EEAD4" fontSize="9.5" fontFamily="monospace" fontWeight="bold">Backend Runner</text>
+                <text x="176" y="49" fill="#E6E9F2" fontSize="8.5">QuickJS Sandbox · SSRF Guard</text>
+                <text x="176" y="64" fill="#949DB8" fontSize="8.5" fontFamily="monospace">Auto-Retry · DNS/TCP/TLS/TTFB</text>
+
+                <line x1="340" y1="47" x2="372" y2="47" stroke="#34D399" strokeWidth="1.5" markerEnd="url(#arrow-emerald)" />
+
+                {/* Target API */}
+                <rect x="378" y="20" width="126" height="54" rx="8" fill="#0F2922" stroke="#34D399" strokeWidth="1.5" />
+                <text x="390" y="42" fill="#34D399" fontSize="9.5" fontFamily="monospace" fontWeight="bold">Target API</text>
+                <text x="390" y="58" fill="#E6E9F2" fontSize="8.5">REST / GQL / WS / gRPC</text>
+
+                {/* Bottom row: Mock -> Monitor -> Webhook */}
+                <rect x="16" y="100" width="150" height="56" rx="8" fill="#141827" stroke="#30364C" />
+                <text x="26" y="119" fill="#FCD34D" fontSize="9" fontFamily="monospace" fontWeight="bold">1-Click Faker Mock</text>
+                <text x="26" y="135" fill="#949DB8" fontSize="8.5">{'{{$uuid}} · ?__delay=500'}</text>
+                <text x="26" y="148" fill="#949DB8" fontSize="8.5">{'?__stateful=true'}</text>
+
+                <line x1="166" y1="128" x2="190" y2="128" stroke="#A49BFF" strokeWidth="1.5" markerEnd="url(#arrow-indigo)" />
+
+                <rect x="196" y="100" width="150" height="56" rx="8" fill="#141827" stroke="#30364C" />
+                <text x="206" y="119" fill="#5EEAD4" fontSize="9" fontFamily="monospace" fontWeight="bold">Scheduled Monitor</text>
+                <text x="206" y="135" fill="#E6E9F2" fontSize="8.5">Uptime 99.9% · p95 48ms</text>
+                <polyline points="208,150 228,144 248,148 268,141 288,145 308,140 330,143" fill="none" stroke="#34D399" strokeWidth="1.5" />
+
+                <line x1="346" y1="128" x2="370" y2="128" stroke="#34D399" strokeWidth="1.5" markerEnd="url(#arrow-emerald)" />
+
+                <rect x="376" y="100" width="128" height="56" rx="8" fill="#141827" stroke="#30364C" />
+                <text x="386" y="119" fill="#FB923C" fontSize="9" fontFamily="monospace" fontWeight="bold">Alerts &amp; Backup</text>
+                <text x="386" y="135" fill="#949DB8" fontSize="8.5">Slack / Discord Hook</text>
+                <text x="386" y="148" fill="#949DB8" fontSize="8.5">Workspace JSON Export</text>
+              </svg>
+              <p className="m-0 text-xs leading-relaxed text-[#949DB8]">
+                Execute through the SSRF-protected Backend Runner (or Browser Direct for local LAN APIs), spin up Faker mocks, and monitor uptime with webhook alerts.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Workflow & FAQ */}
       <section id="workflow" className="border-t border-[#23283B] bg-[#101423] px-6 py-16">
         <div className="mx-auto max-w-6xl space-y-14">

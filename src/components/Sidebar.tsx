@@ -117,6 +117,20 @@ export function Sidebar({
   const [newRequestName, setNewRequestName] = useState('New Request');
   const [newRequestKind, setNewRequestKind] = useState<'http' | 'graphql' | 'websocket' | 'sse' | 'grpc'>('http');
   const [newRequestMethod, setNewRequestMethod] = useState<'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS'>('GET');
+  const [dragItem, setDragItem] = useState<{ kind: 'request' | 'folder'; id: string; collectionId: string } | null>(null);
+  const [dropTarget, setDropTarget] = useState<{ kind: 'collection' | 'folder'; id: string } | null>(null);
+
+  const isDescendantFolder = (candidateParentId: string, draggedFolderId: string): boolean => {
+    let cur: string | null = candidateParentId;
+    const seen = new Set<string>();
+    while (cur && !seen.has(cur)) {
+      if (cur === draggedFolderId) return true;
+      seen.add(cur);
+      const found = folders.find((f) => f.id === cur);
+      cur = found?.parentFolderId ?? null;
+    }
+    return false;
+  };
 
   const showError = (title: string) => (err: unknown) => {
     void uiAlert(err instanceof Error ? err.message : 'Operation failed', title);
@@ -314,6 +328,13 @@ export function Sidebar({
     onError: showError('Update Request Failed'),
   });
 
+  const updateFolderMetaMutation = useMutation({
+    mutationFn: (vars: { id: string; patch: Partial<Folder> }) =>
+      postpeckerApi.updateFolder(vars.id, vars.patch),
+    onSuccess: invalidateTree,
+    onError: showError('Move Folder Failed'),
+  });
+
   const duplicateRequestMutation = useMutation({
     mutationFn: (req: RequestDefinition) =>
       postpeckerApi.createRequest({
@@ -443,7 +464,63 @@ export function Sidebar({
           const folderItemCount = folderDirectReqs + folderSubFolders;
           return (
             <div key={folder.id}>
-              <div className="group relative flex h-7 items-center justify-between rounded px-1.5 text-xs hover:bg-[var(--pp-surface-elevated)]">
+              <div
+                draggable={canEditWorkspace}
+                onDragStart={(e) => {
+                  e.stopPropagation();
+                  setDragItem({ kind: 'folder', id: folder.id, collectionId });
+                  e.dataTransfer.effectAllowed = 'move';
+                }}
+                onDragEnd={() => {
+                  setDragItem(null);
+                  setDropTarget(null);
+                }}
+                onDragOver={(e) => {
+                  if (!dragItem || !canEditWorkspace) return;
+                  if (dragItem.kind === 'folder' && (dragItem.id === folder.id || isDescendantFolder(folder.id, dragItem.id))) {
+                    return;
+                  }
+                  e.preventDefault();
+                  e.stopPropagation();
+                  if (dropTarget?.kind !== 'folder' || dropTarget.id !== folder.id) {
+                    setDropTarget({ kind: 'folder', id: folder.id });
+                  }
+                }}
+                onDragLeave={() => {
+                  if (dropTarget?.kind === 'folder' && dropTarget.id === folder.id) {
+                    setDropTarget(null);
+                  }
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  if (!dragItem || !canEditWorkspace) return;
+                  if (dragItem.kind === 'request') {
+                    updateRequestMetaMutation.mutate({
+                      id: dragItem.id,
+                      patch: { collectionId, folderId: folder.id },
+                    });
+                    setExpanded((prev) => ({ ...prev, [folder.id]: true }));
+                  } else if (
+                    dragItem.kind === 'folder' &&
+                    dragItem.id !== folder.id &&
+                    !isDescendantFolder(folder.id, dragItem.id)
+                  ) {
+                    updateFolderMetaMutation.mutate({
+                      id: dragItem.id,
+                      patch: { collectionId, parentFolderId: folder.id },
+                    });
+                    setExpanded((prev) => ({ ...prev, [folder.id]: true }));
+                  }
+                  setDragItem(null);
+                  setDropTarget(null);
+                }}
+                className={`group relative flex h-7 items-center justify-between rounded px-1.5 text-xs transition-colors ${
+                  dropTarget?.kind === 'folder' && dropTarget.id === folder.id
+                    ? 'bg-[var(--pp-accent)]/15 ring-1 ring-[var(--pp-accent)]'
+                    : 'hover:bg-[var(--pp-surface-elevated)]'
+                }`}
+              >
                 <button
                   type="button"
                   onClick={() => setExpanded((e) => ({ ...e, [folder.id]: !isOpen }))}
@@ -533,10 +610,43 @@ export function Sidebar({
           return (
             <div key={req.id} className="space-y-0">
               <div
+                draggable={canEditWorkspace}
+                onDragStart={(e) => {
+                  e.stopPropagation();
+                  setDragItem({ kind: 'request', id: req.id, collectionId: req.collectionId });
+                  e.dataTransfer.effectAllowed = 'move';
+                }}
+                onDragEnd={() => {
+                  setDragItem(null);
+                  setDropTarget(null);
+                }}
+                onDragOver={(e) => {
+                  if (!dragItem || !canEditWorkspace || dragItem.kind !== 'request' || dragItem.id === req.id) return;
+                  e.preventDefault();
+                  e.stopPropagation();
+                  if (dropTarget?.kind !== 'folder' || dropTarget.id !== `req:${req.id}`) {
+                    setDropTarget({ kind: 'folder', id: `req:${req.id}` });
+                  }
+                }}
+                onDragLeave={() => {
+                  if (dropTarget?.id === `req:${req.id}`) setDropTarget(null);
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  if (!dragItem || !canEditWorkspace || dragItem.kind !== 'request' || dragItem.id === req.id) return;
+                  const targetOrder = Math.max(0, (req.sortOrder ?? 0) - 1);
+                  updateRequestMetaMutation.mutate({
+                    id: dragItem.id,
+                    patch: { collectionId: req.collectionId, folderId: req.folderId, sortOrder: targetOrder },
+                  });
+                  setDragItem(null);
+                  setDropTarget(null);
+                }}
                 className={`group relative flex h-7 items-center justify-between rounded px-1.5 text-xs transition-colors ${activeTabId === req.id
                     ? 'border-l-2 border-[var(--pp-accent)] bg-[var(--pp-accent)]/12 font-medium'
                     : 'hover:bg-[var(--pp-surface-elevated)]'
-                  }`}
+                  } ${dropTarget?.id === `req:${req.id}` ? 'border-t-2 border-[var(--pp-accent)]' : ''} ${canEditWorkspace ? 'cursor-grab active:cursor-grabbing' : ''}`}
               >
                 <button
                   type="button"
@@ -807,7 +917,43 @@ export function Sidebar({
                         key={col.id}
                         className="rounded-md border border-[var(--pp-border)] bg-[var(--pp-bg)] p-1.5"
                       >
-                        <div className="flex items-center justify-between gap-1 rounded px-1 py-1 hover:bg-[var(--pp-surface)]">
+                        <div
+                          onDragOver={(e) => {
+                            if (!dragItem || !canEditWorkspace || Boolean(col.isJoined) || col.workspaceId !== activeWorkspaceId) return;
+                            e.preventDefault();
+                            if (dropTarget?.kind !== 'collection' || dropTarget.id !== col.id) {
+                              setDropTarget({ kind: 'collection', id: col.id });
+                            }
+                          }}
+                          onDragLeave={() => {
+                            if (dropTarget?.kind === 'collection' && dropTarget.id === col.id) {
+                              setDropTarget(null);
+                            }
+                          }}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            if (!dragItem || !canEditWorkspace || Boolean(col.isJoined) || col.workspaceId !== activeWorkspaceId) return;
+                            if (dragItem.kind === 'request') {
+                              updateRequestMetaMutation.mutate({
+                                id: dragItem.id,
+                                patch: { collectionId: col.id, folderId: null },
+                              });
+                            } else if (dragItem.kind === 'folder') {
+                              updateFolderMetaMutation.mutate({
+                                id: dragItem.id,
+                                patch: { collectionId: col.id, parentFolderId: null },
+                              });
+                            }
+                            setExpanded((prev) => ({ ...prev, [col.id]: true }));
+                            setDragItem(null);
+                            setDropTarget(null);
+                          }}
+                          className={`flex items-center justify-between gap-1 rounded px-1 py-1 transition-colors ${
+                            dropTarget?.kind === 'collection' && dropTarget.id === col.id
+                              ? 'bg-[var(--pp-accent)]/15 ring-1 ring-[var(--pp-accent)]'
+                              : 'hover:bg-[var(--pp-surface)]'
+                          }`}
+                        >
                           <div className="flex min-w-0 flex-1 items-center gap-1.5">
                             <button
                               type="button"
