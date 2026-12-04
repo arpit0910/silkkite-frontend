@@ -350,10 +350,8 @@ export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
     },
   });
 
-  if (!activeTabId || activeCollectionTabId) return null;
-
-  const isSending = Boolean(isSendingByRequestId[activeTabId]);
-  const res = responsesByRequestId[activeTabId];
+  const isSending = activeTabId ? Boolean(isSendingByRequestId[activeTabId]) : false;
+  const res = activeTabId ? responsesByRequestId[activeTabId] : undefined;
 
   const formatted = res
     ? formatResponseBody(res.bodyText, res.contentType, bodyView === 'raw' ? 'raw' : 'pretty', showFullLargeBody)
@@ -389,6 +387,8 @@ export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
       activeMarkRef.current.scrollIntoView({ block: 'nearest' });
     }
   }, [findMatchIdx, findOpen, findQuery]);
+
+  if (!activeTabId || activeCollectionTabId) return null;
 
   const handleDownload = () => {
     if (!res) return;

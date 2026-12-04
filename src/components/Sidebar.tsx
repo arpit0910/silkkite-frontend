@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Collection, Environment, Folder, RequestDefinition, RunResult } from '../contracts/index.js';
 import { Badge, Button, StatusState, methodTone } from '../ui/index.js';
-import { ArrowRightLeft, Bookmark, Copy, Download, Folder as FolderIcon, FolderPlus, GitMerge, Pencil, Play, Plus, SlidersHorizontal, Trash2, X } from 'lucide-react';
+import { ArrowRightLeft, Bookmark, ChevronDown, ChevronRight, Copy, Download, Folder as FolderIcon, FolderKanban, FolderOpen, FolderPlus, GitMerge, Layers, Link2, Pencil, Play, Plus, SlidersHorizontal, Trash2, Upload, X } from 'lucide-react';
 import { postpeckerApi } from '../api/client.js';
 import { useAppStore } from '../store/useAppStore.js';
 import { uiAlert, uiConfirm, uiConfirmWithTypedName, uiPrompt } from './DialogModal.js';
@@ -433,9 +433,14 @@ export function Sidebar({
     );
 
     return (
-      <div className="space-y-0" style={{ paddingLeft: depth > 0 ? 12 : 0 }}>
+      <div
+        className={`space-y-0.5 ${depth > 0 ? 'ml-2.5 border-l border-[var(--pp-border)]/80 pl-2' : ''}`}
+      >
         {childFolders.map((folder) => {
           const isOpen = expanded[folder.id] ?? true;
+          const folderDirectReqs = requests.filter((r) => r.folderId === folder.id).length;
+          const folderSubFolders = folders.filter((f) => f.parentFolderId === folder.id).length;
+          const folderItemCount = folderDirectReqs + folderSubFolders;
           return (
             <div key={folder.id}>
               <div className="group relative flex h-7 items-center justify-between rounded px-1.5 text-xs hover:bg-[var(--pp-surface-elevated)]">
@@ -444,8 +449,20 @@ export function Sidebar({
                   onClick={() => setExpanded((e) => ({ ...e, [folder.id]: !isOpen }))}
                   className="flex min-w-0 flex-1 items-center gap-1.5 text-left font-medium text-[var(--pp-text)]"
                 >
-                  <FolderIcon className="h-3.5 w-3.5 shrink-0 text-[var(--pp-text-muted)]" />
+                  {isOpen ? (
+                    <ChevronDown className="h-3 w-3 shrink-0 text-[var(--pp-text-muted)]" />
+                  ) : (
+                    <ChevronRight className="h-3 w-3 shrink-0 text-[var(--pp-text-muted)]" />
+                  )}
+                  {isOpen ? (
+                    <FolderOpen className="h-3.5 w-3.5 shrink-0 text-amber-500" />
+                  ) : (
+                    <FolderIcon className="h-3.5 w-3.5 shrink-0 text-amber-500/80" />
+                  )}
                   <span className="truncate">{folder.name}</span>
+                  <span className="shrink-0 rounded bg-[var(--pp-surface-elevated)] px-1 text-[10px] font-normal text-[var(--pp-text-muted)]">
+                    {folderItemCount}
+                  </span>
                 </button>
                 <div className="pointer-events-none absolute right-1 top-1/2 flex -translate-y-1/2 items-center gap-1 rounded bg-[var(--pp-surface-elevated)] pl-1.5 opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100">
                   <button
@@ -516,8 +533,8 @@ export function Sidebar({
           return (
             <div key={req.id} className="space-y-0">
               <div
-                className={`group relative flex h-7 items-center justify-between rounded px-1.5 text-xs ${activeTabId === req.id
-                    ? 'bg-[var(--pp-surface-elevated)] font-medium'
+                className={`group relative flex h-7 items-center justify-between rounded px-1.5 text-xs transition-colors ${activeTabId === req.id
+                    ? 'border-l-2 border-[var(--pp-accent)] bg-[var(--pp-accent)]/12 font-medium'
                     : 'hover:bg-[var(--pp-surface-elevated)]'
                   }`}
               >
@@ -526,7 +543,7 @@ export function Sidebar({
                   onClick={() => openRequestTab(req)}
                   className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
                 >
-                  <Badge tone={methodTone(req.method)} className="shrink-0 font-mono text-[10px]">
+                  <Badge tone={methodTone(req.method)} className="w-11 shrink-0 justify-center font-mono text-[10px]">
                     {req.method}
                   </Badge>
                   <span className="truncate text-[var(--pp-text)]">{req.name}</span>
@@ -650,11 +667,15 @@ export function Sidebar({
     >
       {sidebarTab === 'collections' ? (
         <div className="flex items-center justify-between gap-2 border-b border-[var(--pp-border)] px-3 py-2">
-          <span className="truncate text-xs font-semibold text-[var(--pp-text)]">{workspaceName}</span>
-          <div className="flex items-center gap-1.5">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <Layers className="h-3.5 w-3.5 shrink-0 text-indigo-500 dark:text-indigo-400" />
+            <span className="truncate text-xs font-semibold text-[var(--pp-text)]">{workspaceName}</span>
+          </div>
+          <div className="flex items-center gap-1">
             <Button
               size="sm"
               variant="secondary"
+              title="Create a new collection"
               onClick={async () => {
                 if (!isSignedIn) {
                   setAuthModalOpen(true, 'login');
@@ -669,11 +690,12 @@ export function Sidebar({
                 if (name?.trim()) createColMutation.mutate(name.trim());
               }}
             >
-              New
+              <Plus className="h-3 w-3" /> New
             </Button>
             <Button
               size="sm"
               variant="secondary"
+              title="Import Postman, OpenAPI, cURL, HAR, or Insomnia"
               onClick={() => {
                 if (!isSignedIn) {
                   setAuthModalOpen(true, 'login');
@@ -682,7 +704,7 @@ export function Sidebar({
                 setImportModalOpen(true);
               }}
             >
-              Import
+              <Upload className="h-3 w-3" /> Import
             </Button>
             <Button
               size="sm"
@@ -708,7 +730,7 @@ export function Sidebar({
                 }
               }}
             >
-              Join
+              <Link2 className="h-3 w-3" /> Join
             </Button>
           </div>
         </div>
@@ -785,16 +807,21 @@ export function Sidebar({
                         key={col.id}
                         className="rounded-md border border-[var(--pp-border)] bg-[var(--pp-bg)] p-1.5"
                       >
-                        <div className="flex items-center justify-between gap-1 px-1 py-1">
-                          <div className="flex min-w-0 flex-1 items-center gap-1">
+                        <div className="flex items-center justify-between gap-1 rounded px-1 py-1 hover:bg-[var(--pp-surface)]">
+                          <div className="flex min-w-0 flex-1 items-center gap-1.5">
                             <button
                               type="button"
                               aria-label={isOpen ? `Collapse ${col.name}` : `Expand ${col.name}`}
                               onClick={() => setExpanded((e) => ({ ...e, [col.id]: !isOpen }))}
-                              className="shrink-0 rounded px-1 py-0.5 text-xs text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)] hover:text-[var(--pp-text)]"
+                              className="shrink-0 rounded p-0.5 text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)] hover:text-[var(--pp-text)]"
                             >
-                              {isOpen ? '▾' : '▸'}
+                              {isOpen ? (
+                                <ChevronDown className="h-3.5 w-3.5" />
+                              ) : (
+                                <ChevronRight className="h-3.5 w-3.5" />
+                              )}
                             </button>
+                            <FolderKanban className="h-3.5 w-3.5 shrink-0 text-indigo-500 dark:text-indigo-400" />
                             <button
                               type="button"
                               title="Open collection overview, authorization & scripts tab"
@@ -808,6 +835,9 @@ export function Sidebar({
                                 </Badge>
                               ) : null}
                             </button>
+                            <span className="shrink-0 rounded-full bg-[var(--pp-surface-elevated)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--pp-text-muted)]">
+                              {requests.filter((r) => r.collectionId === col.id).length}
+                            </span>
                           </div>
                           <div className="flex shrink-0 items-center gap-1">
                             {canEditWorkspace && !(Boolean(col.isJoined) || col.workspaceId !== activeWorkspaceId) ? (

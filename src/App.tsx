@@ -484,34 +484,37 @@ function WorkspaceShell() {
               className="flex w-16 shrink-0 flex-col items-center gap-1 border-r border-[var(--pp-border)] bg-[var(--pp-surface)] py-2"
             >
               {([
-                ['collections', 'Collections', FolderKanban],
-                ['environments', 'Envs', Layers],
-                ['history', 'History', Clock],
-                ['monitors', 'Monitors', Activity],
-                ['mocks', 'Mocks', Server],
-              ] as const).map(([key, label, Icon]) => (
+                ['collections', 'Collections', FolderKanban, 'text-indigo-500 dark:text-indigo-400', 'Collections, folders & requests'],
+                ['environments', 'Envs', Layers, 'text-emerald-500 dark:text-emerald-400', 'Environment variables & secrets'],
+                ['history', 'History', Clock, 'text-sky-500 dark:text-sky-400', 'Past request runs & diffs'],
+                ['monitors', 'Monitors', Activity, 'text-amber-500 dark:text-amber-400', 'Scheduled health checks & uptime'],
+                ['mocks', 'Mocks', Server, 'text-violet-500 dark:text-violet-400', 'Mock server routes & logs'],
+              ] as const).map(([key, label, Icon, colorClass, tooltip]) => (
                 <button
                   key={key}
                   type="button"
+                  title={tooltip}
                   onClick={() => setSidebarTab(key)}
                   className={`flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[10px] font-medium transition-colors ${sidebarTab === key
-                    ? 'bg-[var(--sk-selected)] text-[var(--sk-brand)]'
-                    : 'text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]'
+                    ? 'bg-[var(--sk-selected)] text-[var(--sk-brand)] ring-1 ring-[var(--sk-brand)]/30'
+                    : 'text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)]/60 hover:text-[var(--pp-text)]'
                     }`}
                 >
-                  <Icon className="h-4 w-4" />
+                  <Icon className={`h-4 w-4 ${sidebarTab === key ? 'text-[var(--sk-brand)]' : colorClass}`} />
                   <span>{label}</span>
                 </button>
               ))}
+              <div className="my-1 w-8 border-t border-[var(--pp-border)]" />
               <button
                 type="button"
+                title="Team members, roles & invites"
                 onClick={() => {
                   setMobileNavOpen(false);
                   setAdminModalOpen(true);
                 }}
-                className="flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[10px] font-medium text-[var(--pp-text-muted)] transition-colors hover:text-[var(--pp-text)]"
+                className="flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[10px] font-medium text-[var(--pp-text-muted)] transition-colors hover:bg-[var(--pp-surface-elevated)]/60 hover:text-[var(--pp-text)]"
               >
-                <Users className="h-4 w-4" />
+                <Users className="h-4 w-4 text-rose-500 dark:text-rose-400" />
                 <span>Team</span>
               </button>
               <button
@@ -521,9 +524,9 @@ function WorkspaceShell() {
                   setMobileNavOpen(false);
                   setFlowsOpen(true);
                 }}
-                className="flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[10px] font-medium text-[var(--pp-text-muted)] transition-colors hover:text-[var(--pp-text)]"
+                className="flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[10px] font-medium text-[var(--pp-text-muted)] transition-colors hover:bg-[var(--pp-surface-elevated)]/60 hover:text-[var(--pp-text)]"
               >
-                <Workflow className="h-4 w-4" />
+                <Workflow className="h-4 w-4 text-cyan-500 dark:text-cyan-400" />
                 <span>Tests</span>
               </button>
               <button
@@ -533,9 +536,9 @@ function WorkspaceShell() {
                   setMobileNavOpen(false);
                   setSpecsOpen(true);
                 }}
-                className="flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[10px] font-medium text-[var(--pp-text-muted)] transition-colors hover:text-[var(--pp-text)]"
+                className="flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[10px] font-medium text-[var(--pp-text-muted)] transition-colors hover:bg-[var(--pp-surface-elevated)]/60 hover:text-[var(--pp-text)]"
               >
-                <FileCode2 className="h-4 w-4" />
+                <FileCode2 className="h-4 w-4 text-teal-500 dark:text-teal-400" />
                 <span>Specs</span>
               </button>
               <button
@@ -545,31 +548,33 @@ function WorkspaceShell() {
                   setMobileNavOpen(false);
                   setAiOpen(true);
                 }}
-                className="flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[10px] font-medium text-[var(--pp-text-muted)] transition-colors hover:text-[var(--pp-text)]"
+                className="flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[10px] font-medium text-[var(--pp-text-muted)] transition-colors hover:bg-[var(--pp-surface-elevated)]/60 hover:text-[var(--pp-text)]"
               >
-                <Sparkles className="h-4 w-4" />
+                <Sparkles className="h-4 w-4 text-fuchsia-500 dark:text-fuchsia-400" />
                 <span>AI</span>
               </button>
               <button
                 type="button"
+                title="Webhook & Callback Inspector"
                 onClick={() => {
                   setMobileNavOpen(false);
                   setWebhooksOpen(true);
                 }}
-                className="flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[10px] font-medium text-[var(--pp-text-muted)] transition-colors hover:text-[var(--pp-text)]"
+                className="flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[10px] font-medium text-[var(--pp-text-muted)] transition-colors hover:bg-[var(--pp-surface-elevated)]/60 hover:text-[var(--pp-text)]"
               >
-                <Webhook className="h-4 w-4" />
+                <Webhook className="h-4 w-4 text-orange-500 dark:text-orange-400" />
                 <span>Hooks</span>
               </button>
               <button
                 type="button"
+                title="Private API Catalog"
                 onClick={() => {
                   setMobileNavOpen(false);
                   setCatalogOpen(true);
                 }}
-                className="flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[10px] font-medium text-[var(--pp-text-muted)] transition-colors hover:text-[var(--pp-text)]"
+                className="flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[10px] font-medium text-[var(--pp-text-muted)] transition-colors hover:bg-[var(--pp-surface-elevated)]/60 hover:text-[var(--pp-text)]"
               >
-                <Globe className="h-4 w-4" />
+                <Globe className="h-4 w-4 text-blue-500 dark:text-blue-400" />
                 <span>Catalog</span>
               </button>
             </nav>
