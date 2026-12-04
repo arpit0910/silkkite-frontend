@@ -4,17 +4,17 @@
   --sk-brand-hover: #4034B3;
   --sk-teal: #0F766E;
   --sk-selected: #EEECFF;
-  --sk-code-surface: #E6E8EE;
+  --sk-code-surface: #F1F4F9;
   --sk-btn-secondary-bg: #172039;
   --sk-btn-secondary-hover: #263254;
   --sk-btn-secondary-text: #FFFFFF;
 
-  --pp-bg: #EBEBEB;
-  --pp-surface: #F7F7F7;
-  --pp-surface-elevated: #E0E2E8;
-  --pp-border: #C9CED8;
-  --pp-text: #111827;
-  --pp-text-muted: #4B5563;
+  --pp-bg: #E8ECF2;
+  --pp-surface: #FFFFFF;
+  --pp-surface-elevated: #DFE4ED;
+  --pp-border: #CBD2DF;
+  --pp-text: #0F172A;
+  --pp-text-muted: #475569;
   --pp-accent: #5145CD;
   --pp-accent-strong: #4034B3;
   --pp-accent-contrast: #FFFFFF;
