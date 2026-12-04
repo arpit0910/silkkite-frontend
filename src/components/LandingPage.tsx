@@ -4,17 +4,14 @@ import {
   ArrowRight,
   BookOpen,
   CheckCircle2,
-  Code2,
   FileCode2,
-  GitMerge,
-  Globe,
+  GitCompare,
   HelpCircle,
   Lock,
+  Search,
   Server,
   ShieldCheck,
-  Sparkles,
   Terminal,
-  Webhook,
   Zap,
 } from 'lucide-react';
 import { FAQ_ITEMS, type InfoPageKind } from './InfoPages.js';
@@ -40,7 +37,7 @@ export function WebsiteChrome({
   children,
 }: WebsiteChromeProps) {
   const primaryAction = isSignedIn ? onOpenWorkspace : onSignUp;
-  const primaryLabel = isSignedIn ? 'Open Workspace' : 'Get Started Free';
+  const primaryLabel = isSignedIn ? 'Open Workspace' : 'Start Free';
 
   const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, path: string) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
@@ -49,29 +46,25 @@ export function WebsiteChrome({
   };
 
   return (
-    <div className="min-h-screen overflow-y-auto bg-[#101321] text-[#F0F2FA] antialiased selection:bg-[#5145CD]/40 selection:text-[#C1BBFF]">
-      {/* Standalone Website Header */}
-      <header className="sticky top-0 z-30 border-b border-[#30364C] bg-[#101321]/90 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
+    <div className="min-h-screen overflow-y-auto bg-[#0D101B] text-[#E6E9F2] antialiased selection:bg-[#5145CD]/40 selection:text-white">
+      <header className="sticky top-0 z-30 border-b border-[#23283B] bg-[#0D101B]/95 backdrop-blur-md">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-6">
           <a
             href="/"
             onClick={(e) => handleLinkClick(e, '/')}
-            className="flex items-center gap-2.5 text-[#F0F2FA] no-underline"
+            className="flex items-center gap-2.5 text-[#E6E9F2] no-underline"
           >
-            <SilkKiteMark size={32} className="shadow-md shadow-[#5145CD]/25" />
-            <div className="flex flex-col leading-tight">
-              <span className="text-base font-bold tracking-tight text-[#F0F2FA]">SilkKite</span>
-              <span className="hidden text-[10px] text-[#A8B0C6] sm:inline">Your APIs, in flow.</span>
-            </div>
+            <SilkKiteMark size={28} />
+            <span className="text-sm font-bold tracking-tight text-white">SilkKite</span>
           </a>
 
-          <nav aria-label="Website navigation" className="hidden items-center gap-7 text-sm md:flex">
+          <nav aria-label="Website navigation" className="hidden items-center gap-6 text-xs font-medium md:flex">
             <a
               href="/features"
               onClick={(e) => handleLinkClick(e, '/features')}
               aria-current={activePath === '/features' ? 'page' : undefined}
-              className={`transition-colors hover:text-[#F0F2FA] ${
-                activePath === '/features' ? 'font-semibold text-[#A49BFF]' : 'text-[#A8B0C6]'
+              className={`transition-colors hover:text-white ${
+                activePath === '/features' ? 'text-[#A49BFF]' : 'text-[#949DB8]'
               }`}
             >
               Features
@@ -87,26 +80,26 @@ export function WebsiteChrome({
                   }, 50);
                 }
               }}
-              className="text-[#A8B0C6] transition-colors hover:text-[#F0F2FA]"
+              className="text-[#949DB8] transition-colors hover:text-white"
             >
-              How It Works
+              Workflow
             </a>
             <a
               href="/help"
               onClick={(e) => handleLinkClick(e, '/help')}
               aria-current={activePath === '/help' ? 'page' : undefined}
-              className={`transition-colors hover:text-[#F0F2FA] ${
-                activePath === '/help' ? 'font-semibold text-[#A49BFF]' : 'text-[#A8B0C6]'
+              className={`transition-colors hover:text-white ${
+                activePath === '/help' ? 'text-[#A49BFF]' : 'text-[#949DB8]'
               }`}
             >
-              Help
+              Docs &amp; Help
             </a>
             <a
               href="/faq"
               onClick={(e) => handleLinkClick(e, '/faq')}
               aria-current={activePath === '/faq' ? 'page' : undefined}
-              className={`transition-colors hover:text-[#F0F2FA] ${
-                activePath === '/faq' ? 'font-semibold text-[#A49BFF]' : 'text-[#A8B0C6]'
+              className={`transition-colors hover:text-white ${
+                activePath === '/faq' ? 'text-[#A49BFF]' : 'text-[#949DB8]'
               }`}
             >
               FAQ
@@ -117,18 +110,18 @@ export function WebsiteChrome({
                 e.preventDefault();
                 onOpenWorkspace();
               }}
-              className="text-[#A8B0C6] transition-colors hover:text-[#F0F2FA]"
+              className="text-[#949DB8] transition-colors hover:text-white"
             >
-              API Platform
+              Workspace
             </a>
           </nav>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
             {!isSignedIn ? (
               <button
                 type="button"
                 onClick={onSignIn}
-                className="rounded-lg px-3.5 py-2 text-sm font-medium text-[#A8B0C6] transition-colors hover:text-[#F0F2FA]"
+                className="rounded-md px-3 py-1.5 text-xs font-medium text-[#949DB8] transition-colors hover:text-white"
               >
                 Sign In
               </button>
@@ -136,9 +129,9 @@ export function WebsiteChrome({
             <button
               type="button"
               onClick={primaryAction}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#5145CD] px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-[#5145CD]/25 transition-colors hover:bg-[#4034B3]"
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#5145CD] px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#4338CA]"
             >
-              {primaryLabel} <ArrowRight className="h-4 w-4" />
+              {primaryLabel} <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
@@ -146,27 +139,25 @@ export function WebsiteChrome({
 
       {children}
 
-      {/* Structured Website Footer */}
-      <footer className="border-t border-[#30364C] bg-[#0D101B] px-6 py-12">
+      <footer className="border-t border-[#23283B] bg-[#0A0D16] px-6 py-10">
         <div className="mx-auto grid max-w-6xl gap-8 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             <a
               href="/"
               onClick={(e) => handleLinkClick(e, '/')}
-              className="flex items-center gap-2.5 text-[#F0F2FA] no-underline"
+              className="flex items-center gap-2 text-white no-underline"
             >
-              <SilkKiteMark size={26} />
-              <span className="text-sm font-bold text-[#F0F2FA]">SilkKite</span>
+              <SilkKiteMark size={22} />
+              <span className="text-sm font-bold">SilkKite</span>
             </a>
-            <p className="m-0 text-xs leading-relaxed text-[#A8B0C6]">
-              Your APIs, in flow. Build, test, mock, document, and load-test REST, GraphQL,
-              WebSocket, and gRPC APIs in one workspace.
+            <p className="m-0 text-xs leading-relaxed text-[#949DB8]">
+              Fast, self-hostable API workspace for REST, GraphQL, WebSocket, SSE, and gRPC.
             </p>
           </div>
 
-          <div className="space-y-2.5 text-xs">
-            <div className="font-semibold uppercase tracking-wider text-[#F0F2FA]">Product</div>
-            <ul className="m-0 list-none space-y-2 p-0 text-[#A8B0C6]">
+          <div className="space-y-2 text-xs">
+            <div className="font-semibold text-white">Product</div>
+            <ul className="m-0 list-none space-y-1.5 p-0 text-[#949DB8]">
               <li>
                 <a
                   href="/home"
@@ -174,69 +165,60 @@ export function WebsiteChrome({
                     e.preventDefault();
                     onOpenWorkspace();
                   }}
-                  className="transition-colors hover:text-[#F0F2FA]"
+                  className="transition-colors hover:text-white"
                 >
-                  API Platform (/home)
+                  Open Workspace
                 </a>
               </li>
               <li>
                 <a
                   href="/features"
                   onClick={(e) => handleLinkClick(e, '/features')}
-                  className="inline-flex items-center gap-1.5 transition-colors hover:text-[#F0F2FA]"
+                  className="inline-flex items-center gap-1.5 transition-colors hover:text-white"
                 >
-                  <FileCode2 className="h-3.5 w-3.5" /> Features (/features)
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/#workflow"
-                  onClick={(e) => handleLinkClick(e, '/')}
-                  className="transition-colors hover:text-[#F0F2FA]"
-                >
-                  How It Works
+                  <FileCode2 className="h-3.5 w-3.5" /> All Features
                 </a>
               </li>
             </ul>
           </div>
 
-          <div className="space-y-2.5 text-xs">
-            <div className="font-semibold uppercase tracking-wider text-[#F0F2FA]">Resources</div>
-            <ul className="m-0 list-none space-y-2 p-0 text-[#A8B0C6]">
+          <div className="space-y-2 text-xs">
+            <div className="font-semibold text-white">Documentation</div>
+            <ul className="m-0 list-none space-y-1.5 p-0 text-[#949DB8]">
               <li>
                 <a
                   href="/help"
                   onClick={(e) => handleLinkClick(e, '/help')}
-                  className="inline-flex items-center gap-1.5 transition-colors hover:text-[#F0F2FA]"
+                  className="inline-flex items-center gap-1.5 transition-colors hover:text-white"
                 >
-                  <BookOpen className="h-3.5 w-3.5" /> Help &amp; Guides (/help)
+                  <BookOpen className="h-3.5 w-3.5" /> Help &amp; Guides
                 </a>
               </li>
               <li>
                 <a
                   href="/faq"
                   onClick={(e) => handleLinkClick(e, '/faq')}
-                  className="inline-flex items-center gap-1.5 transition-colors hover:text-[#F0F2FA]"
+                  className="inline-flex items-center gap-1.5 transition-colors hover:text-white"
                 >
-                  <HelpCircle className="h-3.5 w-3.5" /> FAQ (/faq)
+                  <HelpCircle className="h-3.5 w-3.5" /> FAQ
                 </a>
               </li>
             </ul>
           </div>
 
-          <div className="space-y-2.5 text-xs">
-            <div className="font-semibold uppercase tracking-wider text-[#F0F2FA]">Capabilities</div>
-            <ul className="m-0 list-none space-y-2 p-0 text-[#A8B0C6]">
-              <li>HTTP, GraphQL, WebSocket &amp; gRPC</li>
-              <li>50-VU Load Testing &amp; SLA Gates</li>
-              <li>Stateful Chaos Mocks &amp; Webhooks</li>
-              <li>Secret Scanner &amp; Vault Sync</li>
+          <div className="space-y-2 text-xs">
+            <div className="font-semibold text-white">Engine</div>
+            <ul className="m-0 list-none space-y-1.5 p-0 text-[#949DB8]">
+              <li>QuickJS Sandboxed Scripts</li>
+              <li>50-VU Load &amp; SLA Runner</li>
+              <li>Faker Mocks &amp; Webhooks</li>
+              <li>PATs &amp; Single-Device Sessions</li>
             </ul>
           </div>
         </div>
-        <div className="mx-auto mt-10 flex max-w-6xl flex-col items-center justify-between gap-2 border-t border-[#30364C] pt-6 text-xs text-[#A8B0C6] sm:flex-row">
-          <span>SilkKite — Your APIs, in flow.</span>
-          <span>Build, test and explore APIs in one workspace.</span>
+        <div className="mx-auto mt-8 flex max-w-6xl flex-col items-center justify-between gap-2 border-t border-[#23283B] pt-5 text-[11px] text-[#6B748F] sm:flex-row">
+          <span>SilkKite API Platform</span>
+          <span>HTTP · GraphQL · WebSocket · SSE · gRPC</span>
         </div>
       </footer>
     </div>
@@ -255,150 +237,78 @@ interface LandingPageProps {
 export const LANDING_HIGHLIGHTS = [
   {
     icon: Zap,
-    title: 'Multi-Protocol API Client',
+    title: 'Fast Request Authoring',
     description:
-      'Send HTTP/HTTPS, GraphQL queries with live schema introspection, persistent WebSockets, SSE streams, and gRPC Unary RPCs from any browser.',
+      'Paste any cURL command straight into the URL bar, bulk-edit headers and params, autocomplete {{variables}}, and configure auto-retries on 5xx errors.',
+  },
+  {
+    icon: Search,
+    title: 'Deep Response Inspection',
+    description:
+      'Search large JSON/XML/HTML payloads with Ctrl+F, compare responses side-by-side in Diff, filter with JSONPath, and inspect DNS/TCP/TLS/TTFB timings.',
+  },
+  {
+    icon: Terminal,
+    title: 'Console & Collection Reports',
+    description:
+      'Debug every outbound header and script log in the persistent Console drawer, run collections with CSV/JSON data, and export HTML or JUnit XML reports.',
   },
   {
     icon: Activity,
-    title: 'Built-in Load & Stress Testing',
+    title: 'Load Testing & Uptime Monitors',
     description:
-      'Run up to 50 concurrent Virtual Users with real-time RPS, p50/p95/p99 latency percentiles, and automated SLA pass/fail gates.',
+      'Simulate up to 50 concurrent Virtual Users with p50/p95/p99 latency gates, or schedule recurring monitors with uptime sparklines and webhook alerts.',
   },
   {
     icon: Server,
-    title: 'Stateful Chaos Mock Servers',
+    title: '1-Click Faker Mocks & Hooks',
     description:
-      'Spin up instant mock endpoints from saved responses with stateful CRUD, simulated latency (?__delay), fault injection (?__failRate), and live logs.',
-  },
-  {
-    icon: Sparkles,
-    title: 'Auto-Generated Tests & Types',
-    description:
-      'Generate pm.test + JSON schema assertions in one click, validate contracts, and export TypeScript, Zod, Pydantic, or Go types from live responses.',
+      'Turn any live JSON response into a dynamic mock endpoint ({{$uuid}}, {{$randomEmail}}) with ?__delay, ?__failRate, and ?__stateful=true.',
   },
   {
     icon: ShieldCheck,
-    title: 'Secret Leak & Vault Sync',
+    title: 'Production-Grade Security',
     description:
-      'Automatically detect exposed tokens and API keys across collections, redact logs, and sync secrets from HashiCorp Vault KV v2.',
-  },
-  {
-    icon: GitMerge,
-    title: 'Universal Import & Team Sync',
-    description:
-      'Import Postman v2.1, OpenAPI 3.x, AsyncAPI, cURL, HAR, Insomnia, and Bruno. Merge collections, open PRs, and collaborate via invite codes.',
-  },
-] as const;
-
-const WORKFLOW_STEPS = [
-  {
-    step: '01',
-    title: 'Import or Build in Seconds',
-    description:
-      'Bring existing Postman, OpenAPI 3.x, AsyncAPI, cURL, HAR, Insomnia, or Bruno collections—or start fresh in a clean web workspace.',
-  },
-  {
-    step: '02',
-    title: 'Test, Script & Mock Together',
-    description:
-      'Chain requests in Visual Flows, run QuickJS pm.* scripts, validate contracts, mock edge-case failures, and inspect incoming webhooks.',
-  },
-  {
-    step: '03',
-    title: 'Load-Test & Ship Confidently',
-    description:
-      'Verify p95 latency targets under load, scan for secret leaks, publish /docs/:token portals, and enforce SLA gates in CI.',
+      'Single-device session enforcement, scoped Personal Access Tokens for CI/CD, Secret Leak Scanner, Vault sync, and 1-click workspace JSON backups.',
   },
 ] as const;
 
 const PROTOCOL_BADGES = [
   'HTTP / HTTPS',
-  'GraphQL + Introspection',
+  'GraphQL + Schema',
   'WebSocket',
-  'Server-Sent Events (SSE)',
+  'SSE Streams',
   'gRPC Unary (.proto)',
 ] as const;
 
 const IMPORT_BADGES = [
   'Postman v2.1',
-  'OpenAPI 3.x / Swagger 2.0',
-  'AsyncAPI 2.x / 3.x',
+  'OpenAPI 3.x',
+  'AsyncAPI',
   'cURL',
   'HAR',
   'Insomnia',
   'Bruno',
 ] as const;
 
-const ENTERPRISE_PILLARS = [
+const WORKFLOW_STEPS = [
   {
-    icon: Lock,
-    title: 'Sandboxed QuickJS & Script Quarantine',
+    step: '01',
+    title: 'Paste or Import',
     description:
-      'Imported collection scripts are quarantined until approved, and execute inside an isolated QuickJS sandbox with memory and timeout limits.',
+      'Drop in a cURL command or import Postman, OpenAPI, Insomnia, or Bruno collections with folders and environments intact.',
   },
   {
-    icon: Webhook,
-    title: 'Webhook Catcher & Scheduled Monitors',
+    step: '02',
+    title: 'Inspect, Diff & Mock',
     description:
-      'Inspect third-party callbacks at /api/v1/hooks/:token and schedule recurring collection health checks with Slack/Discord failure webhooks.',
+      'Debug with the wire Console, Ctrl+F search, and Response Diff—then generate Faker mocks or pm.test assertions in one click.',
   },
   {
-    icon: Code2,
-    title: 'Interactive /docs/:token Portals & Catalog',
+    step: '03',
+    title: 'Run Reports & Ship',
     description:
-      'Publish live API Reference portals with Try It Out execution for external consumers, or share approved internal APIs in your Private Catalog.',
-  },
-] as const;
-
-const FREE_PREMIUM_FEATURES = [
-  {
-    title: '50-VU Load Testing & CI/SLA Gates',
-    badge: 'Enterprise · Free',
-    whatYouCanDo:
-      'Stress-test endpoints with up to 50 concurrent Virtual Users, inspect p50/p95/p99 latency & RPS, and fail CI builds if SLA thresholds miss.',
-  },
-  {
-    title: 'Visual Multi-Step API Flows',
-    badge: 'Enterprise · Free',
-    whatYouCanDo:
-      'Chain requests visually, extract tokens or IDs from one response into the next step, and debug per-step execution traces.',
-  },
-  {
-    title: 'Stateful Chaos Mocks & Live Logs',
-    badge: 'Pro · Free',
-    whatYouCanDo:
-      'Simulate real CRUD state (?__stateful=true), slow networks (?__delay=500), and 503 outages (?__failRate=0.2) without touching backend code.',
-  },
-  {
-    title: 'Secret Leak Scanner & Vault Sync',
-    badge: 'Enterprise · Free',
-    whatYouCanDo:
-      'Scan collections for leaked keys before sharing and pull secrets directly from HashiCorp Vault KV v2 into masked variables.',
-  },
-  {
-    title: 'API Governance Linter & Collection PRs',
-    badge: 'Enterprise · Free',
-    whatYouCanDo:
-      'Score APIs 0–100 for auth, HTTPS, and test coverage, and review +added / ~modified / -removed diffs before merging collection PRs.',
-  },
-  {
-    title: '1-Click Auto-Tests & Type Codegen',
-    badge: 'Pro · Free',
-    whatYouCanDo:
-      'Generate pm.test + JSON schema assertions in one click and export TypeScript, Zod, Pydantic, or Go types from any live response.',
-  },
-  {
-    title: 'Scheduled Monitors & Alert Webhooks',
-    badge: 'Pro · Free',
-    whatYouCanDo:
-      'Run recurring collection checks on a schedule and get instant Slack, Discord, or custom webhook alerts when an API degrades.',
-  },
-  {
-    title: 'Interactive /docs/:token & Private Catalog',
-    badge: 'Enterprise · Free',
-    whatYouCanDo:
-      'Share public interactive API docs with Try It Out execution, or publish approved internal collections to your Private API Catalog.',
+      'Run collections locally or via CLI using Personal Access Tokens, export JUnit/HTML reports, and track uptime in Monitors.',
   },
 ] as const;
 
@@ -418,7 +328,7 @@ export function LandingPage({
   });
   const openWorkspace = onOpenWorkspace ?? onSignUp;
   const primaryAction = isSignedIn ? openWorkspace : onSignUp;
-  const primaryLabel = isSignedIn ? 'Open Workspace' : 'Get Started Free';
+  const primaryLabel = isSignedIn ? 'Open Workspace' : 'Create Free Workspace';
 
   return (
     <WebsiteChrome
@@ -429,35 +339,28 @@ export function LandingPage({
       onSignIn={onSignIn}
       onSignUp={onSignUp}
     >
-      {/* Hero Section */}
-      <section className="relative overflow-hidden px-6 pb-16 pt-16 sm:pt-24">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-0 -z-0 h-[440px] w-[820px] -translate-x-1/2 rounded-full bg-gradient-to-tr from-[#5145CD]/25 via-[#A49BFF]/10 to-[#5EEAD4]/15 blur-3xl"
-        />
-        <div className="relative z-10 mx-auto max-w-5xl space-y-8 text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#30364C] bg-[#171B2C] px-4 py-1.5 text-xs font-medium text-[#A49BFF]">
-            <Sparkles className="h-3.5 w-3.5 text-[#5EEAD4]" />
-            <span>SilkKite · Your APIs, in flow.</span>
+      {/* Hero */}
+      <section className="px-6 pb-14 pt-14 sm:pt-20">
+        <div className="mx-auto max-w-5xl space-y-7 text-center">
+          <div className="inline-flex items-center gap-2 rounded-md border border-[#23283B] bg-[#141827] px-3 py-1 font-mono text-[11px] text-[#949DB8]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#34D399]" />
+            <span>REST · GraphQL · WebSocket · SSE · gRPC</span>
           </div>
 
-          <h1 className="m-0 text-4xl font-extrabold tracking-tight text-[#F0F2FA] sm:text-6xl sm:leading-[1.08]">
-            Build, Test &amp; Explore APIs{' '}
-            <span className="bg-gradient-to-r from-[#A49BFF] via-[#C1BBFF] to-[#5EEAD4] bg-clip-text text-transparent">
-              in One Workspace.
-            </span>
+          <h1 className="m-0 text-3xl font-bold tracking-tight text-white sm:text-5xl sm:leading-[1.12]">
+            The API workspace built for speed, not bloat.
           </h1>
 
-          <p className="mx-auto max-w-2xl text-base leading-relaxed text-[#A8B0C6] sm:text-lg">
-            A lightweight, developer-first workspace to design, debug, mock, and load-test REST,
-            GraphQL, WebSocket, and gRPC APIs—directly in your browser.
+          <p className="mx-auto max-w-2xl text-sm leading-relaxed text-[#949DB8] sm:text-base">
+            Debug requests, inspect exact DNS-to-TTFB timings, diff responses, generate Faker mocks,
+            and run collection load tests—all in a fast, self-hostable web workspace.
           </p>
 
-          <div className="flex flex-wrap items-center justify-center gap-4 pt-1">
+          <div className="flex flex-wrap items-center justify-center gap-3">
             <button
               type="button"
               onClick={primaryAction}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#5145CD] px-6 py-3.5 text-sm font-semibold text-white shadow-xl shadow-[#5145CD]/25 transition-all hover:-translate-y-0.5 hover:bg-[#4034B3]"
+              className="inline-flex items-center gap-2 rounded-md bg-[#5145CD] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#4338CA]"
             >
               {primaryLabel} <ArrowRight className="h-4 w-4" />
             </button>
@@ -465,9 +368,9 @@ export function LandingPage({
               <button
                 type="button"
                 onClick={onSignIn}
-                className="inline-flex items-center gap-2 rounded-lg border border-[#30364C] bg-[#171B2C] px-6 py-3.5 text-sm font-semibold text-[#F0F2FA] transition-colors hover:border-[#A49BFF]/50 hover:bg-[#1F243A]"
+                className="inline-flex items-center gap-2 rounded-md border border-[#2A3045] bg-[#141827] px-5 py-2.5 text-sm font-medium text-[#E6E9F2] transition-colors hover:border-[#5145CD] hover:bg-[#1A2033]"
               >
-                Sign In to Workspace
+                Sign In
               </button>
             ) : null}
             <a
@@ -476,71 +379,78 @@ export function LandingPage({
                 e.preventDefault();
                 navigate('/features');
               }}
-              className="inline-flex items-center gap-2 rounded-lg px-5 py-3.5 text-sm font-medium text-[#A49BFF] transition-colors hover:text-[#C1BBFF]"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium text-[#A49BFF] transition-colors hover:text-white"
             >
-              Explore All Features <ArrowRight className="h-4 w-4" />
+              Browse Features <ArrowRight className="h-3.5 w-3.5" />
             </a>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3 pt-2 text-xs text-[#A8B0C6]">
-            <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-[#6EE7A0]" /> HTTP, GraphQL, WebSocket &amp; gRPC
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-[#6EE7A0]" /> Postman, OpenAPI, cURL &amp; Bruno Import
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-[#6EE7A0]" /> Built-in Load Testing &amp; Secret Scanner
-            </span>
-          </div>
-
-          {/* Product Preview Window */}
-          <div className="mx-auto mt-10 max-w-4xl overflow-hidden rounded-xl border border-[#30364C] bg-[#171B2C] text-left shadow-2xl shadow-black/40">
-            <div className="flex items-center justify-between border-b border-[#30364C] bg-[#111525] px-4 py-2.5 text-xs text-[#A8B0C6]">
+          {/* Realistic Workspace Preview */}
+          <div className="mx-auto mt-8 max-w-4xl overflow-hidden rounded-lg border border-[#23283B] bg-[#131726] text-left shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[#23283B] bg-[#0F1320] px-4 py-2 text-xs">
               <div className="flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#FF9C93]/80" />
-                <span className="h-2.5 w-2.5 rounded-full bg-[#FCD34D]/80" />
-                <span className="h-2.5 w-2.5 rounded-full bg-[#6EE7A0]/80" />
-                <span className="ml-2 font-mono text-[11px] text-[#F0F2FA]">
-                  POST https://api.silkkite.dev/v1/orders/:orderId
+                <span className="rounded bg-[#059669]/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#34D399]">
+                  POST
+                </span>
+                <span className="font-mono text-[11px] text-[#E6E9F2]">
+                  https://api.example.com/v1/orders/:orderId
                 </span>
               </div>
-              <span className="rounded bg-[#6EE7A0]/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-[#6EE7A0]">
-                200 OK · 42 ms · p95 68 ms
-              </span>
-            </div>
-            <div className="grid divide-y divide-[#30364C] md:grid-cols-2 md:divide-x md:divide-y-0">
-              <div className="space-y-2 bg-[#111525] p-4 font-mono text-[11px] leading-relaxed text-[#F0F2FA]">
-                <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#A49BFF]">
-                  <Terminal className="h-3.5 w-3.5" /> QuickJS pm.test &amp; Contract Check
-                </div>
-                <pre className="m-0 overflow-x-auto text-[#F0F2FA]">{`pm.test("Order created with valid schema", () => {
-  pm.response.to.have.status(200);
-  const body = pm.response.json();
-  pm.expect(tv4.validate(body, orderSchema)).to.be.true;
-});`}</pre>
+              <div className="hidden items-center gap-2 font-mono text-[11px] sm:flex">
+                <span className="rounded bg-[#34D399]/15 px-2 py-0.5 text-[#34D399]">200 OK</span>
+                <span className="text-[#949DB8]">Total 43.2 ms</span>
+                <span className="text-[#949DB8]">·</span>
+                <span className="text-[#949DB8]">TTFB 18.4 ms</span>
+                <span className="text-[#949DB8]">·</span>
+                <span className="text-[#A49BFF]">1.4 KB</span>
               </div>
-              <div className="space-y-2.5 p-4 text-xs">
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-[#5EEAD4]">
-                  Live Runner, Load &amp; Security Telemetry
+            </div>
+
+            <div className="grid divide-y divide-[#23283B] md:grid-cols-12 md:divide-x md:divide-y-0">
+              <div className="space-y-1.5 bg-[#0F1320] p-3 font-mono text-[11px] md:col-span-4">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-[#6B748F]">
+                  Orders Collection
                 </div>
-                <div className="grid grid-cols-2 gap-2 text-[11px]">
-                  <div className="rounded-lg border border-[#30364C] bg-[#111525] p-2.5">
-                    <div className="text-[#A8B0C6]">Load Test (50 VUs)</div>
-                    <div className="font-mono font-semibold text-[#F0F2FA]">1,240 req/s · 0% err</div>
-                  </div>
-                  <div className="rounded-lg border border-[#30364C] bg-[#111525] p-2.5">
-                    <div className="text-[#A8B0C6]">Governance Score</div>
-                    <div className="font-mono font-semibold text-[#6EE7A0]">96 / 100 · Passed</div>
-                  </div>
-                  <div className="rounded-lg border border-[#30364C] bg-[#111525] p-2.5">
-                    <div className="text-[#A8B0C6]">Chaos Mock</div>
-                    <div className="font-mono font-semibold text-[#FCD34D]">?__stateful=true</div>
-                  </div>
-                  <div className="rounded-lg border border-[#30364C] bg-[#111525] p-2.5">
-                    <div className="text-[#A8B0C6]">Secret Scan</div>
-                    <div className="font-mono font-semibold text-[#6EE7A0]">0 leaks detected</div>
-                  </div>
+                <div className="flex items-center gap-1.5 rounded bg-[#5145CD]/15 px-2 py-1 text-white">
+                  <span className="w-9 text-[10px] font-semibold text-[#34D399]">POST</span>
+                  <span className="truncate">Create Order</span>
+                </div>
+                <div className="flex items-center gap-1.5 px-2 py-1 text-[#949DB8]">
+                  <span className="w-9 text-[10px] font-semibold text-[#60A5FA]">GET</span>
+                  <span className="truncate">Get Order Status</span>
+                </div>
+                <div className="flex items-center gap-1.5 px-2 py-1 text-[#949DB8]">
+                  <span className="w-9 text-[10px] font-semibold text-[#F87171]">DEL</span>
+                  <span className="truncate">Cancel Order</span>
+                </div>
+              </div>
+
+              <div className="space-y-3 p-3.5 md:col-span-8">
+                <div className="flex flex-wrap items-center gap-3 border-b border-[#23283B] pb-2 text-[11px] text-[#949DB8]">
+                  <span className="font-semibold text-white">Body</span>
+                  <span>Diff</span>
+                  <span>Headers (8)</span>
+                  <span>Tests (3/3)</span>
+                  <span>Waterfall</span>
+                </div>
+                <pre className="m-0 overflow-x-auto font-mono text-[11px] leading-relaxed text-[#D1D5DB]">{`{
+  "orderId": "ord_94f2a1",
+  "status": "confirmed",
+  "latencyBreakdown": { "dnsMs": 4.1, "tcpMs": 8.6, "tlsMs": 12.1, "ttfbMs": 18.4 }
+}`}</pre>
+                <div className="flex flex-wrap items-center gap-3 pt-1 font-mono text-[10px] text-[#949DB8]">
+                  <span className="inline-flex items-center gap-1 text-[#34D399]">
+                    <CheckCircle2 className="h-3 w-3" /> Status 200
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-[#34D399]">
+                    <CheckCircle2 className="h-3 w-3" /> Schema Valid
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-[#A49BFF]">
+                    <GitCompare className="h-3 w-3" /> 0 Diffs vs Example
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-[#949DB8]">
+                    <Lock className="h-3 w-3" /> 0 Secret Leaks
+                  </span>
                 </div>
               </div>
             </div>
@@ -548,26 +458,26 @@ export function LandingPage({
         </div>
       </section>
 
-      {/* Supported Protocols & Import Compatibility */}
-      <section className="border-t border-[#30364C] bg-[#131727] px-6 py-10">
-        <div className="mx-auto max-w-6xl space-y-5 text-center">
-          <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
-            <span className="mr-2 font-semibold uppercase tracking-wider text-[#A8B0C6]">Protocols:</span>
+      {/* Compatibility Strip */}
+      <section className="border-y border-[#23283B] bg-[#101423] px-6 py-6">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 text-xs lg:flex-row">
+          <div className="flex flex-wrap items-center justify-center gap-1.5">
+            <span className="mr-1.5 font-mono text-[11px] uppercase text-[#6B748F]">Protocols:</span>
             {PROTOCOL_BADGES.map((p) => (
               <span
                 key={p}
-                className="rounded-full border border-[#30364C] bg-[#171B2C] px-3 py-1 font-medium text-[#F0F2FA]"
+                className="rounded border border-[#23283B] bg-[#141827] px-2.5 py-1 font-mono text-[11px] text-[#E6E9F2]"
               >
                 {p}
               </span>
             ))}
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
-            <span className="mr-2 font-semibold uppercase tracking-wider text-[#A8B0C6]">Import &amp; Sync:</span>
+          <div className="flex flex-wrap items-center justify-center gap-1.5">
+            <span className="mr-1.5 font-mono text-[11px] uppercase text-[#6B748F]">Import:</span>
             {IMPORT_BADGES.map((fmt) => (
               <span
                 key={fmt}
-                className="rounded-full border border-[#5145CD]/40 bg-[#302A52] px-3 py-1 font-medium text-[#C1BBFF]"
+                className="rounded border border-[#5145CD]/30 bg-[#5145CD]/10 px-2.5 py-1 font-mono text-[11px] text-[#C1BBFF]"
               >
                 {fmt}
               </span>
@@ -576,143 +486,43 @@ export function LandingPage({
         </div>
       </section>
 
-      {/* What We Provide */}
-      <section id="features" className="border-t border-[#30364C] bg-[#101321] px-6 py-20">
-        <div className="mx-auto max-w-6xl space-y-12">
-          <div className="mx-auto max-w-2xl space-y-3 text-center">
-            <p className="m-0 text-xs font-semibold uppercase tracking-widest text-[#5EEAD4]">
-              Platform Capabilities
-            </p>
-            <h2 className="m-0 text-3xl font-bold tracking-tight text-[#F0F2FA]">
-              What You Get with SilkKite
-            </h2>
-            <p className="m-0 text-sm leading-relaxed text-[#A8B0C6]">
-              Full Postman compatibility paired with modern developer tooling—auto-generated tests,
-              type codegen, chaos mocking, and performance SLA gates.
-            </p>
+      {/* Core Capabilities */}
+      <section id="features" className="px-6 py-16">
+        <div className="mx-auto max-w-6xl space-y-10">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div className="space-y-1.5">
+              <h2 className="m-0 text-2xl font-bold tracking-tight text-white">
+                Everything needed for the full API lifecycle
+              </h2>
+              <p className="m-0 text-sm text-[#949DB8]">
+                No paywalled runners or bloated desktop apps—run everything in your browser or self-hosted server.
+              </p>
+            </div>
+            <a
+              href="/features"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/features');
+              }}
+              className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-[#A49BFF] hover:text-white"
+            >
+              Full feature guide <ArrowRight className="h-3.5 w-3.5" />
+            </a>
           </div>
 
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {LANDING_HIGHLIGHTS.map((item) => {
               const Icon = item.icon;
               return (
                 <div
                   key={item.title}
-                  className="group rounded-xl border border-[#30364C] bg-[#171B2C] p-6 transition-all hover:border-[#A49BFF]/50 hover:bg-[#1C2136]"
+                  className="rounded-lg border border-[#23283B] bg-[#131726] p-5 transition-colors hover:border-[#3A4260]"
                 >
-                  <div className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-lg bg-[#302A52] text-[#A49BFF]">
-                    <Icon className="h-5 w-5" />
-                  </div>
-                  <h3 className="m-0 mb-2 text-base font-semibold text-[#F0F2FA]">{item.title}</h3>
-                  <p className="m-0 text-sm leading-relaxed text-[#A8B0C6]">{item.description}</p>
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="text-center">
-            <a
-              href="/features"
-              onClick={(e) => {
-                e.preventDefault();
-                navigate('/features');
-              }}
-              className="inline-flex items-center gap-2 rounded-lg border border-[#A49BFF]/40 bg-[#302A52] px-5 py-2.5 text-sm font-semibold text-[#C1BBFF] transition-colors hover:bg-[#3B3464]"
-            >
-              View all 17+ features &amp; how-to guides <ArrowRight className="h-4 w-4" />
-            </a>
-          </div>
-        </div>
-      </section>
-
-      {/* Premium Features Included Free */}
-      <section className="border-t border-[#30364C] bg-[#0E1220] px-6 py-20">
-        <div className="mx-auto max-w-6xl space-y-10">
-          <div className="mx-auto max-w-2xl space-y-3 text-center">
-            <p className="m-0 text-xs font-semibold uppercase tracking-widest text-[#5EEAD4]">
-              No Paywalls · Everything Included
-            </p>
-            <h2 className="m-0 text-3xl font-bold tracking-tight text-[#F0F2FA]">
-              Premium Features We Provide for Free
-            </h2>
-            <p className="m-0 text-sm leading-relaxed text-[#A8B0C6]">
-              Other API tools gate load testing, flows, monitors, governance, and secret vaults behind
-              expensive enterprise tiers. In SilkKite, they are built in and free to use.
-            </p>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {FREE_PREMIUM_FEATURES.map((feat) => (
-              <div
-                key={feat.title}
-                className="flex flex-col justify-between space-y-3 rounded-xl border border-[#30364C] bg-[#171B2C] p-5"
-              >
-                <div className="space-y-2">
-                  <span className="inline-block rounded-full border border-[#5EEAD4]/30 bg-[#0F766E]/25 px-2.5 py-0.5 text-[10px] font-semibold text-[#5EEAD4]">
-                    {feat.badge}
-                  </span>
-                  <h3 className="m-0 text-sm font-semibold text-[#F0F2FA]">{feat.title}</h3>
-                  <p className="m-0 text-xs leading-relaxed text-[#A8B0C6]">{feat.whatYouCanDo}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="text-center">
-            <a
-              href="/features"
-              onClick={(e) => {
-                e.preventDefault();
-                navigate('/features');
-              }}
-              className="inline-flex items-center gap-2 text-sm font-semibold text-[#5EEAD4] transition-colors hover:underline"
-            >
-              See step-by-step how to use every feature <ArrowRight className="h-4 w-4" />
-            </a>
-          </div>
-        </div>
-      </section>
-
-      {/* How It Works */}
-      <section id="workflow" className="border-t border-[#30364C] bg-[#131727] px-6 py-20">
-        <div className="mx-auto max-w-5xl space-y-12">
-          <div className="mx-auto max-w-2xl space-y-3 text-center">
-            <p className="m-0 text-xs font-semibold uppercase tracking-widest text-[#5EEAD4]">
-              Simple Workflow
-            </p>
-            <h2 className="m-0 text-3xl font-bold tracking-tight text-[#F0F2FA]">
-              From First Request to Production Confidence
-            </h2>
-          </div>
-
-          <div className="grid gap-6 md:grid-cols-3">
-            {WORKFLOW_STEPS.map((w) => (
-              <div
-                key={w.step}
-                className="space-y-3 rounded-xl border border-[#30364C] bg-[#171B2C] p-6"
-              >
-                <span className="inline-block font-mono text-xs font-bold text-[#A49BFF]">
-                  STEP {w.step}
-                </span>
-                <h3 className="m-0 text-base font-semibold text-[#F0F2FA]">{w.title}</h3>
-                <p className="m-0 text-sm leading-relaxed text-[#A8B0C6]">{w.description}</p>
-              </div>
-            ))}
-          </div>
-
-          <div className="grid gap-6 md:grid-cols-3">
-            {ENTERPRISE_PILLARS.map((pillar) => {
-              const Icon = pillar.icon;
-              return (
-                <div
-                  key={pillar.title}
-                  className="space-y-2.5 rounded-xl border border-[#30364C] bg-[#171B2C] p-5"
-                >
-                  <div className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#0F766E]/25 text-[#5EEAD4]">
+                  <div className="mb-3 inline-flex h-8 w-8 items-center justify-center rounded-md bg-[#5145CD]/15 text-[#A49BFF]">
                     <Icon className="h-4 w-4" />
                   </div>
-                  <h3 className="m-0 text-sm font-semibold text-[#F0F2FA]">{pillar.title}</h3>
-                  <p className="m-0 text-xs leading-relaxed text-[#A8B0C6]">{pillar.description}</p>
+                  <h3 className="m-0 mb-1.5 text-sm font-semibold text-white">{item.title}</h3>
+                  <p className="m-0 text-xs leading-relaxed text-[#949DB8]">{item.description}</p>
                 </div>
               );
             })}
@@ -720,65 +530,56 @@ export function LandingPage({
         </div>
       </section>
 
-      {/* FAQ Preview */}
-      <section className="border-t border-[#30364C] bg-[#101321] px-6 py-20">
-        <div className="mx-auto max-w-4xl space-y-8">
-          <div className="space-y-2 text-center">
-            <p className="m-0 text-xs font-semibold uppercase tracking-widest text-[#5EEAD4]">
-              Common Questions
-            </p>
-            <h2 className="m-0 text-3xl font-bold tracking-tight text-[#F0F2FA]">
-              Frequently Asked Questions
-            </h2>
-          </div>
-
-          <div className="grid gap-4 md:grid-cols-2">
-            {FAQ_ITEMS.slice(0, 4).map((item) => (
-              <div
-                key={item.question}
-                className="space-y-2 rounded-xl border border-[#30364C] bg-[#171B2C] p-5"
-              >
-                <h3 className="m-0 text-sm font-semibold text-[#F0F2FA]">{item.question}</h3>
-                <p className="m-0 text-xs leading-relaxed text-[#A8B0C6]">{item.answer}</p>
+      {/* Workflow & FAQ */}
+      <section id="workflow" className="border-t border-[#23283B] bg-[#101423] px-6 py-16">
+        <div className="mx-auto max-w-6xl space-y-14">
+          <div className="grid gap-4 md:grid-cols-3">
+            {WORKFLOW_STEPS.map((w) => (
+              <div key={w.step} className="space-y-2 rounded-lg border border-[#23283B] bg-[#131726] p-5">
+                <span className="font-mono text-[11px] font-bold text-[#A49BFF]">STEP {w.step}</span>
+                <h3 className="m-0 text-sm font-semibold text-white">{w.title}</h3>
+                <p className="m-0 text-xs leading-relaxed text-[#949DB8]">{w.description}</p>
               </div>
             ))}
           </div>
 
-          <div className="text-center">
-            <a
-              href="/faq"
-              onClick={(e) => {
-                e.preventDefault();
-                navigate('/faq');
-              }}
-              className="inline-flex items-center gap-2 text-sm font-semibold text-[#A49BFF] transition-colors hover:text-[#C1BBFF]"
-            >
-              Read all FAQs <ArrowRight className="h-4 w-4" />
-            </a>
-          </div>
-        </div>
-      </section>
-
-      {/* CTA Banner */}
-      <section className="border-t border-[#30364C] bg-[#131727] px-6 py-16">
-        <div className="mx-auto flex max-w-5xl flex-col items-start justify-between gap-6 rounded-xl border border-[#5145CD]/40 bg-gradient-to-r from-[#302A52] via-[#171B2C] to-[#0F766E]/20 p-8 md:flex-row md:items-center">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#5EEAD4]">
-              <Globe className="h-4 w-4" />
-              <span>Your APIs, in flow.</span>
+          <div className="space-y-5">
+            <div className="flex items-center justify-between">
+              <h2 className="m-0 text-xl font-bold text-white">Frequently Asked Questions</h2>
+              <a
+                href="/faq"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate('/faq');
+                }}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#A49BFF] hover:text-white"
+              >
+                All FAQs <ArrowRight className="h-3.5 w-3.5" />
+              </a>
             </div>
-            <h2 className="m-0 text-2xl font-bold text-[#F0F2FA]">Start working on SilkKite today</h2>
-            <p className="m-0 text-sm text-[#A8B0C6]">
-              Import your collections, invite your team, and ship reliable APIs faster.
-            </p>
+            <div className="grid gap-4 md:grid-cols-2">
+              {FAQ_ITEMS.slice(0, 4).map((item) => (
+                <div key={item.question} className="space-y-1.5 rounded-lg border border-[#23283B] bg-[#131726] p-4">
+                  <h3 className="m-0 text-xs font-semibold text-white">{item.question}</h3>
+                  <p className="m-0 text-xs leading-relaxed text-[#949DB8]">{item.answer}</p>
+                </div>
+              ))}
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
+
+          <div className="flex flex-col items-start justify-between gap-4 rounded-lg border border-[#5145CD]/40 bg-[#171B2E] p-6 sm:flex-row sm:items-center">
+            <div className="space-y-1">
+              <h2 className="m-0 text-lg font-bold text-white">Ready to test your APIs?</h2>
+              <p className="m-0 text-xs text-[#949DB8]">
+                Open your workspace, paste a cURL or import a collection, and start debugging.
+              </p>
+            </div>
             <button
               type="button"
               onClick={primaryAction}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#5145CD] px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-[#5145CD]/25 transition-colors hover:bg-[#4034B3]"
+              className="inline-flex shrink-0 items-center gap-2 rounded-md bg-[#5145CD] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#4338CA]"
             >
-              {primaryLabel} <ArrowRight className="h-4 w-4" />
+              {primaryLabel} <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
