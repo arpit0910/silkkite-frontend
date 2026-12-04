@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Badge, Button, StatusState } from '../ui/index.js';
-import { BookmarkPlus, ChevronsDownUp, ChevronsUpDown, Copy, Download, GitCompare, Pencil, Sparkles, Trash2, Wand2, WrapText } from 'lucide-react';
+import { BookmarkPlus, ChevronDown, ChevronsDownUp, ChevronsUpDown, ChevronUp, Copy, Download, GitCompare, Pencil, Search, Sparkles, Trash2, Wand2, WrapText, X } from 'lucide-react';
 import { postpeckerApi } from '../api/client.js';
 import { computeLineDiff, templatizeJsonAsFakerMock } from '../api/diff.js';
 import { useAppStore } from '../store/useAppStore.js';
@@ -295,6 +295,12 @@ export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
   const { activeWorkspaceId, activeTabId, activeCollectionTabId, activeEnvironmentId, openTabs, responsesByRequestId, isSendingByRequestId, updateActiveDraft } = useAppStore();
   const [tab, setTab] = useState<'body' | 'headers' | 'cookies' | 'tests' | 'console' | 'visualize' | 'examples' | 'diff' | 'types' | 'contract' | 'security' | 'promote'>('body');
   const [diffBaselineId, setDiffBaselineId] = useState<string>('');
+  const [findOpen, setFindOpen] = useState(false);
+  const [findQuery, setFindQuery] = useState('');
+  const [findMatchIdx, setFindMatchIdx] = useState(0);
+  const inspectorRef = useRef<HTMLElement | null>(null);
+  const findInputRef = useRef<HTMLInputElement | null>(null);
+  const activeMarkRef = useRef<HTMLElement | null>(null);
   const [bodyView, setBodyView] = useState<'pretty' | 'raw' | 'preview'>('pretty');
   const [wrapLines, setWrapLines] = useState(true);
   const [indentSize, setIndentSize] = useState<2 | 4>(2);
@@ -356,6 +362,34 @@ export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
   const isHtml = Boolean(res?.contentType?.toLowerCase().includes('html'));
   const hasDownloadable = Boolean(res && (res.bodyText !== null || res.bodyBase64));
 
+  const findMatches = useMemo(() => {
+    const q = findQuery.trim().toLowerCase();
+    if (!findOpen || !q || !formatted.text) return { total: 0, lineMatchOffsets: [] as number[] };
+    const lines = formatted.text.split('\n');
+    const lineMatchOffsets: number[] = [];
+    let total = 0;
+    for (const line of lines) {
+      lineMatchOffsets.push(total);
+      const lower = line.toLowerCase();
+      let pos = 0;
+      while ((pos = lower.indexOf(q, pos)) !== -1) {
+        total += 1;
+        pos += q.length;
+      }
+    }
+    return { total, lineMatchOffsets };
+  }, [findOpen, findQuery, formatted.text]);
+
+  useEffect(() => {
+    setFindMatchIdx(0);
+  }, [findQuery, activeTabId, res?.runId]);
+
+  useEffect(() => {
+    if (findOpen && activeMarkRef.current) {
+      activeMarkRef.current.scrollIntoView({ block: 'nearest' });
+    }
+  }, [findMatchIdx, findOpen, findQuery]);
+
   const handleDownload = () => {
     if (!res) return;
     const blob =
@@ -374,9 +408,20 @@ export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
 
   return (
     <section
+      ref={inspectorRef}
+      tabIndex={-1}
       aria-label="Response inspector"
       style={heightPx ? { height: `${heightPx}px` } : undefined}
-      className="flex h-72 shrink-0 flex-col border-t border-[var(--pp-border)] bg-[var(--pp-surface)]"
+      onKeyDown={(e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f' && tab === 'body' && res?.bodyText !== null) {
+          e.preventDefault();
+          setFindOpen(true);
+          requestAnimationFrame(() => findInputRef.current?.focus());
+        } else if (e.key === 'Escape' && findOpen) {
+          setFindOpen(false);
+        }
+      }}
+      className="flex h-72 shrink-0 flex-col border-t border-[var(--pp-border)] bg-[var(--pp-surface)] focus:outline-none"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pp-border)] px-4 py-2 text-xs">
         <div className="flex flex-wrap items-center gap-3">
@@ -450,18 +495,35 @@ export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
                   </>
                 ) : null}
                 {bodyView !== 'preview' ? (
-                  <button
-                    type="button"
-                    title="Toggle line wrapping"
-                    onClick={() => setWrapLines((prev) => !prev)}
-                    className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] ${
-                      wrapLines
-                        ? 'border-[var(--pp-accent)]/50 bg-[var(--pp-accent)]/10 text-[var(--pp-text)]'
-                        : 'border-[var(--pp-border)] text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]'
-                    }`}
-                  >
-                    <WrapText className="h-3 w-3" /> Wrap
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      title="Toggle line wrapping"
+                      onClick={() => setWrapLines((prev) => !prev)}
+                      className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] ${
+                        wrapLines
+                          ? 'border-[var(--pp-accent)]/50 bg-[var(--pp-accent)]/10 text-[var(--pp-text)]'
+                          : 'border-[var(--pp-border)] text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]'
+                      }`}
+                    >
+                      <WrapText className="h-3 w-3" /> Wrap
+                    </button>
+                    <button
+                      type="button"
+                      title="Find in response (Ctrl+F)"
+                      onClick={() => {
+                        setFindOpen((prev) => !prev);
+                        requestAnimationFrame(() => findInputRef.current?.focus());
+                      }}
+                      className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] ${
+                        findOpen
+                          ? 'border-[var(--pp-accent)]/50 bg-[var(--pp-accent)]/10 text-[var(--pp-text)]'
+                          : 'border-[var(--pp-border)] text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]'
+                      }`}
+                    >
+                      <Search className="h-3 w-3" /> Find
+                    </button>
+                  </>
                 ) : null}
               </div>
             ) : null}
@@ -676,8 +738,68 @@ export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
                   className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2.5 py-1 font-mono text-[11px] text-[var(--pp-text)]"
                 />
               ) : null}
+              {findOpen ? (
+                <div className="flex items-center gap-2 rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2.5 py-1 text-xs">
+                  <Search className="h-3.5 w-3.5 shrink-0 text-[var(--pp-text-muted)]" />
+                  <input
+                    ref={findInputRef}
+                    type="text"
+                    aria-label="Find in response"
+                    placeholder="Find in response (Enter for next, Shift+Enter for prev)…"
+                    value={findQuery}
+                    onChange={(e) => setFindQuery(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && findMatches.total > 0) {
+                        e.preventDefault();
+                        setFindMatchIdx((i) =>
+                          e.shiftKey
+                            ? (i - 1 + findMatches.total) % findMatches.total
+                            : (i + 1) % findMatches.total,
+                        );
+                      } else if (e.key === 'Escape') {
+                        setFindOpen(false);
+                      }
+                    }}
+                    className="min-w-0 flex-1 bg-transparent font-mono text-[11px] text-[var(--pp-text)] placeholder:text-[var(--pp-text-muted)] focus:outline-none"
+                  />
+                  <span className="font-mono text-[11px] text-[var(--pp-text-muted)] tabular-nums">
+                    {findQuery.trim()
+                      ? findMatches.total > 0
+                        ? `${(findMatchIdx % findMatches.total) + 1} / ${findMatches.total}`
+                        : '0 matches'
+                      : ''}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Previous match"
+                    disabled={findMatches.total === 0}
+                    onClick={() => setFindMatchIdx((i) => (i - 1 + findMatches.total) % findMatches.total)}
+                    className="rounded p-0.5 text-[var(--pp-text-muted)] hover:text-[var(--pp-text)] disabled:opacity-40"
+                  >
+                    <ChevronUp className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Next match"
+                    disabled={findMatches.total === 0}
+                    onClick={() => setFindMatchIdx((i) => (i + 1) % findMatches.total)}
+                    className="rounded p-0.5 text-[var(--pp-text-muted)] hover:text-[var(--pp-text)] disabled:opacity-40"
+                  >
+                    <ChevronDown className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Close find bar"
+                    onClick={() => setFindOpen(false)}
+                    className="rounded p-0.5 text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ) : null}
               {(() => {
                 if (
+                  !(findOpen && findQuery.trim()) &&
                   bodyView === 'pretty' &&
                   res.contentType?.toLowerCase().includes('json') &&
                   !formatted.invalidJson &&
@@ -718,22 +840,58 @@ export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
                 }
                 const displayText = formatted.text || '(Empty body)';
                 const rawLines = displayText.split('\n');
+                const activeQuery = findOpen ? findQuery.trim() : '';
+                const activeQueryLower = activeQuery.toLowerCase();
                 return (
                   <div
                     className={`rounded-md border border-[var(--pp-border)] bg-[var(--pp-surface)] py-1.5 font-mono text-xs leading-5 text-[var(--pp-text)] ${
                       wrapLines ? 'overflow-x-hidden' : 'overflow-x-auto'
                     }`}
                   >
-                    {rawLines.map((lineText, idx) => (
-                      <div key={idx} className="flex items-start px-2 hover:bg-[var(--pp-surface-elevated)]/60">
-                        <span className="mr-3 w-8 shrink-0 select-none text-right text-[10px] leading-5 text-[var(--pp-text-muted)]/70 tabular-nums">
-                          {idx + 1}
-                        </span>
-                        <span className={`min-w-0 flex-1 ${wrapLines ? 'whitespace-pre-wrap break-all' : 'whitespace-pre'}`}>
-                          {lineText || ' '}
-                        </span>
-                      </div>
-                    ))}
+                    {rawLines.map((lineText, idx) => {
+                      let rendered: React.ReactNode = lineText || ' ';
+                      if (activeQueryLower && lineText.toLowerCase().includes(activeQueryLower)) {
+                        const parts: React.ReactNode[] = [];
+                        const lower = lineText.toLowerCase();
+                        let cursor = 0;
+                        let localMatch = 0;
+                        const baseOffset = findMatches.lineMatchOffsets[idx] ?? 0;
+                        let pos = lower.indexOf(activeQueryLower, cursor);
+                        while (pos !== -1) {
+                          if (pos > cursor) parts.push(lineText.slice(cursor, pos));
+                          const globalMatchIdx = baseOffset + localMatch;
+                          const isActive = findMatches.total > 0 && globalMatchIdx === findMatchIdx % findMatches.total;
+                          parts.push(
+                            <mark
+                              key={`${idx}-${localMatch}`}
+                              ref={isActive ? activeMarkRef : undefined}
+                              className={
+                                isActive
+                                  ? 'rounded bg-amber-500 px-0.5 text-black'
+                                  : 'rounded bg-yellow-300/40 px-0.5 text-inherit'
+                              }
+                            >
+                              {lineText.slice(pos, pos + activeQuery.length)}
+                            </mark>,
+                          );
+                          localMatch += 1;
+                          cursor = pos + activeQuery.length;
+                          pos = lower.indexOf(activeQueryLower, cursor);
+                        }
+                        if (cursor < lineText.length) parts.push(lineText.slice(cursor));
+                        rendered = parts;
+                      }
+                      return (
+                        <div key={idx} className="flex items-start px-2 hover:bg-[var(--pp-surface-elevated)]/60">
+                          <span className="mr-3 w-8 shrink-0 select-none text-right text-[10px] leading-5 text-[var(--pp-text-muted)]/70 tabular-nums">
+                            {idx + 1}
+                          </span>
+                          <span className={`min-w-0 flex-1 ${wrapLines ? 'whitespace-pre-wrap break-all' : 'whitespace-pre'}`}>
+                            {rendered}
+                          </span>
+                        </div>
+                      );
+                    })}
                   </div>
                 );
               })()}

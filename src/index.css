@@ -2,6 +2,19 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 @import "./ui/tokens.css";
 
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+}
+
+select option {
+  background-color: var(--pp-surface);
+  color: var(--pp-text);
+}
+
 [role="dialog"] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
 [role="dialog"] select,
 [role="dialog"] textarea {

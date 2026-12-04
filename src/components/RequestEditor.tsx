@@ -10,8 +10,58 @@ import { CollectionEditor } from './CollectionModal.js';
 import { uiConfirm, uiPrompt } from './DialogModal.js';
 import { MultiEnvModal } from './MultiEnvModal.js';
 import { buildVariableSuggestions } from './VariableInput.js';
+import { parseCurlCommand } from '../api/curl.js';
 
 const STANDARD_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
+
+const COMMON_HEADER_KEYS = [
+  'Accept',
+  'Accept-Encoding',
+  'Accept-Language',
+  'Authorization',
+  'Cache-Control',
+  'Connection',
+  'Content-Type',
+  'Cookie',
+  'If-Match',
+  'If-None-Match',
+  'Origin',
+  'Pragma',
+  'Referer',
+  'User-Agent',
+  'X-API-Key',
+  'X-Correlation-ID',
+  'X-Request-Id',
+  'X-Requested-With',
+];
+
+const HEADER_VALUE_PRESETS: Record<string, string[]> = {
+  'content-type': [
+    'application/json',
+    'application/x-www-form-urlencoded',
+    'multipart/form-data',
+    'text/plain',
+    'text/html',
+    'application/xml',
+    'application/octet-stream',
+  ],
+  accept: ['application/json', '*/*', 'text/plain', 'text/html', 'application/xml'],
+  'cache-control': ['no-cache', 'no-store', 'max-age=0', 'must-revalidate'],
+  'accept-encoding': ['gzip, deflate, br', 'gzip, deflate', 'identity'],
+  connection: ['keep-alive', 'close'],
+  authorization: ['Bearer {{token}}', 'Basic '],
+  'x-requested-with': ['XMLHttpRequest'],
+};
+
+const QUICK_HEADER_PRESETS: Array<{ label: string; key: string; value: string }> = [
+  { label: 'Content-Type: application/json', key: 'Content-Type', value: 'application/json' },
+  { label: 'Accept: application/json', key: 'Accept', value: 'application/json' },
+  { label: 'Authorization: Bearer {{token}}', key: 'Authorization', value: 'Bearer {{token}}' },
+  { label: 'X-API-Key: {{apiKey}}', key: 'X-API-Key', value: '{{apiKey}}' },
+  { label: 'Cache-Control: no-cache', key: 'Cache-Control', value: 'no-cache' },
+  { label: 'Content-Type: application/x-www-form-urlencoded', key: 'Content-Type', value: 'application/x-www-form-urlencoded' },
+  { label: 'User-Agent: SilkKite/1.0', key: 'User-Agent', value: 'SilkKite/1.0' },
+];
 
 export function extractPathVariables(urlTemplate: string): string[] {
   const withoutQuery = urlTemplate.split('?')[0] ?? '';
@@ -329,6 +379,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
   const [hoverVarDraft, setHoverVarDraft] = useState('');
   const [hoverVarSaving, setHoverVarSaving] = useState(false);
   const [urlHovered, setUrlHovered] = useState(false);
+  const [bulkEditKv, setBulkEditKv] = useState(false);
   const [codeModalOpen, setCodeModalOpen] = useState(false);
   const [multiEnvOpen, setMultiEnvOpen] = useState(false);
   const [dynVarOpen, setDynVarOpen] = useState(false);
@@ -901,6 +952,24 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
               }
               updateActiveDraft((p) => ({ ...p, urlTemplate: e.target.value }));
             }}
+            onPaste={(e) => {
+              const pasted = e.clipboardData?.getData('text') ?? '';
+              const parsed = parseCurlCommand(pasted);
+              if (!parsed) return;
+              e.preventDefault();
+              updateActiveDraft((p) => ({
+                ...p,
+                method: parsed.method,
+                urlTemplate: parsed.url,
+                headers: parsed.headers.map((h) => ({ id: `kv-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, key: h.key, value: h.value, enabled: true })),
+                body: parsed.bodyRaw !== null
+                  ? { mode: 'raw', language: parsed.bodyRaw.trim().startsWith('{') || parsed.bodyRaw.trim().startsWith('[') ? 'json' : 'text', raw: parsed.bodyRaw }
+                  : p.body,
+                auth: parsed.basicAuth
+                  ? { type: 'basic', username: parsed.basicAuth.username, password: parsed.basicAuth.password }
+                  : p.auth,
+              }));
+            }}
             placeholder="https://api.example.com/v1/resource or {{baseUrl}}/health"
             className="relative z-10 w-full bg-transparent px-3 py-1.5 font-mono text-xs text-transparent caret-[var(--pp-text)] placeholder:text-[var(--pp-text-muted)] focus:outline-none selection:bg-[#5145CD]/25"
           />
@@ -1333,28 +1402,96 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
 
         {panel === 'params' || panel === 'headers' ? (
           <div className="space-y-2">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-medium text-[var(--pp-text-muted)]">
                 {panel === 'params'
                   ? 'Ordered query parameters (appended after any ?query in URL; duplicate keys preserved)'
                   : 'Ordered headers (duplicate keys preserved)'}
               </span>
-              <Button
-                size="sm"
-                onClick={() =>
+              <div className="flex items-center gap-2">
+                {panel === 'headers' ? (
+                  <select
+                    aria-label="Quick add common header"
+                    value=""
+                    onChange={(e) => {
+                      const chosen = QUICK_HEADER_PRESETS.find((p) => p.label === e.target.value);
+                      if (!chosen) return;
+                      updateActiveDraft((p) => ({
+                        ...p,
+                        headers: [
+                          ...p.headers,
+                          { id: `kv-${Date.now()}`, key: chosen.key, value: chosen.value, enabled: true },
+                        ],
+                      }));
+                    }}
+                    className="rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1 text-xs text-[var(--pp-text)]"
+                  >
+                    <option value="">+ Common header…</option>
+                    {QUICK_HEADER_PRESETS.map((p) => (
+                      <option key={p.label} value={p.label}>
+                        {p.label}
+                      </option>
+                    ))}
+                  </select>
+                ) : null}
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setBulkEditKv((v) => !v)}
+                >
+                  {bulkEditKv ? 'Key-Value Edit' : 'Bulk Edit'}
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={() =>
+                    updateActiveDraft((p) => ({
+                      ...p,
+                      [panel === 'params' ? 'queryParams' : 'headers']: [
+                        ...p[panel === 'params' ? 'queryParams' : 'headers'],
+                        { id: `kv-${Date.now()}`, key: '', value: '', enabled: true },
+                      ],
+                    }))
+                  }
+                >
+                  + Add row
+                </Button>
+              </div>
+            </div>
+            {panel === 'headers' ? (
+              <datalist id="pp-common-header-keys">
+                {COMMON_HEADER_KEYS.map((k) => (
+                  <option key={k} value={k} />
+                ))}
+              </datalist>
+            ) : null}
+            {bulkEditKv ? (
+              <textarea
+                rows={7}
+                aria-label={`Bulk edit ${panel}`}
+                placeholder={panel === 'params' ? 'page: 1\nlimit: 20\n// disabledKey: value' : 'Content-Type: application/json\nAccept: application/json\n// X-Debug: 1'}
+                value={(panel === 'params' ? req.queryParams : req.headers)
+                  .map((entry) => `${entry.enabled ? '' : '// '}${entry.key}: ${entry.value}`)
+                  .join('\n')}
+                onChange={(e) => {
+                  const nextRows = e.target.value
+                    .split('\n')
+                    .filter((line) => line.trim() !== '')
+                    .map((line, i) => {
+                      const disabled = /^\s*(?:\/\/|#)/.test(line);
+                      const clean = disabled ? line.replace(/^\s*(?:\/\/|#)\s*/, '') : line;
+                      const sep = clean.indexOf(':');
+                      const key = sep >= 0 ? clean.slice(0, sep).trim() : clean.trim();
+                      const value = sep >= 0 ? clean.slice(sep + 1).trim() : '';
+                      return { id: `kv-bulk-${Date.now()}-${i}`, key, value, enabled: !disabled };
+                    });
                   updateActiveDraft((p) => ({
                     ...p,
-                    [panel === 'params' ? 'queryParams' : 'headers']: [
-                      ...p[panel === 'params' ? 'queryParams' : 'headers'],
-                      { id: `kv-${Date.now()}`, key: '', value: '', enabled: true },
-                    ],
-                  }))
-                }
-              >
-                + Add row
-              </Button>
-            </div>
-            {(panel === 'params' ? req.queryParams : req.headers).map((entry, idx) => (
+                    [panel === 'params' ? 'queryParams' : 'headers']: nextRows,
+                  }));
+                }}
+                className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] p-2 font-mono text-xs text-[var(--pp-text)] focus:border-[var(--pp-accent)] focus:outline-none"
+              />
+            ) : (panel === 'params' ? req.queryParams : req.headers).map((entry, idx) => (
               <div key={entry.id} className="flex items-center gap-2">
                 <input
                   type="checkbox"
@@ -1370,6 +1507,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
                   type="text"
                   value={entry.key}
                   placeholder="Key"
+                  list={panel === 'headers' ? 'pp-common-header-keys' : undefined}
                   onChange={(e) =>
                     updateKVList(panel === 'params' ? 'queryParams' : 'headers', idx, {
                       key: e.target.value,
@@ -1381,6 +1519,11 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
                   type="text"
                   value={entry.value}
                   placeholder="Value"
+                  list={
+                    panel === 'headers' && HEADER_VALUE_PRESETS[entry.key.trim().toLowerCase()]
+                      ? `pp-header-vals-${idx}`
+                      : undefined
+                  }
                   onChange={(e) =>
                     updateKVList(panel === 'params' ? 'queryParams' : 'headers', idx, {
                       value: e.target.value,
@@ -1388,6 +1531,13 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
                   }
                   className="flex-1 rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1 font-mono text-xs text-[var(--pp-text)]"
                 />
+                {panel === 'headers' && HEADER_VALUE_PRESETS[entry.key.trim().toLowerCase()] ? (
+                  <datalist id={`pp-header-vals-${idx}`}>
+                    {HEADER_VALUE_PRESETS[entry.key.trim().toLowerCase()]!.map((val) => (
+                      <option key={val} value={val} />
+                    ))}
+                  </datalist>
+                ) : null}
                 <button
                   type="button"
                   aria-label="Remove row"
@@ -2749,17 +2899,73 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
           <div className="grid max-w-lg grid-cols-2 gap-3 text-xs">
             <label className="space-y-1">
               <span className="text-[var(--pp-text-muted)]">Timeout (ms)</span>
-              <input
-                type="number"
-                value={req.settings.timeoutMs}
-                onChange={(e) =>
-                  updateActiveDraft((p) => ({
-                    ...p,
-                    settings: { ...p.settings, timeoutMs: Number(e.target.value) || 30000 },
-                  }))
-                }
-                className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1 text-[var(--pp-text)]"
-              />
+              <div className="flex items-center gap-1.5">
+                <input
+                  type="number"
+                  value={req.settings.timeoutMs}
+                  onChange={(e) =>
+                    updateActiveDraft((p) => ({
+                      ...p,
+                      settings: { ...p.settings, timeoutMs: Number(e.target.value) || 30000 },
+                    }))
+                  }
+                  className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1 text-[var(--pp-text)]"
+                />
+                <select
+                  aria-label="Timeout preset"
+                  value=""
+                  onChange={(e) => {
+                    if (!e.target.value) return;
+                    updateActiveDraft((p) => ({
+                      ...p,
+                      settings: { ...p.settings, timeoutMs: Number(e.target.value) },
+                    }));
+                  }}
+                  className="rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-1.5 py-1 text-[11px] text-[var(--pp-text)]"
+                >
+                  <option value="">Preset</option>
+                  <option value="5000">5s</option>
+                  <option value="15000">15s</option>
+                  <option value="30000">30s</option>
+                  <option value="60000">60s</option>
+                </select>
+              </div>
+            </label>
+            <label className="space-y-1">
+              <span className="text-[var(--pp-text-muted)]">Auto-Retry on 5xx / Network Error</span>
+              <div className="flex items-center gap-1.5">
+                <select
+                  aria-label="Retry count"
+                  value={req.settings.retryCount ?? 0}
+                  onChange={(e) =>
+                    updateActiveDraft((p) => ({
+                      ...p,
+                      settings: { ...p.settings, retryCount: Number(e.target.value) },
+                    }))
+                  }
+                  className="flex-1 rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1 text-[var(--pp-text)]"
+                >
+                  <option value={0}>No retries (0)</option>
+                  <option value={1}>1 retry</option>
+                  <option value={2}>2 retries</option>
+                  <option value={3}>3 retries</option>
+                  <option value={5}>5 retries</option>
+                </select>
+                <input
+                  type="number"
+                  min={100}
+                  max={30000}
+                  title="Retry delay (ms)"
+                  value={req.settings.retryDelayMs ?? 500}
+                  onChange={(e) =>
+                    updateActiveDraft((p) => ({
+                      ...p,
+                      settings: { ...p.settings, retryDelayMs: Number(e.target.value) || 500 },
+                    }))
+                  }
+                  className="w-20 rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1 text-[var(--pp-text)]"
+                />
+              </div>
             </label>
             <label className="flex items-center gap-2 pt-5 text-[var(--pp-text)]">
               <input

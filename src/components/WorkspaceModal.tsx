@@ -458,13 +458,35 @@ export function WorkspaceModal({ workspaces }: WorkspaceModalProps) {
           ) : null}
         </div>
 
-        <div className="flex justify-end gap-2 border-t border-[var(--pp-border)] px-4 py-3">
-          <Button variant="ghost" onClick={() => setWorkspaceModalOpen(false)}>
-            Cancel
+        <div className="flex items-center justify-between gap-2 border-t border-[var(--pp-border)] px-4 py-3">
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={async () => {
+              try {
+                const backup = await postpeckerApi.exportWorkspaceBackup(workspace.id);
+                const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `silkkite-backup-${workspace.id}-${new Date().toISOString().slice(0, 10)}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+              } catch (err) {
+                setError(err instanceof Error ? err.message : 'Failed to export backup');
+              }
+            }}
+          >
+            Export Full Backup (JSON)
           </Button>
-          <Button variant="primary" disabled={saveMutation.isPending} onClick={() => saveMutation.mutate()}>
-            {saveMutation.isPending ? 'Saving…' : 'Save Workspace'}
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" onClick={() => setWorkspaceModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button variant="primary" disabled={saveMutation.isPending} onClick={() => saveMutation.mutate()}>
+              {saveMutation.isPending ? 'Saving…' : 'Save Workspace'}
+            </Button>
+          </div>
         </div>
       </div>
     </div>

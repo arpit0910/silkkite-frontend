@@ -224,6 +224,8 @@ export const postpeckerApi = {
       method: 'PATCH',
       body: JSON.stringify(payload),
     }),
+  exportWorkspaceBackup: (id: string) =>
+    apiFetch<Record<string, unknown>>(`/workspaces/${encodeURIComponent(id)}/backup`),
 
   listWorkspaceTree: (workspaceId: string) =>
     apiFetch<{

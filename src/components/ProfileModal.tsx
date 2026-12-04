@@ -111,18 +111,19 @@ export function ProfileModal({ user, organisation }: ProfileModalProps) {
               <Key className="h-3.5 w-3.5 text-[var(--pp-accent)]" />
               <span>Personal Access Tokens (CLI / CI/CD)</span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <input
                 type="text"
                 value={tokenName}
                 onChange={(e) => setTokenName(e.target.value)}
                 placeholder="Token name (e.g. GitHub Actions)"
-                className="h-7 flex-1 rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 text-xs text-[var(--pp-text)] placeholder:text-[var(--pp-text-muted)] focus:border-[var(--pp-accent)] focus:outline-none"
+                className="min-w-0 flex-1 rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] text-xs text-[var(--pp-text)] placeholder:text-[var(--pp-text-muted)] focus:border-[var(--pp-accent)] focus:outline-none"
               />
               <select
                 value={expiresInDays}
                 onChange={(e) => setExpiresInDays(e.target.value)}
-                className="h-7 rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 text-xs text-[var(--pp-text)]"
+                aria-label="Token expiration"
+                className="rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] text-xs text-[var(--pp-text)] focus:border-[var(--pp-accent)] focus:outline-none"
               >
                 <option value="7">7 days</option>
                 <option value="30">30 days</option>
