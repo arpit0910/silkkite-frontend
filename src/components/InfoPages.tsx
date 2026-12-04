@@ -222,6 +222,56 @@ export const FEATURES_SECTIONS = [
       },
     ],
   },
+  {
+    category: 'Developer Productivity, Debugging & Access Control',
+    badge: 'Platform · Included',
+    items: [
+      {
+        title: 'cURL URL-Bar Paste, Bulk Edit & Header Presets',
+        tier: 'Included Free',
+        description:
+          'Paste any cURL command directly into the Request URL bar to auto-fill method, URL, headers, body, and Basic auth. Switch Params/Headers to Bulk Edit mode or insert common HTTP headers in one click.',
+        howToUse: [
+          'Copy any cURL command and paste it directly into the Request URL bar.',
+          'Open the Headers tab and use + Common header… or <datalist> autocomplete for standard HTTP keys and values.',
+          'Click Bulk Edit in Params or Headers to paste or edit multiple Key: Value lines at once (prefix with // to disable a row).',
+        ],
+      },
+      {
+        title: 'Ctrl+F Find-in-Response, Response Diff & Wire Console',
+        tier: 'Included Free',
+        description:
+          'Search large JSON/XML/HTML responses with match counts and next/prev navigation, diff any response against a Saved Example or History run, and inspect every outbound header and script log in the Console drawer.',
+        howToUse: [
+          'Click Find (or press Ctrl+F inside the Response Inspector) to highlight and jump between matches.',
+          'Open the Diff tab in Response Inspector to compare the current response against any Saved Example or previous run.',
+          'Click Console in the bottom status bar to inspect resolved URLs, request/response headers, and console.log() output.',
+        ],
+      },
+      {
+        title: '1-Click Faker Mocks, Auto-Retry & Collection Run Reports',
+        tier: 'Included Free',
+        description:
+          'Convert live JSON responses into dynamic Faker mock endpoints ({{$uuid}}, {{$randomEmail}}, {{$isoTimestamp}}), configure automatic retries on 5xx/network errors, and export HTML or JUnit XML Collection Run Reports.',
+        howToUse: [
+          'Click Generate Mock in the Response Inspector toolbar to templatize a live JSON response into a dynamic mock.',
+          'In Request Settings, configure Auto-Retry count (0–5) and retry delay (ms) plus quick Timeout presets.',
+          'Run any collection from the sidebar Play icon and click View Final Report to inspect pass rates and export HTML or JUnit XML.',
+        ],
+      },
+      {
+        title: 'Single-Device Sessions, Personal Access Tokens & Workspace Backups',
+        tier: 'Included Free',
+        description:
+          'Protect accounts with automatic single-device session enforcement, generate scoped Personal Access Tokens (pp_pat_*) for CLI/CI pipelines, and download full Workspace JSON backups in one click.',
+        howToUse: [
+          'Open your User Profile from the top bar to generate or revoke Personal Access Tokens for CLI and CI/CD.',
+          'Signing in on a new device automatically invalidates older browser sessions.',
+          'Open Workspace Settings (gear icon) and click Export Full Backup (JSON) to download all collections, environments, and examples.',
+        ],
+      },
+    ],
+  },
 ] as const;
 
 export const HELP_GUIDES = [

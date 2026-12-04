@@ -478,7 +478,7 @@ export function Sidebar({
                         });
                       }
                     }}
-                    className="rounded p-0.5 text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]"
+                    className="rounded p-0.5 text-amber-500 hover:bg-amber-500/15 dark:text-amber-400"
                   >
                     <FolderPlus className="h-3 w-3" />
                   </button>
@@ -486,7 +486,7 @@ export function Sidebar({
                     type="button"
                     title="New request in folder"
                     onClick={() => openNewRequestDialog(collectionId, folder.id)}
-                    className="rounded p-0.5 text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]"
+                    className="rounded p-0.5 text-indigo-500 hover:bg-indigo-500/15 dark:text-indigo-400"
                   >
                     <Plus className="h-3 w-3" />
                   </button>
@@ -494,7 +494,7 @@ export function Sidebar({
                     type="button"
                     title="Folder auth & scripts"
                     onClick={() => setEditingFolderId(folder.id)}
-                    className="rounded p-0.5 text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]"
+                    className="rounded p-0.5 text-cyan-600 hover:bg-cyan-500/15 dark:text-cyan-400"
                   >
                     <SlidersHorizontal className="h-3 w-3" />
                   </button>
@@ -505,7 +505,7 @@ export function Sidebar({
                       const name = await uiPrompt('Rename folder', { defaultValue: folder.name });
                       if (name?.trim()) renameFolderMutation.mutate({ id: folder.id, name: name.trim() });
                     }}
-                    className="rounded p-0.5 text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]"
+                    className="rounded p-0.5 text-sky-600 hover:bg-sky-500/15 dark:text-sky-400"
                   >
                     <Pencil className="h-3 w-3" />
                   </button>
@@ -517,7 +517,7 @@ export function Sidebar({
                         deleteFolderMutation.mutate(folder.id);
                       }
                     }}
-                    className="rounded p-0.5 text-[var(--pp-text-muted)] hover:text-[var(--pp-danger)]"
+                    className="rounded p-0.5 text-rose-600 hover:bg-rose-500/15 dark:text-rose-400"
                   >
                     <Trash2 className="h-3 w-3" />
                   </button>
@@ -556,7 +556,7 @@ export function Sidebar({
                       const name = await uiPrompt('Rename request', { defaultValue: req.name });
                       if (name?.trim()) updateRequestMetaMutation.mutate({ id: req.id, patch: { name: name.trim() } });
                     }}
-                    className="rounded p-0.5 text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]"
+                    className="rounded p-0.5 text-sky-600 hover:bg-sky-500/15 dark:text-sky-400"
                   >
                     <Pencil className="h-3 w-3" />
                   </button>
@@ -564,7 +564,7 @@ export function Sidebar({
                     type="button"
                     title="Duplicate request"
                     onClick={() => duplicateRequestMutation.mutate(req)}
-                    className="rounded p-0.5 text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]"
+                    className="rounded p-0.5 text-indigo-500 hover:bg-indigo-500/15 dark:text-indigo-400"
                   >
                     <Copy className="h-3 w-3" />
                   </button>
@@ -583,7 +583,7 @@ export function Sidebar({
                         });
                       }
                     }}
-                    className="rounded p-0.5 text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]"
+                    className="rounded p-0.5 text-amber-500 hover:bg-amber-500/15 dark:text-amber-400"
                   >
                     <ArrowRightLeft className="h-3 w-3" />
                   </button>
@@ -591,7 +591,7 @@ export function Sidebar({
                     type="button"
                     aria-label={`Delete request ${req.name}`}
                     onClick={() => deleteRequestMutation.mutate(req.id)}
-                    className="rounded p-0.5 text-[var(--pp-text-muted)] hover:text-[var(--pp-danger)]"
+                    className="rounded p-0.5 text-rose-600 hover:bg-rose-500/15 dark:text-rose-400"
                   >
                     <Trash2 className="h-3 w-3" />
                   </button>
@@ -859,7 +859,7 @@ export function Sidebar({
                                       });
                                     }
                                   }}
-                                  className="rounded p-0.5 text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]"
+                                  className="rounded p-1 text-amber-500 hover:bg-amber-500/15 dark:text-amber-400"
                                 >
                                   <FolderPlus className="h-3.5 w-3.5" />
                                 </button>
@@ -867,7 +867,7 @@ export function Sidebar({
                                   type="button"
                                   title="Add request"
                                   onClick={() => openNewRequestDialog(col.id, null)}
-                                  className="rounded p-0.5 text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]"
+                                  className="rounded p-1 text-indigo-500 hover:bg-indigo-500/15 dark:text-indigo-400"
                                 >
                                   <Plus className="h-3.5 w-3.5" />
                                 </button>
@@ -877,7 +877,7 @@ export function Sidebar({
                               type="button"
                               title="Run collection"
                               onClick={() => setRunnerCollectionId(col.id)}
-                              className="rounded p-0.5 text-[var(--pp-text-muted)] hover:text-[var(--pp-accent)]"
+                              className="rounded p-1 text-emerald-600 hover:bg-emerald-500/15 dark:text-emerald-400"
                             >
                               <Play className="h-3.5 w-3.5" />
                             </button>
@@ -887,7 +887,7 @@ export function Sidebar({
                                   type="button"
                                   title="Collection variables & auth"
                                   onClick={() => openCollectionTab(col.id)}
-                                  className="rounded p-0.5 text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]"
+                                  className="rounded p-1 text-cyan-600 hover:bg-cyan-500/15 dark:text-cyan-400"
                                 >
                                   <SlidersHorizontal className="h-3.5 w-3.5" />
                                 </button>
@@ -898,7 +898,7 @@ export function Sidebar({
                                     const name = await uiPrompt('Rename collection', { defaultValue: col.name });
                                     if (name?.trim()) renameColMutation.mutate({ id: col.id, name: name.trim() });
                                   }}
-                                  className="rounded p-0.5 text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]"
+                                  className="rounded p-1 text-sky-600 hover:bg-sky-500/15 dark:text-sky-400"
                                 >
                                   <Pencil className="h-3.5 w-3.5" />
                                 </button>
@@ -908,7 +908,7 @@ export function Sidebar({
                               type="button"
                               title="Export deterministic JSON (secrets masked)"
                               onClick={() => handleExportCollection(col.id, col.name)}
-                              className="rounded p-0.5 text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]"
+                              className="rounded p-1 text-violet-600 hover:bg-violet-500/15 dark:text-violet-400"
                             >
                               <Download className="h-3.5 w-3.5" />
                             </button>
@@ -948,7 +948,7 @@ export function Sidebar({
                                     deleteColMutation.mutate(col.id);
                                   }
                                 }}
-                                className="rounded p-0.5 text-[var(--pp-text-muted)] hover:text-[var(--pp-danger)]"
+                                className="rounded p-1 text-rose-600 hover:bg-rose-500/15 dark:text-rose-400"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </button>
@@ -1726,42 +1726,58 @@ export function Sidebar({
           role="dialog"
           aria-modal="true"
           aria-label="Export Collection"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setExportTarget(null);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm"
         >
-          <div className="w-full max-w-sm space-y-4 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-5 shadow-xl">
-            <div className="flex items-center justify-between">
-              <h2 className="m-0 text-sm font-bold text-[var(--pp-text)]">Export Collection</h2>
+          <div className="w-full max-w-md overflow-hidden rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[var(--pp-border)] px-5 py-3.5">
+              <div className="flex items-center gap-2">
+                <Download className="h-4 w-4 text-violet-500" />
+                <h2 className="m-0 text-sm font-bold text-[var(--pp-text)]">Export Collection</h2>
+              </div>
               <button
                 type="button"
                 aria-label="Close export modal"
                 onClick={() => setExportTarget(null)}
-                className="rounded p-1 text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]"
+                className="rounded p-1 text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)] hover:text-[var(--pp-text)]"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <p className="m-0 text-xs text-[var(--pp-text-muted)]">
-              Export <span className="font-semibold text-[var(--pp-text)]">{exportTarget.name}</span> (secrets masked):
-            </p>
-            <label className="block space-y-1 text-xs">
-              <span className="text-[var(--pp-text-muted)]">Format</span>
-              <select
-                value={exportFormat}
-                onChange={(e) =>
-                  setExportFormat(e.target.value as 'postpecker-native' | 'postman-v2.1' | 'openapi-3')
-                }
-                className="w-full rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2.5 py-1.5 text-[var(--pp-text)]"
-              >
-                <option value="postpecker-native">SilkKite Native JSON (.silkkite_collection.json)</option>
-                <option value="postman-v2.1">Postman v2.1 JSON (.postman_collection.json)</option>
-                <option value="openapi-3">OpenAPI 3.0 JSON (.openapi.json)</option>
-              </select>
-            </label>
-            <div className="flex items-center justify-end gap-2">
+            <div className="space-y-4 p-5">
+              <p className="m-0 text-xs leading-relaxed text-[var(--pp-text-muted)]">
+                Export <span className="font-semibold text-[var(--pp-text)]">{exportTarget.name}</span> with all secret variables automatically masked.
+              </p>
+              <label className="block space-y-1.5 text-xs">
+                <span className="font-medium text-[var(--pp-text)]">Export Format</span>
+                <select
+                  value={exportFormat}
+                  onChange={(e) =>
+                    setExportFormat(e.target.value as 'postpecker-native' | 'postman-v2.1' | 'openapi-3')
+                  }
+                  className="w-full rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2 text-xs text-[var(--pp-text)] focus:border-[var(--pp-accent)] focus:outline-none"
+                >
+                  <option value="postpecker-native">SilkKite Native JSON (.silkkite_collection.json)</option>
+                  <option value="postman-v2.1">Postman v2.1 JSON (.postman_collection.json)</option>
+                  <option value="openapi-3">OpenAPI 3.0 JSON (.openapi.json)</option>
+                </select>
+              </label>
+              <div className="rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2 text-[11px] text-[var(--pp-text-muted)]">
+                {exportFormat === 'postpecker-native'
+                  ? 'Preserves folders, auth, scripts, variables, and saved examples.'
+                  : exportFormat === 'postman-v2.1'
+                    ? 'Compatible with Postman Desktop and Web import.'
+                    : 'Generates an OpenAPI 3.0 specification for docs and codegen.'}
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-2 border-t border-[var(--pp-border)] bg-[var(--pp-bg)]/50 px-5 py-3">
               <Button size="sm" variant="ghost" onClick={() => setExportTarget(null)}>
                 Cancel
               </Button>
               <Button size="sm" variant="primary" disabled={exporting} onClick={() => void runExportCollection()}>
+                <Download className="h-3.5 w-3.5" />
                 {exporting ? 'Exporting…' : 'Download JSON'}
               </Button>
             </div>

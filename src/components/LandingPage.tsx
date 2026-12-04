@@ -312,6 +312,53 @@ const WORKFLOW_STEPS = [
   },
 ] as const;
 
+const FEATURE_MATRIX = [
+  {
+    group: 'Protocols & Authoring',
+    items: [
+      { name: 'REST, GraphQL, WebSocket, SSE & gRPC', detail: 'Full HTTP methods, GraphQL schema introspection, live WS/SSE streams, and .proto gRPC Unary RPCs.' },
+      { name: 'Paste cURL in URL Bar', detail: 'Paste any cURL command straight into the URL input to auto-populate method, headers, body, and Basic auth.' },
+      { name: 'Bulk Edit & Header Presets', detail: 'Toggle Bulk Edit for Key: Value lines or insert standard headers with key/value autocomplete.' },
+      { name: '{{variable}} Autocomplete & Path Vars', detail: 'Inline variable suggestions across Environment, Collection, Global, and {{$dynamic}} tokens plus :pathVar editing.' },
+      { name: '11 Auth Schemes & Cookie Jar', detail: 'Bearer, Basic, API Key, OAuth 2.0 (PKCE & Client Creds), OAuth 1.0, AWS SigV4, Digest, Hawk, NTLM, and mTLS.' },
+      { name: '6-Language Codegen', detail: 'Export redacted snippets for cURL, JS fetch, Node axios, Python requests, Go, and Ruby.' },
+    ],
+  },
+  {
+    group: 'Inspection & Debugging',
+    items: [
+      { name: 'Ctrl+F Find-in-Response', detail: 'Search large JSON, XML, HTML, and text responses with match counts and next/prev jump navigation.' },
+      { name: 'Side-by-Side Response Diff', detail: 'Compare any live response against Saved Examples or previous History runs with +added / -removed highlights.' },
+      { name: 'Accurate Timing Waterfall', detail: 'Non-overlapping DNS, TCP, TLS, TTFB, and Download phase timings plus Body + Headers byte breakdown.' },
+      { name: 'Persistent Wire Console', detail: 'Inspect resolved URLs, outbound/inbound headers, and script console.log() across all runs.' },
+      { name: 'JSONPath Filter & Var Promotion', detail: 'Query nested JSON payloads live and promote any value or header into an Environment/Collection variable.' },
+      { name: 'Type & Schema Codegen', detail: 'Generate TypeScript interfaces, Zod schemas, Pydantic models, or Go structs from any live response.' },
+    ],
+  },
+  {
+    group: 'Testing, Mocking & Load',
+    items: [
+      { name: 'Sandboxed QuickJS pm.* Scripts', detail: 'Run pm.test, pm.expect, pm.sendRequest, CryptoJS, lodash, and tv4 inside an isolated sandbox with script quarantine.' },
+      { name: 'Visual Flows & Auto-Tests', detail: 'Chain multi-step API workflows without code, or generate pm.test suites and contract checks in 1 click.' },
+      { name: 'Collection Run Reports', detail: 'Run collections with JSON/CSV data files and export pass/fail HTML or JUnit XML reports for CI/CD.' },
+      { name: '50-VU Load Testing & SLA Gates', detail: 'Simulate up to 50 concurrent Virtual Users with RPS, p50/p95/p99 latency percentiles, and SLA thresholds.' },
+      { name: '1-Click Faker & Chaos Mocks', detail: 'Turn live JSON responses into dynamic mocks ({{$uuid}}, {{$randomEmail}}) with ?__delay, ?__failRate, and ?__stateful=true.' },
+      { name: 'Monitors, Sparklines & Webhooks', detail: 'Schedule recurring health checks with uptime % & latency sparklines, Slack/Discord alerts, and /hooks/:token catchers.' },
+    ],
+  },
+  {
+    group: 'Security, Docs & Team Ops',
+    items: [
+      { name: 'Single-Device Session Protection', detail: 'Signing in on a new device automatically signs out older sessions to prevent credential sharing or hijacking.' },
+      { name: 'Personal Access Tokens (PATs)', detail: 'Create scoped, expiring pp_pat_* API keys in your profile for CLI and CI/CD automation.' },
+      { name: 'Secret Scanner & Vault Sync', detail: 'Detect hardcoded keys across collections and sync masked secrets from HashiCorp Vault KV v2 or custom endpoints.' },
+      { name: 'Auto-Retry & Timeout Presets', detail: 'Configure automatic retries (0–5) with backoff on 5xx or network errors plus 5s/15s/30s/60s timeout presets.' },
+      { name: 'Interactive /docs/:token & Catalog', detail: 'Publish branded API Reference portals with live Try It Out execution, or share internal APIs in the Private Catalog.' },
+      { name: 'Governance Lint, PRs & Backups', detail: 'Score collections 0–100, review collection PR diffs, sync via Git/SCIM/SAML, and export 1-click Workspace JSON backups.' },
+    ],
+  },
+] as const;
+
 export function LandingPage({
   isSignedIn = false,
   onNavigate,
@@ -526,6 +573,34 @@ export function LandingPage({
                 </div>
               );
             })}
+          </div>
+
+          {/* Complete Feature Matrix */}
+          <div className="space-y-4 pt-4">
+            <h3 className="m-0 text-lg font-bold text-white">Complete Feature Breakdown</h3>
+            <div className="grid gap-4 md:grid-cols-2">
+              {FEATURE_MATRIX.map((section) => (
+                <div
+                  key={section.group}
+                  className="space-y-3 rounded-lg border border-[#23283B] bg-[#101423] p-5"
+                >
+                  <div className="border-b border-[#23283B] pb-2 font-mono text-xs font-semibold uppercase tracking-wider text-[#A49BFF]">
+                    {section.group}
+                  </div>
+                  <ul className="m-0 list-none space-y-2.5 p-0">
+                    {section.items.map((feat) => (
+                      <li key={feat.name} className="space-y-0.5">
+                        <div className="flex items-center gap-1.5 text-xs font-semibold text-white">
+                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#34D399]" />
+                          <span>{feat.name}</span>
+                        </div>
+                        <p className="m-0 pl-5 text-[11px] leading-relaxed text-[#949DB8]">{feat.detail}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </section>
