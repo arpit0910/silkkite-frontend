@@ -7,6 +7,7 @@ import { ApiClientError, getSessionToken, postpeckerApi } from './api/client.js'
 import { flushOfflineQueue, loadOfflineQueue } from './api/offlineQueue.js';
 import { AdminModal } from './components/AdminModal.js';
 import { AiAssistModal } from './components/AiAssistModal.js';
+import { readEmailAction } from './api/email-action.js';
 import { AuthModal } from './components/AuthModal.js';
 import { CatalogModal, WebhookModal } from './components/CatalogAndWebhooksModal.js';
 import { CollectionModal } from './components/CollectionModal.js';
@@ -35,6 +36,7 @@ import { WorkspaceDashboard } from './components/WorkspaceDashboard.js';
 import { useAppStore } from './store/useAppStore.js';
 
 function WorkspaceShell() {
+  const [emailAction, setEmailAction] = useState(() => readEmailAction(window.location.hash));
   const rqClient = useQueryClient();
   const {
     activeWorkspaceId,
@@ -138,12 +140,23 @@ function WorkspaceShell() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const auth = params.get('auth');
+    if (readEmailAction(window.location.hash)) {
+      setAuthModalOpen(true, 'login');
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+    }
     if (!getSessionToken() && (auth === 'register' || auth === 'login')) setAuthModalOpen(true, auth);
     if (auth) {
       params.delete('auth');
       window.history.replaceState(null, '', `${window.location.pathname}${params.size ? `?${params}` : ''}${window.location.hash}`);
     }
   }, [setAuthModalOpen]);
+
+  useEffect(() => {
+    if (emailAction?.kind === 'invite' && sessionToken) {
+      setAuthModalOpen(false);
+      setAdminModalOpen(true);
+    }
+  }, [emailAction, sessionToken, setAuthModalOpen, setAdminModalOpen]);
 
   useEffect(() => {
     const onPopState = () => setPathname(window.location.pathname);
@@ -356,7 +369,7 @@ function WorkspaceShell() {
             onClose={() => navigateTo('/')}
           />
         </WebsiteChrome>
-        <AuthModal />
+        <AuthModal emailAction={emailAction} onEmailActionConsumed={() => setEmailAction(null)} />
       </>
     );
   }
@@ -688,9 +701,9 @@ function WorkspaceShell() {
       <WorkspaceModal workspaces={workspaces} />
       <DialogModal />
       <ConflictModal />
-      <AuthModal />
+      <AuthModal emailAction={emailAction} onEmailActionConsumed={() => setEmailAction(null)} />
       <ProfileModal user={meQuery.data?.user} organisation={meQuery.data?.organisation} />
-      <AdminModal organisationId={organisationId} />
+      <AdminModal organisationId={organisationId} invitationToken={emailAction?.kind === 'invite' ? emailAction.token : undefined} onInvitationConsumed={() => setEmailAction(null)} />
       <RunnerModal
         collections={treeQuery.data?.items ?? []}
         requests={treeQuery.data?.requests ?? []}

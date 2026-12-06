@@ -1,0 +1,27 @@
+{
+  "result": "pass",
+  "templates": [
+    "verify",
+    "reset",
+    "invite",
+    "welcome",
+    "password-changed"
+  ],
+  "widths": [
+    320,
+    390,
+    1280
+  ],
+  "checks": [
+    "15 rendered email layouts without overflow",
+    "HTTPS action links",
+    "inline styles and presentation tables",
+    "plain text alternatives",
+    "escaped team details",
+    "invitation token prefill",
+    "explicit Join Team action",
+    "recipient email binding",
+    "membership persistence"
+  ],
+  "delivery": "Local authenticated TLS SMTP fixture; no external email sent during this task."
+}

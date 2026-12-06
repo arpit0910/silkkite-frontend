@@ -2,14 +2,15 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Eye, EyeOff } from 'lucide-react';
 import type { Role } from '../contracts/index.js';
+import type { EmailAction } from '../api/email-action.js';
 import { Button } from '../ui/index.js';
 import { postpeckerApi } from '../api/client.js';
 import { useAppStore } from '../store/useAppStore.js';
 
-export function AuthModal() {
+export function AuthModal({ emailAction, onEmailActionConsumed }: { emailAction?: EmailAction | null; onEmailActionConsumed?: () => void }) {
   const queryClient = useQueryClient();
   const { authModalOpen, authModalMode, setAuthModalOpen, setAuthToken } = useAppStore();
-  const [mode, setMode] = useState<'login' | 'register' | 'sso' | 'dev' | 'forgot' | 'reset'>(authModalMode);
+  const [mode, setMode] = useState<'login' | 'register' | 'sso' | 'dev' | 'forgot' | 'reset' | 'verify'>(authModalMode);
   const [ssoToken, setSsoToken] = useState('');
   const [samlOrgId, setSamlOrgId] = useState('org-default');
   const [samlResponseInput, setSamlResponseInput] = useState('');
@@ -27,6 +28,7 @@ export function AuthModal() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [resetToken, setResetToken] = useState('');
+  const [resetFromLink, setResetFromLink] = useState(false);
   const [generatedResetToken, setGeneratedResetToken] = useState<string | null>(null);
   const [displayName, setDisplayName] = useState('');
   const [teamName, setTeamName] = useState('');
@@ -34,6 +36,18 @@ export function AuthModal() {
   const [role, setRole] = useState<Role>('OWNER');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [verificationToken, setVerificationToken] = useState('');
+  useEffect(() => {
+    if (!emailAction || emailAction.kind === 'invite' || !authModalOpen) return;
+    setMode(emailAction.kind === 'reset' ? 'reset' : 'verify');
+    if (emailAction.kind === 'reset') { setResetToken(emailAction.token); setResetFromLink(true); }
+    else setVerificationToken(emailAction.token);
+    setPassword('');
+    setConfirmPassword('');
+    setError(null);
+    setNotice(null);
+    onEmailActionConsumed?.();
+  }, [emailAction, authModalOpen, onEmailActionConsumed]);
 
   const authSuccess = (accessToken: string) => {
     setError(null);
@@ -56,7 +70,16 @@ export function AuthModal() {
         displayName: displayName.trim() || undefined,
         teamName: teamName.trim() || undefined,
       }),
-    onSuccess: (res) => authSuccess(res.accessToken),
+    onSuccess: (res) => {
+      setAuthToken(res.accessToken);
+      queryClient.invalidateQueries();
+      setPassword('');
+      setVerificationToken('');
+      setMode('verify');
+      setNotice(res.verificationEmailSent
+        ? 'Account created. Check your inbox for your verification link.'
+        : 'Account created. The verification email could not be sent yet. You can request another link below.');
+    },
     onError: (err) => setError(err instanceof Error ? err.message : 'Sign up failed'),
   });
 
@@ -92,10 +115,30 @@ export function AuthModal() {
       setPassword('');
       setConfirmPassword('');
       setResetToken('');
+      setResetFromLink(false);
       setGeneratedResetToken(null);
       setMode('login');
     },
     onError: (err) => setError(err instanceof Error ? err.message : 'Password reset failed'),
+  });
+
+  const verifyEmailMutation = useMutation({
+    mutationFn: () => postpeckerApi.verifyEmail(verificationToken),
+    onSuccess: (res) => {
+      setVerificationToken('');
+      setMode('login');
+      setNotice(res.message);
+      setError(null);
+    },
+    onError: (err) => {
+      setVerificationToken('');
+      setError(err instanceof Error ? err.message : 'Verification failed. Request a new link.');
+    },
+  });
+  const resendVerificationMutation = useMutation({
+    mutationFn: () => postpeckerApi.resendVerification(email.trim()),
+    onSuccess: (res) => setNotice(res.message),
+    onError: (err) => setError(err instanceof Error ? err.message : 'Could not request verification. Please try again.'),
   });
 
   if (!authModalOpen) return null;
@@ -105,7 +148,7 @@ export function AuthModal() {
     registerMutation.isPending ||
     devLoginMutation.isPending ||
     forgotPasswordMutation.isPending ||
-    resetPasswordMutation.isPending;
+    resetPasswordMutation.isPending || verifyEmailMutation.isPending || resendVerificationMutation.isPending;
 
   return (
     <div
@@ -114,7 +157,7 @@ export function AuthModal() {
       aria-label="Sign in or create account"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
     >
-      <div className="w-full max-w-md space-y-4 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-surface)] p-5 shadow-xl">
+      <div className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto space-y-4 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-surface)] p-5 shadow-xl">
         <div className="flex items-center justify-between">
           <h2 className="m-0 text-base font-bold text-[var(--pp-text)]">SilkKite Account</h2>
           <Button size="sm" variant="ghost" onClick={() => setAuthModalOpen(false)}>
@@ -122,10 +165,10 @@ export function AuthModal() {
           </Button>
         </div>
 
-        {mode === 'forgot' || mode === 'reset' ? (
+        {mode === 'forgot' || mode === 'reset' || mode === 'verify' ? (
           <div className="flex items-center justify-between border-b border-[var(--pp-border)] pb-2 text-xs">
             <span className="font-semibold text-[var(--pp-text)]">
-              {mode === 'forgot' ? 'Forgot Password' : 'Reset Password'}
+              {mode === 'forgot' ? 'Forgot Password' : mode === 'verify' ? 'Verify Email' : 'Reset Password'}
             </span>
             <button
               type="button"
@@ -140,7 +183,7 @@ export function AuthModal() {
             </button>
           </div>
         ) : (
-          <div className="flex gap-4 border-b border-[var(--pp-border)] text-xs">
+          <div className="flex flex-wrap gap-x-4 gap-y-1 border-b border-[var(--pp-border)] text-xs">
             {([
               ['login', 'Sign In'],
               ['register', 'Sign Up'],
@@ -176,7 +219,7 @@ export function AuthModal() {
                   placeholder="Alex Rivera"
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2.5 py-1.5 text-[var(--pp-text)]"
+                  className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2.5 py-1.5 text-[var(--pp-text)] placeholder:text-[var(--pp-text-muted)] placeholder:opacity-100"
                 />
               </label>
               <label className="block space-y-1">
@@ -186,13 +229,13 @@ export function AuthModal() {
                   placeholder="Acme API Team"
                   value={teamName}
                   onChange={(e) => setTeamName(e.target.value)}
-                  className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2.5 py-1.5 text-[var(--pp-text)]"
+                  className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2.5 py-1.5 text-[var(--pp-text)] placeholder:text-[var(--pp-text-muted)] placeholder:opacity-100"
                 />
               </label>
             </>
           ) : null}
 
-          {mode !== 'reset' ? (
+          {mode !== 'reset' && !(mode === 'verify' && verificationToken) ? (
             <label className="block space-y-1">
               <span className="text-[var(--pp-text-muted)]">Email</span>
               <input
@@ -200,15 +243,19 @@ export function AuthModal() {
                 placeholder="you@company.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2.5 py-1.5 text-[var(--pp-text)]"
+                className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2.5 py-1.5 text-[var(--pp-text)] placeholder:text-[var(--pp-text-muted)] placeholder:opacity-100"
               />
             </label>
           ) : null}
 
-          {mode === 'forgot' ? (
+          {mode === 'verify' ? (
+            <p className="m-0 text-xs leading-relaxed text-[var(--pp-text-muted)]">
+              {verificationToken ? 'Confirm this email address for your SilkKite account.' : 'Verify that this email belongs to you. Open the link in your inbox, or request a new one below. Links expire after 24 hours. Wait one minute between requests.'}
+            </p>
+          ) : mode === 'forgot' ? (
             <div className="space-y-2">
               <p className="m-0 text-[11px] text-[var(--pp-text-muted)]">
-                Enter your account email to generate a 15-minute password reset token.
+                Enter your account email. We’ll send a password reset link that expires in 15 minutes.
               </p>
               {generatedResetToken ? (
                 <div className="space-y-1.5 rounded border border-emerald-500/30 bg-emerald-500/10 p-2.5 text-[11px] text-emerald-800 dark:text-emerald-300">
@@ -245,7 +292,7 @@ export function AuthModal() {
             </div>
           ) : mode === 'reset' ? (
             <>
-              <label className="block space-y-1">
+              {!resetFromLink ? <label className="block space-y-1">
                 <span className="text-[var(--pp-text-muted)]">Reset Token</span>
                 <input
                   type="text"
@@ -254,7 +301,7 @@ export function AuthModal() {
                   onChange={(e) => setResetToken(e.target.value)}
                   className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2.5 py-1.5 font-mono text-[11px] text-[var(--pp-text)]"
                 />
-              </label>
+              </label> : <p className="text-[var(--pp-text-muted)]">Choose a new password for your account.</p>}
               <label className="block space-y-1">
                 <span className="text-[var(--pp-text-muted)]">New Password</span>
                 <div className="relative">
@@ -263,7 +310,7 @@ export function AuthModal() {
                     placeholder="At least 6 characters"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] py-1.5 pl-2.5 pr-9 text-[var(--pp-text)]"
+                    className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] py-1.5 pl-2.5 pr-9 text-[var(--pp-text)] placeholder:text-[var(--pp-text-muted)] placeholder:opacity-100"
                   />
                   <button
                     type="button"
@@ -283,7 +330,7 @@ export function AuthModal() {
                   placeholder="Re-enter new password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2.5 py-1.5 text-[var(--pp-text)]"
+                  className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2.5 py-1.5 text-[var(--pp-text)] placeholder:text-[var(--pp-text-muted)] placeholder:opacity-100"
                 />
               </label>
             </>
@@ -377,7 +424,7 @@ export function AuthModal() {
                   placeholder={mode === 'register' ? 'At least 6 characters' : 'Your password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] py-1.5 pl-2.5 pr-9 text-[var(--pp-text)]"
+                  className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] py-1.5 pl-2.5 pr-9 text-[var(--pp-text)] placeholder:text-[var(--pp-text-muted)] placeholder:opacity-100"
                 />
                 <button
                   type="button"
@@ -398,7 +445,7 @@ export function AuthModal() {
                   type="text"
                   value={organisationId}
                   onChange={(e) => setOrganisationId(e.target.value)}
-                  className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2.5 py-1.5 text-[var(--pp-text)]"
+                  className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2.5 py-1.5 text-[var(--pp-text)] placeholder:text-[var(--pp-text-muted)] placeholder:opacity-100"
                 />
               </label>
               <label className="block space-y-1">
@@ -406,7 +453,7 @@ export function AuthModal() {
                 <select
                   value={role}
                   onChange={(e) => setRole(e.target.value as Role)}
-                  className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2.5 py-1.5 text-[var(--pp-text)]"
+                  className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2.5 py-1.5 text-[var(--pp-text)] placeholder:text-[var(--pp-text-muted)] placeholder:opacity-100"
                 >
                   <option value="OWNER">OWNER</option>
                   <option value="ADMIN">ADMIN</option>
@@ -431,7 +478,8 @@ export function AuthModal() {
           </div>
         ) : null}
 
-        <div className="flex justify-between">
+        {mode === 'login' ? <button type="button" onClick={() => { setMode('verify'); setNotice(null); setError(null); }} className="text-xs text-[var(--pp-accent)] hover:underline">Resend verification email</button> : null}
+        <div className="flex flex-wrap justify-between gap-2">
           <Button
             variant="ghost"
             onClick={() => {
@@ -450,6 +498,11 @@ export function AuthModal() {
               setNotice(null);
               if (mode === 'login') loginMutation.mutate();
               else if (mode === 'register') registerMutation.mutate();
+              else if (mode === 'verify') {
+                if (verificationToken) verifyEmailMutation.mutate();
+                else if (email.trim()) resendVerificationMutation.mutate();
+                else setError('Enter your account email to request a verification link.');
+              }
               else if (mode === 'forgot') {
                 if (!email.trim()) {
                   setError('Please enter your account email.');
@@ -481,10 +534,12 @@ export function AuthModal() {
           >
             {isPending
               ? 'Please wait…'
-              : mode === 'register'
+              : mode === 'verify'
+                ? verificationToken ? 'Verify Email' : 'Resend Verification Email'
+                : mode === 'register'
                 ? 'Create Account'
                 : mode === 'forgot'
-                  ? 'Send Reset Token'
+                  ? 'Send Reset Link'
                   : mode === 'reset'
                     ? 'Reset Password'
                     : mode === 'sso'

@@ -148,7 +148,7 @@ export const postpeckerApi = {
       body: JSON.stringify(payload),
     }),
   register: (payload: { email: string; password: string; displayName?: string; teamName?: string }) =>
-    apiFetch<{ accessToken: string; user: { userId: string; email: string; displayName: string; organisationId: string; role: string } }>('/auth/register', {
+    apiFetch<{ accessToken: string; verificationEmailSent: boolean; user: { userId: string; email: string; displayName: string; organisationId: string; role: string } }>('/auth/register', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
@@ -161,6 +161,14 @@ export const postpeckerApi = {
     apiFetch<{ ok: boolean; message: string; resetToken?: string; expiresAt?: string }>('/auth/forgot-password', {
       method: 'POST',
       body: JSON.stringify({ email }),
+    }),
+  verifyEmail: (token: string) =>
+    apiFetch<{ ok: boolean; message: string }>('/auth/verify-email', {
+      method: 'POST', body: JSON.stringify({ token }),
+    }),
+  resendVerification: (email: string) =>
+    apiFetch<{ ok: boolean; message: string }>('/auth/resend-verification', {
+      method: 'POST', body: JSON.stringify({ email }),
     }),
   resetPassword: (payload: { token: string; newPassword: string }) =>
     apiFetch<{ ok: boolean; message: string }>('/auth/reset-password', {
@@ -184,7 +192,7 @@ export const postpeckerApi = {
       `/organisations/${encodeURIComponent(orgId)}/invitations`,
     ),
   createInvitation: (orgId: string, payload: { email: string; role: Role }) =>
-    apiFetch<{ id: string; email: string; role: string; token: string; status: string }>(
+    apiFetch<{ id: string; email: string; role: string; token: string; status: string; emailSent: boolean }>(
       `/organisations/${encodeURIComponent(orgId)}/invitations`,
       { method: 'POST', body: JSON.stringify(payload) },
     ),

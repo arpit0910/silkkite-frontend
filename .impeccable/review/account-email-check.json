@@ -1,0 +1,19 @@
+{
+  "scope": "SMTP verification and password reset account screens",
+  "viewports": [
+    "320x568",
+    "390x844",
+    "1280x900"
+  ],
+  "checks": [
+    "explicit verification confirmation",
+    "emailed reset token passed to API",
+    "password mismatch blocks submission",
+    "forgot password inbox messaging",
+    "no horizontal overflow",
+    "scrollable account dialog",
+    "placeholder contrast uses existing muted text token"
+  ],
+  "fixtures": "Mocked browser API responses, no external email. Backend has a separate local authenticated TLS SMTP fixture.",
+  "result": "pass"
+}

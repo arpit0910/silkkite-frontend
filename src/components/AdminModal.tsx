@@ -8,9 +8,11 @@ import { useAppStore } from '../store/useAppStore.js';
 
 interface AdminModalProps {
   organisationId: string;
+  invitationToken?: string;
+  onInvitationConsumed?: () => void;
 }
 
-export function AdminModal({ organisationId }: AdminModalProps) {
+export function AdminModal({ organisationId, invitationToken, onInvitationConsumed }: AdminModalProps) {
   const queryClient = useQueryClient();
   const { adminModalOpen, setAdminModalOpen, setActiveWorkspaceId } = useAppStore();
   const [tab, setTab] = useState<'invite' | 'teams' | 'members' | 'sso' | 'analytics' | 'audit'>('invite');
@@ -37,6 +39,14 @@ export function AdminModal({ organisationId }: AdminModalProps) {
   const [displayName, setDisplayName] = useState('');
   const [role, setRole] = useState<Role>('EDITOR');
   const [feedback, setFeedback] = useState<string | null>(null);
+  useEffect(() => {
+    if (!adminModalOpen || !invitationToken) return;
+    setJoinToken(invitationToken);
+    setTab('invite');
+    setFeedback('Your invitation is ready. Select Join Team to accept it using the email address that received the invitation.');
+    onInvitationConsumed?.();
+  }, [adminModalOpen, invitationToken, onInvitationConsumed]);
+
 
   const orgsQuery = useQuery({
     queryKey: ['organisations'],
@@ -66,7 +76,7 @@ export function AdminModal({ organisationId }: AdminModalProps) {
     mutationFn: () => postpeckerApi.createInvitation(organisationId, { email: inviteEmail, role: inviteRole }),
     onSuccess: (inv) => {
       setInviteEmail('');
-      setFeedback(`Invite created for ${inv.email}. Share token: ${inv.token}`);
+      setFeedback(inv.emailSent ? `Invitation emailed to ${inv.email}.` : `Invite created, but the email could not be sent. Share this token with ${inv.email}: ${inv.token}`);
       queryClient.invalidateQueries({ queryKey: ['invitations', organisationId] });
     },
     onError: (err) => setFeedback(err instanceof Error ? err.message : 'Failed to create invite'),
@@ -80,7 +90,7 @@ export function AdminModal({ organisationId }: AdminModalProps) {
   const acceptInviteMutation = useMutation({
     mutationFn: () => postpeckerApi.acceptInvitation(joinToken),
     onSuccess: (res) => {
-      setSessionToken(res.accessToken);
+      useAppStore.getState().setAuthToken(res.accessToken);
       setJoinToken('');
       setFeedback(`Joined team "${res.organisation.name}" as ${res.role}`);
       queryClient.invalidateQueries();
@@ -164,9 +174,9 @@ export function AdminModal({ organisationId }: AdminModalProps) {
       aria-label="Team, Invitations and Governance"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
     >
-      <div className="w-full max-w-2xl space-y-4 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-surface)] p-5 shadow-xl">
+      <div className="max-h-[calc(100dvh-2rem)] w-full max-w-2xl overflow-y-auto space-y-4 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-surface)] p-5 shadow-xl">
         <div className="flex items-center justify-between">
-          <h2 className="m-0 text-base font-bold text-[var(--pp-text)]">
+          <h2 className="m-0 min-w-0 break-words text-base font-bold text-[var(--pp-text)]">
             Team & Invitations ({organisationId})
           </h2>
           <Button size="sm" variant="ghost" onClick={() => setAdminModalOpen(false)}>
@@ -174,7 +184,7 @@ export function AdminModal({ organisationId }: AdminModalProps) {
           </Button>
         </div>
 
-        <div className="flex gap-4 border-b border-[var(--pp-border)] text-xs">
+        <div className="flex flex-wrap gap-x-4 gap-y-1 border-b border-[var(--pp-border)] text-xs">
           {([
             ['invite', 'Invite & Join'],
             ['teams', 'Teams'],
@@ -202,7 +212,7 @@ export function AdminModal({ organisationId }: AdminModalProps) {
         </div>
 
         {feedback ? (
-          <div className="rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] p-2 text-xs text-[var(--pp-text)]">
+          <div role="status" className="break-words rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] p-2 text-xs text-[var(--pp-text)]">
             {feedback}
           </div>
         ) : null}
@@ -217,7 +227,7 @@ export function AdminModal({ organisationId }: AdminModalProps) {
                   placeholder="teammate@company.com"
                   value={inviteEmail}
                   onChange={(e) => setInviteEmail(e.target.value)}
-                  className="min-w-48 flex-1 rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2.5 py-1.5 text-[var(--pp-text)]"
+                  className="min-w-48 flex-1 rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2.5 py-1.5 text-[var(--pp-text)] placeholder:text-[var(--pp-text-muted)] placeholder:opacity-100"
                 />
                 <select
                   value={inviteRole}
@@ -281,13 +291,13 @@ export function AdminModal({ organisationId }: AdminModalProps) {
 
             <div className="space-y-2 rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3">
               <div className="font-semibold text-[var(--pp-text)]">Have an invite token? Join a team</div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <input
                   type="text"
                   placeholder="Paste invite token (e.g. pp_inv_...)"
                   value={joinToken}
                   onChange={(e) => setJoinToken(e.target.value)}
-                  className="flex-1 rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2.5 py-1.5 font-mono text-[var(--pp-text)]"
+                  className="min-w-0 flex-1 rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2.5 py-1.5 font-mono text-[var(--pp-text)] placeholder:text-[var(--pp-text-muted)] placeholder:opacity-100"
                 />
                 <Button
                   size="sm"
