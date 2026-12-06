@@ -1,4 +1,8 @@
 {
+  "serving": "static files with nginx.conf public route mapping",
+  "catalogueFeatures": 63,
+  "allFeaturesVisibleWithoutJavaScript": true,
+  "explorerKeyboardNavigation": true,
   "passed": true,
   "staticPublicPages": 7,
   "publicPagesWorkWithoutJavaScript": true,

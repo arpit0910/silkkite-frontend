@@ -95,8 +95,72 @@ export const WORKFLOW_PAGES = {
 } as const;
 
 export const FEATURE_GROUPS = [
-    { id: 'author', title: 'Build the request.', description: 'Keep the mechanics close, so you can concentrate on the API.', items: [['Five protocol families', 'HTTP, GraphQL, WebSocket, SSE and unary gRPC.'], ['Bring your collections', 'Import Postman v2.1, OpenAPI, cURL, HAR, Insomnia and Bruno.'], ['Auth and environments', 'Use scoped variables, secret masking, multiple auth schemes and a cookie jar.'], ['Snippets and types', 'Generate request snippets and TypeScript, Zod, Pydantic or Go types from responses.']] },
+    { id: 'author', title: 'Build the request.', description: 'Keep the mechanics close, so you can concentrate on the API.', items: [['Five protocol families', 'HTTP, GraphQL, WebSocket, SSE and unary gRPC.'], ['Bring your collections', 'Import Postman v2.1, OpenAPI, cURL, HAR, Insomnia and Bruno. Review template variables, auth requirements and quarantined scripts before saving.'], ['Auth and environments', 'Use scoped variables and secret masking with Basic, bearer, API-key, OAuth 1.0/2.0, Digest and AWS SigV4 authentication.'], ['Snippets and types', 'Generate request snippets and TypeScript, Zod, Pydantic or Go types from responses.']] },
     { id: 'inspect', title: 'Understand the response.', description: 'Get useful context beyond a status code.', items: [['Response comparison', 'Compare JSON structurally against saved examples and previous responses.'], ['Contracts and visual tests', 'Validate status, content type and schema; build assertions visually.'], ['Timing and wire details', 'Inspect request headers, console output and DNS, TCP, TLS and response timings.'], ['Multi-environment checks', 'Compare the same request across explicitly selected environments.']] },
     { id: 'test', title: 'Question the assumptions.', description: 'Exercise permissions, traffic and dependency behaviour.', items: [['Bearer access checks', 'Test saved GET requests as different identities. Compare expected access with HTTP status evidence.'], ['Collection and load runs', 'Run requests with iteration data and evaluate load-test latency and pass-rate thresholds.'], ['Failure-injected mocks', 'Generate mocks from responses and simulate latency, failures and stateful CRUD operations.'], ['Scripts and reports', 'Run approved scripts in a sandbox and export collection results as HTML or JUnit XML.']] },
     { id: 'operate', title: 'Keep the team moving.', description: 'Carry the work into the rest of your development process.', items: [['Share API documentation', 'Publish interactive API reference pages from collections.'], ['Monitors and webhooks', 'Run recurring health checks, inspect incoming webhooks and replay events.'], ['Secret scanning', 'Find hardcoded credentials in collections and use secret variables for sensitive values.'], ['Self-hosting and CI', 'Deploy the workspace in your infrastructure and run collections through the CLI with scoped tokens.']] },
 ] as const;
+
+// Additional released capabilities, grouped under the same workflows as the homepage explorer.
+const FEATURE_DETAILS = {
+    author: [
+        ['HTTP request editor', 'Build requests with query parameters, headers, JSON, forms, multipart uploads and binary bodies.'],
+        ['GraphQL schema tools', 'Introspect a schema and work with queries, mutations and variables.'],
+        ['WebSocket sessions', 'Connect to a WebSocket endpoint, send messages and inspect incoming events.'],
+        ['Server-sent events', 'Connect to an SSE stream and inspect events as they arrive.'],
+        ['Unary gRPC', 'Inspect .proto schemas and invoke unary RPC methods with a JSON payload.'],
+        ['OpenAPI refresh preview', 'Review changed request fields, post-response scripts and saved examples before refreshing a collection from its specification.'],
+        ['Import readiness review', 'Find unfilled template variables, set values and secret flags, and review authentication requirements and quarantined scripts before saving.'],
+        ['OpenAPI spec designer', 'Edit and validate JSON or YAML specifications, sync them into collections and generate specs from collections.'],
+        ['AI-assisted drafts', 'Generate starter requests, assertion scripts and OpenAPI documents. Connected AI uses a configured provider key.'],
+        ['Collection SDK generation', 'Generate TypeScript, Python or Go clients from your saved requests.'],
+    ],
+    inspect: [
+        ['Response explorer', 'Browse JSON trees, search response content, inspect headers and preview HTML in a sandbox.'],
+        ['Saved examples and history', 'Keep response examples and inspect previous runs without rebuilding the request.'],
+        ['Response security signals', 'Flag selected missing headers, wildcard CORS, exposed JWTs and database errors. These are inspection hints, not a complete security audit.'],
+        ['Contract drift inspection', 'Compare response status and top-level JSON fields against a saved example to spot possible breaking changes.'],
+        ['Response visualizer', 'Render script-produced visual output in a sandboxed response view.'],
+        ['Promote response values', 'Extract a JSON path or response header into an environment or collection variable.'],
+        ['Cookie management', 'Inspect and manage the cookie jar used by your requests.'],
+        ['Request console', 'Read script output and execution diagnostics alongside your response.'],
+        ['Execution controls', 'Configure redirects, TLS verification, timeouts, response-size limits and retries.'],
+    ],
+    test: [
+        ['Regression test creation', 'Choose the expected status and an optional JSON field value, then add a reusable assertion to the request draft. Existing script approval is preserved.'],
+        ['Test data lifecycle', 'Run a setup request before each data iteration and cleanup afterward, including after test failures. Cancellation stops all traffic.'],
+        ['Reusable identity profiles', 'Save role names and token variable references in your browser. Bearer tokens resolve on the server from the selected environment or collection.'],
+        ['Data-driven collection runs', 'Use iteration data to exercise multiple inputs with the same collection.'],
+        ['Feature tests and API flows', 'Chain saved requests, check expected statuses and extract values for subsequent steps.'],
+        ['Visual assertion builder', 'Create response checks with form controls instead of writing every assertion by hand.'],
+        ['Load profiles and thresholds', 'Exercise up to 50 local virtual users and inspect throughput, latency percentiles and pass rates.'],
+        ['Stateful mock APIs', 'Model CRUD behaviour so frontend flows can work against changing sample state.'],
+        ['Mock traffic logs', 'Inspect calls to mock routes to understand what your application actually sent.'],
+        ['HTTP traffic capture', 'Capture authorised traffic through a local proxy and import recorded exchanges into a collection.'],
+    ],
+    operate: [
+        ['Single sign-on', 'Use OIDC sign-in when configured for your deployment. Availability follows your administrator’s authentication settings.'],
+        ['Audit logs and analytics', 'Review recorded organisation activity, collection governance scores and run statistics with the appropriate admin role.'],
+        ['Branded documentation exports', 'Publish branded documentation hubs and export static documentation bundles from your collections.'],
+        ['Team workspaces and roles', 'Organise collections and environments by workspace, with role-based access for your team.'],
+        ['Collection sharing and forks', 'Join collections with a code, fork them for experiments and merge changes back.'],
+        ['Collection change reviews', 'Submit and review collection changes through the built-in pull-request workflow.'],
+        ['GitHub and GitLab sync', 'Connect a repository to push and pull collection changes using your configured credentials.'],
+        ['Private API catalogue', 'Publish collections to an internal catalogue so teammates can discover existing APIs.'],
+        ['Webhook capture and replay', 'Inspect incoming callback payloads and replay captured events against a chosen target.'],
+        ['Secret-provider integrations', 'Sync configured values from HashiCorp Vault, AWS, Azure, GCP or a custom JSON endpoint.'],
+        ['Client certificates', 'Configure client certificates for APIs that require mutual TLS.'],
+        ['API governance checks', 'Lint collections against configured governance rules and review policy findings.'],
+        ['CI starter files', 'Download a native collection and portable runner script with JSON and JUnit reports, then supply your CI environment and credentials.'],
+        ['CLI watch mode', 'Rerun a collection when its collection, environment or data file changes. Runs are serialised and stop with Ctrl+C.'],
+        ['Shareable debug summaries', 'Export timings, HTTP status and assertion counts while excluding URLs, headers, bodies, cookies, console and error text.'],
+        ['Workspace backups', 'Export workspace data to keep a portable copy of your work.'],
+        ['Browser or backend execution', 'Choose Browser Direct for local browser requests, subject to CORS, or the Backend Runner.'],
+        ['Command palette and themes', 'Find actions quickly and choose light, dark or system appearance in your workspace.'],
+    ],
+} as const;
+
+export const FEATURE_CATALOG = FEATURE_GROUPS.map((group) => ({
+    ...group,
+    items: [...group.items, ...FEATURE_DETAILS[group.id]],
+}));

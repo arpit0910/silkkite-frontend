@@ -1,3 +1,5 @@
+import { buildDebugBundle } from '../api/debug-bundle.js';
+import { RegressionTestBuilder } from './RegressionTestBuilder.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Badge, Button, StatusState } from '../ui/index.js';
@@ -602,6 +604,11 @@ export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
                 <Download className="h-3 w-3" /> Save
               </Button>
             ) : null}
+            <Button size="sm" variant="ghost" onClick={() => {
+              const url = URL.createObjectURL(new Blob([JSON.stringify(buildDebugBundle(res), null, 2)], { type: 'application/json' }));
+              const anchor = document.createElement('a'); anchor.href = url; anchor.download = 'silkkite-debug.json'; anchor.click(); URL.revokeObjectURL(url);
+              setGeneratedNote('Debug summary downloaded. URLs, headers, bodies, cookies, console and error text are excluded.');
+            }}><Download className="h-3 w-3" />Export debug summary</Button>
             {res.statusCode ? (
               <Button
                 size="sm"
@@ -938,6 +945,7 @@ export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
           </table>
         ) : tab === 'tests' ? (
           <div className="space-y-1.5 text-xs">
+            <RegressionTestBuilder key={activeTabId} observedStatus={res.statusCode} />
             {res.assertions.length === 0 ? (
               <StatusState kind="empty" title="No test results" description="Add a post-response script with pm.test(...) to run assertions." />
             ) : (

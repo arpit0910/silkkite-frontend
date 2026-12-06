@@ -394,7 +394,7 @@ export const postpeckerApi = {
     apiFetch<{
       applied: boolean;
       added: Array<{ name: string; method: string; urlTemplate: string }>;
-      updated: Array<{ name: string; method: string; urlTemplate: string }>;
+      updated: Array<{ id: string; name: string; method: string; urlTemplate: string; changes: string[]; hasPostResponseScript: boolean; exampleCount: number }>;
       removed: Array<{ id: string; name: string; method: string; urlTemplate: string }>;
       unchangedCount: number;
       warnings: Array<{ path: string; severity: string; message: string }>;
@@ -411,7 +411,7 @@ export const postpeckerApi = {
       requestId: string;
       environmentId?: string;
       authorized: true;
-      identities: Array<{ name: string; token: string; expected: 'allow' | 'deny' }>;
+      identities: Array<{ name: string; token: string; tokenVariable?: string; expected: 'allow' | 'deny' }>;
     },
     signal?: AbortSignal,
   ) => apiFetch<AccessControlReport>(`/collections/${encodeURIComponent(collectionId)}/security/access-control`, {
@@ -421,6 +421,8 @@ export const postpeckerApi = {
     collectionId: string,
     payload: {
       requestIds?: string[];
+      setupRequestId?: string;
+      cleanupRequestId?: string;
       environmentVariables?: Environment['variables'];
       iterationDataFormat?: 'json' | 'csv';
       iterationDataContent?: string;
@@ -546,7 +548,8 @@ export const postpeckerApi = {
     workspaceId: string;
     format: 'postman-v2.1' | 'postman-environment' | 'postpecker-native' | 'curl' | 'openapi-3' | 'asyncapi' | 'har' | 'insomnia' | 'bruno';
     content: string;
-  }) => apiFetch<{ committed: boolean }>('/imports/commit', { method: 'POST', body: JSON.stringify(payload) }),
+    setupVariables?: Array<{ key: string; value: string; isSecret: boolean }>;
+  }) => apiFetch<{ committed: boolean; collectionId?: string; environmentId?: string }>('/imports/commit', { method: 'POST', body: JSON.stringify(payload) }),
 
   exportCollection: (collectionId: string, format: 'postpecker-native' | 'postman-v2.1' | 'openapi-3') =>
     apiFetch<{ document: unknown; warnings: Array<{ message: string }> }>('/exports', {

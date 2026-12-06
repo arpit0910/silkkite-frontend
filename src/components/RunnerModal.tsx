@@ -17,6 +17,8 @@ export function RunnerModal({ collections, requests, environments }: RunnerModal
   const { runnerCollectionId, setRunnerCollectionId, activeEnvironmentId, activeWorkspaceId } = useAppStore();
   const [mode, setMode] = useState<'functional' | 'load' | 'security'>('functional');
   const [selectedIds, setSelectedIds] = useState<string[] | null>(null);
+  const [setupRequestId, setSetupRequestId] = useState('');
+  const [cleanupRequestId, setCleanupRequestId] = useState('');
   const [stopOnError, setStopOnError] = useState(false);
   const [openReportOnComplete, setOpenReportOnComplete] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
@@ -54,6 +56,7 @@ export function RunnerModal({ collections, requests, environments }: RunnerModal
   const activeEnv = environments.find((e) => e.id === activeEnvironmentId);
 
   const handleRun = async () => {
+    if (mode === 'functional' && !activeIds.some((id) => id !== setupRequestId && id !== cleanupRequestId)) { setError('Select at least one test request besides setup and cleanup.'); return; }
     setError(null);
     setSummary(null);
     setLoadSummary(null);
@@ -83,7 +86,9 @@ export function RunnerModal({ collections, requests, environments }: RunnerModal
         const res = await postpeckerApi.runCollection(
           runnerCollectionId,
           {
-            requestIds: activeIds,
+            requestIds: activeIds.filter((id) => id !== setupRequestId && id !== cleanupRequestId),
+            setupRequestId: setupRequestId || undefined,
+            cleanupRequestId: cleanupRequestId || undefined,
             environmentVariables: activeEnv?.variables ?? [],
             iterationDataFormat: dataContent.trim() ? dataFormat : undefined,
             iterationDataContent: dataContent.trim() ? dataContent : undefined,
@@ -350,6 +355,7 @@ export function RunnerModal({ collections, requests, environments }: RunnerModal
             </label>
           </div>
 
+          <section className="space-y-3 rounded border border-[var(--pp-border)] p-3" aria-label="Test data lifecycle"><h3 className="font-semibold">Test data setup and cleanup</h3><p className="text-[var(--pp-text-muted)]">Run a saved setup request before each iteration and cleanup afterward, including after test failures. Cancellation stops all requests. Use approved scripts to extract values into variables for the remaining steps.</p><div className="grid gap-3 sm:grid-cols-2">{[['Setup request', setupRequestId, setSetupRequestId], ['Cleanup request', cleanupRequestId, setCleanupRequestId]].map(([label, value, setter]) => <label key={String(label)}>{String(label)}<select value={String(value)} disabled={isRunning} onChange={(event) => (setter as (value: string) => void)(event.target.value)} className="mt-1 block w-full rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] p-2"><option value="">None</option>{colRequests.map((request) => <option key={request.id} value={request.id}>{request.method} {request.name}</option>)}</select></label>)}</div></section>
           <div className="space-y-2 rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3">
             <div className="flex items-center justify-between">
               <span className="font-semibold text-[var(--pp-text)]">Iteration Data (optional)</span>

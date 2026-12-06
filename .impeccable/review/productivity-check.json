@@ -1,0 +1,24 @@
+{
+  "uiReview": "ship",
+  "frontendTests": 48,
+  "backendTests": 61,
+  "frontendBuild": "passed",
+  "backendBuild": "passed",
+  "lint": "passed",
+  "browserFlows": [
+    "guided import values and secret flags",
+    "request draft regression preserves approval",
+    "browser-local profiles contain references only",
+    "lifecycle controls",
+    "CI file downloads"
+  ],
+  "responsiveLayoutCases": 114,
+  "catalogueFeatures": 63,
+  "deploymentPerformed": false,
+  "scopeNotes": [
+    "Profiles are browser-local metadata; tokens resolve server-side.",
+    "OpenAPI impact covers saved request fields and script presence, not complete specification compatibility.",
+    "CI starter requires backend build and CI-supplied environment credentials.",
+    "Debug summaries omit request and response contents."
+  ]
+}

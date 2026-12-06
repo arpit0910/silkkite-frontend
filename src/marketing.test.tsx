@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderToString } from 'react-dom/server';
 import { MarketingSite } from './marketing/Website.js';
-import { FEATURE_GROUPS, PUBLIC_PAGES, normalizePath } from './marketing/content.js';
+import { FEATURE_CATALOG, FEATURE_GROUPS, PUBLIC_PAGES, normalizePath } from './marketing/content.js';
 import { getPageSeo, renderSeoHead, robotsTxt, sitemapXml } from './marketing/seo.js';
 import viteConfig from '../vite.config.js';
 
@@ -37,6 +37,7 @@ describe('public website and crawlable page contracts', () => {
     expect(home).toContain('aria-label="All platform features"');
     expect(home).toContain('Every feature is free to use.');
     expect(home).toContain('Is SilkKite free?');
+    expect(home).not.toMatch(/class="site-feature-panel"[^>]* hidden/);
     for (const group of FEATURE_GROUPS) {
       for (const [feature] of group.items) {
         expect(home).toContain(feature.replaceAll('&', '&amp;'));
@@ -44,6 +45,18 @@ describe('public website and crawlable page contracts', () => {
       }
     }
     expect(JSON.parse(renderSeoHead('/').match(/<script type="application\/ld\+json">(.*?)<\/script>/)![1]!).isAccessibleForFree).toBe(true);
+  });
+
+  it('shows every catalogue feature openly with clear reasons to choose the platform', () => {
+    const html = renderToString(<MarketingSite path="/features" />);
+    expect(html).toContain('Why choose SilkKite?');
+    expect(html).toContain('aria-label="Complete feature catalogue"');
+    expect(html).not.toContain('role="tabpanel"');
+    for (const group of FEATURE_CATALOG) {
+      expect(html).toContain(`href="#${group.id}"`);
+      for (const [name] of group.items) expect(html).toContain(name.replaceAll('&', '&amp;'));
+    }
+    expect(html).toContain('Optional external services');
   });
 
   it('generates unique titles, canonical URLs, social metadata and valid structured data', () => {

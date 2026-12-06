@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { ArrowDown, ArrowRight, Check, ChevronDown, Code2, Gauge, Menu, Play, ShieldCheck, X } from 'lucide-react';
+import { ArrowDown, ArrowRight, Check, ChevronDown, Code2, Gauge, Menu, Play, ShieldCheck, X, Braces, Upload, KeyRound, FileCode2, GitCompareArrows, ListChecks, Timer, Layers, FlaskConical, Workflow, BookOpen, Radio, ScanLine, Terminal, Rocket } from 'lucide-react';
 import { SilkKiteMark } from '../components/SilkKiteLogo.js';
-import { CAPABILITIES, FEATURE_GROUPS, MARKETING_FAQS, PUBLIC_PAGES, WORKFLOW_PAGES, isPublicPath, type PublicPath } from './content.js';
+import { CAPABILITIES, FEATURE_CATALOG, FEATURE_GROUPS, MARKETING_FAQS, PUBLIC_PAGES, WORKFLOW_PAGES, isPublicPath, type PublicPath } from './content.js';
 import { renderSeoHead } from './seo.js';
 import './website.css';
 
@@ -112,6 +112,40 @@ function FaqList({ compact = false }: { compact?: boolean }) {
 function FinalAction(actions: Actions) {
   return <section className="site-final"><div className="site-container"><h2>Your next release.<br /><span>Better tested.</span></h2><div><p>Every feature is free to use.<br />Bring a request. Build up the evidence.</p><StartLink {...actions} className="site-button site-button-light" /><a className="site-final-docs" href="/help">Read the getting-started guide <ArrowRight size={15} /></a></div></div></section>;
 }
+const FEATURE_VISUALS = [
+  { label: 'Build', icon: Braces, icons: [Braces, Upload, KeyRound, FileCode2], note: 'From an existing collection to your next request.', href: '/help#import', link: 'Bring your API' },
+  { label: 'Inspect', icon: GitCompareArrows, icons: [GitCompareArrows, ListChecks, Timer, Layers], note: 'See what changed. Understand what matters.', href: '/help#start', link: 'Explore your responses' },
+  { label: 'Test', icon: ShieldCheck, icons: [ShieldCheck, Gauge, FlaskConical, Workflow], note: 'Access, performance and failures. In the same workspace.', href: '/api-security-testing', link: 'Explore access checks' },
+  { label: 'Ship', icon: Rocket, icons: [BookOpen, Radio, ScanLine, Terminal], note: 'Keep useful checks close to every release.', href: '/help#self-host', link: 'Connect your workflow' },
+] as const;
+
+export function FeatureExplorer({ headingLevel = 3 }: { headingLevel?: 2 | 3 }) {
+  const Heading = headingLevel === 2 ? 'h2' : 'h3';
+  const [selected, setSelected] = useState(0);
+  const [interactive, setInteractive] = useState(false);
+  useEffect(() => setInteractive(true), []);
+  return <div data-interactive={interactive ? 'true' : undefined} className="site-feature-explorer" aria-label="All platform features">
+    <div className="site-feature-navigation" hidden={!interactive} role="tablist" aria-label="Feature categories">
+      {FEATURE_GROUPS.map((group, index) => {
+        const { icon: Icon, label } = FEATURE_VISUALS[index]!;
+        return <button type="button" key={group.id} id={`feature-tab-${group.id}`} role="tab" aria-selected={selected === index} aria-controls={`feature-panel-${group.id}`} tabIndex={selected === index ? 0 : -1} onClick={() => setSelected(index)} onKeyDown={(event) => {
+          const next = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? (index + 1) % FEATURE_GROUPS.length : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? (index + FEATURE_GROUPS.length - 1) % FEATURE_GROUPS.length : event.key === 'Home' ? 0 : event.key === 'End' ? FEATURE_GROUPS.length - 1 : -1;
+          if (next >= 0) { event.preventDefault(); setSelected(next); document.getElementById(`feature-tab-${FEATURE_GROUPS[next]!.id}`)?.focus(); }
+        }}><Icon size={22} aria-hidden="true" /><span>{label}<small>{group.title}</small></span><ArrowRight size={18} className="site-category-arrow" aria-hidden="true" /></button>;
+      })}
+      <span className="site-explorer-free"><Check size={16} aria-hidden="true" />Every feature. Free to use.</span>
+    </div>
+    <div className="site-feature-panels">{FEATURE_GROUPS.map((group, index) => {
+      const visual = FEATURE_VISUALS[index]!;
+      return <section className="site-feature-panel" id={`feature-panel-${group.id}`} key={group.id} role="tabpanel" aria-labelledby={`feature-tab-${group.id}`} tabIndex={0} hidden={interactive && selected !== index}>
+        <div className="site-feature-panel-heading"><Heading>{group.title}</Heading><p>{group.description}</p></div>
+        <dl>{group.items.map(([name, detail], itemIndex) => { const Icon = visual.icons[itemIndex]!; return <div key={name}><Icon size={21} aria-hidden="true" /><dt>{name}</dt><dd>{detail}</dd></div>; })}</dl>
+        <div className="site-feature-panel-footer"><p>{visual.note}</p><a href={visual.href} className="site-text-link">{visual.link}<ArrowRight size={16} aria-hidden="true" /></a></div>
+      </section>;
+    })}</div>
+  </div>;
+}
+
 export function MarketingHome(actions: Actions) {
   return <main id="main-content">
     <section className="site-hero site-container"><h1>Build. Test.<br /><span>Know before you ship.</span></h1><div className="site-hero-bottom"><p>An API workspace for the whole picture.<br />{' '}Send requests, check access, test the load, and mock the unexpected.<span className="site-free-note"><Check size={15} aria-hidden="true" />Every feature is free to use.</span></p><div className="site-hero-actions"><StartLink {...actions} /><a className="site-text-link" href="#product-preview">Explore the product <ArrowDown size={16} /></a></div></div><ProductPreview /></section>
@@ -119,7 +153,7 @@ export function MarketingHome(actions: Actions) {
     <section className="site-section site-container" id="features"><div className="site-section-heading"><h2>One collection.<br /><span>Every feature. All free.</span></h2><p>Stay close to the requests you are building.<br />Every SilkKite feature is free to use.</p></div>
       <div className="site-capability-list">{CAPABILITIES.slice(0, 3).map((feature, index) => <article key={feature.title}><span className="site-feature-symbol" aria-hidden="true">{index === 0 ? <ShieldCheck size={28} /> : index === 1 ? <Gauge size={28} /> : <Code2 size={28} />}</span><h3>{feature.title}</h3><div><p>{feature.description}</p><a href={feature.href} className="site-text-link">{feature.label}<ArrowRight size={16} /></a></div></article>)}</div>
       <div className="site-directory-heading"><h3>Explore the full platform.</h3><a className="site-text-link" href="/features">All features, in detail<ArrowRight size={16} /></a></div>
-      <div className="site-feature-directory" aria-label="All platform features">{FEATURE_GROUPS.map(({ id, title, description, items }) => <article key={id}><h3>{title}<span><Check size={14} aria-hidden="true" />All free</span></h3><p>{description}</p><dl>{items.map(([name, detail]) => <div key={name}><dt>{name}</dt><dd>{detail}</dd></div>)}</dl></article>)}</div>
+      <FeatureExplorer />
     </section>
     <section className="site-security-story"><div className="site-container"><div><h2>“It returned 200.”<br /><span>For which user?</span></h2><p>Move beyond checking whether an endpoint works. Use different test identities to check who should be able to reach it.</p><a href="/api-security-testing" className="site-text-link">Meet access-control testing<ArrowRight size={17} /></a></div><div className="site-identity-story"><div><span>Resource owner</span><b>200</b><span>Expected access<Check size={14} /></span></div><div><span>Another tenant</span><b>200</b><span>Unexpected access<X size={14} /></span></div><div><span>Guest</span><b>401</b><span>Expected denial<Check size={14} /></span></div><p>Illustrative access-check results. Investigate status evidence in your own API.</p></div></div></section>
     <section className="site-section site-container" id="workflow"><div className="site-section-heading"><h2>From first request<br /><span>to the next release.</span></h2><a className="site-text-link" href="/help">Your getting-started guide<ArrowRight size={16} /></a></div><ol className="site-workflow"><li><span>01</span><h3>Bring your API.</h3><p>Import an existing collection or start with a cURL command. Add your environment and test credentials.</p></li><li><span>02</span><h3>Test the assumptions.</h3><p>Check contracts and access, run a realistic workload, and try the failure states with mocks.</p></li><li><span>03</span><h3>Take the evidence with you.</h3><p>Inspect results in the workspace. Export collection reports as HTML or JUnit XML for your release workflow.</p></li></ol></section>
@@ -130,9 +164,17 @@ export function MarketingHome(actions: Actions) {
 }
 
 function FeaturesPage(actions: Actions) {
-
-  return <main id="main-content"><section className="site-page-hero site-container"><h1>Build with context.<br /><span>Test with purpose.</span></h1><p>API development, inspection and testing belong close together. Every feature below is free to use in SilkKite.</p><StartLink {...actions} /><nav className="site-page-index" aria-label="Feature categories">{FEATURE_GROUPS.map(({ id, title }) => <a href={`#${id}`} key={id}>{title}<ArrowDown size={14} /></a>)}</nav></section>
-    <div className="site-container">{FEATURE_GROUPS.map(({ id, title, description, items }) => <section key={id} id={id} className="site-feature-group"><div><h2>{title}</h2><p>{description}</p></div><dl>{items.map(([name, detail]) => <div key={name}><dt>{name}</dt><dd>{detail}</dd></div>)}</dl></section>)}<aside className="site-roadmap"><h2>Next on the testing roadmap</h2><p>Bounded login and OTP resistance checks, followed by automatic API fuzzing. These are planned capabilities; the current security release provides bearer-based access checks.</p><a className="site-text-link" href="/api-security-testing">See the current scope<ArrowRight size={15} /></a></aside></div><FinalAction {...actions} /></main>;
+  const reasons = [
+    { icon: Check, title: 'Every feature is free.', detail: 'Access checks, load tests, mocks and team tools are all included. Choose the checks your API needs.' },
+    { icon: Workflow, title: 'Keep the context together.', detail: 'Reuse saved requests across inspection, access checks, collection runs, mocks and documentation.' },
+    { icon: Terminal, title: 'Work in your environment.', detail: 'Import existing work, choose where requests execute, self-host the workspace and take collection runs into CI.' },
+  ];
+  const benefits = ['Bring your existing work. Spend less time rebuilding it.', 'Keep the evidence beside the request. Debug with context.', 'Reuse your requests to question more assumptions.', 'Carry the same API knowledge into your team and release process.'];
+  return <main id="main-content"><section className="site-page-hero site-container"><h1>Your API workflow.<br /><span>Every feature. Free.</span></h1><p>From the first request to release checks, explore everything SilkKite brings into one workspace. Built for developers and small teams who want to spend more time shipping.</p><div className="site-inline-actions"><StartLink {...actions} /><a href="#feature-catalogue" className="site-text-link">Explore every feature<ArrowDown size={16} /></a></div></section>
+    <section className="site-container site-why-silkkite" aria-labelledby="why-silkkite"><h2 id="why-silkkite">Why choose SilkKite?</h2><div>{reasons.map(({ icon: Icon, title, detail }) => <article key={title}><Icon size={25} aria-hidden="true" /><h3>{title}</h3><p>{detail}</p></article>)}</div><p className="site-service-note">SilkKite feature access is free. Optional external services and self-hosting infrastructure may have their own costs.</p></section>
+    <div className="site-container" id="feature-catalogue"><nav className="site-catalogue-nav" aria-label="Jump to feature category">{FEATURE_CATALOG.map((group, index) => { const { icon: Icon, label } = FEATURE_VISUALS[index]!; return <a key={group.id} href={`#${group.id}`}><Icon size={19} aria-hidden="true" />{label}<ArrowDown size={14} aria-hidden="true" /></a>; })}</nav>
+      <div className="site-feature-catalogue" aria-label="Complete feature catalogue">{FEATURE_CATALOG.map((group, index) => { const visual = FEATURE_VISUALS[index]!; const GroupIcon = visual.icon; return <section key={group.id} id={group.id} className="site-catalogue-group" aria-labelledby={`catalogue-heading-${group.id}`}><div className="site-catalogue-intro"><span className="site-catalogue-symbol"><GroupIcon size={32} aria-hidden="true" /></span><h2 id={`catalogue-heading-${group.id}`}>{group.title}</h2><p>{benefits[index]}</p><span className="site-catalogue-included"><Check size={15} aria-hidden="true" />All included. All free.</span><a href={visual.href} className="site-text-link">{visual.link}<ArrowRight size={16} /></a></div><div className="site-catalogue-items">{group.items.map(([name, detail], itemIndex) => { const Icon = visual.icons[itemIndex % visual.icons.length]!; return <article key={name}><Icon size={21} aria-hidden="true" /><div><h3>{name}</h3><p>{detail}</p></div></article>; })}</div></section>; })}</div>
+      <aside className="site-roadmap"><div className="site-roadmap-icon"><FlaskConical size={26} aria-hidden="true" /></div><div><h2>More ways to test. On the way.</h2><p>Bounded login and OTP resistance checks, followed by automatic API fuzzing. These are planned capabilities; the current security release provides bearer-based access checks.</p><a className="site-text-link" href="/api-security-testing">See the current scope<ArrowRight size={15} /></a></div></aside></div><FinalAction {...actions} /></main>;
 }
 function WorkflowPage({ path, ...actions }: Actions & { path: keyof typeof WORKFLOW_PAGES }) {
   const page = WORKFLOW_PAGES[path];

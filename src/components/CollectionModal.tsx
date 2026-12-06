@@ -1,3 +1,4 @@
+import { CollectionCiStarter } from './CollectionCiStarter.js';
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Copy, Plus, Trash2, X } from 'lucide-react';
@@ -1041,6 +1042,7 @@ export function CollectionEditor({
 
           {tab === 'general' ? (
             <div className="space-y-3">
+              <CollectionCiStarter collectionId={collection.id} />
               <label className="block space-y-1">
                 <span className="font-medium text-[var(--pp-text-muted)]">Collection Name</span>
                 <input
@@ -1208,6 +1210,7 @@ export function CollectionEditor({
                       <span className="font-semibold text-[var(--pp-text)]">
                         OpenAPI Refresh Preview: +{refreshDiff.added.length} added · ~{refreshDiff.updated.length} updated · -{refreshDiff.removed.length} missing · {refreshDiff.unchangedCount} unchanged
                       </span>
+                      <details className="basis-full"><summary className="cursor-pointer py-2">Review changed requests and saved checks</summary><p className="mb-2 text-[var(--pp-text-muted)]">Apply updates the listed request fields. Existing authentication and scripts are preserved. Rerun changed requests and any flows that depend on them; this is not a full OpenAPI compatibility analysis.</p><ul className="space-y-2">{refreshDiff.updated.map((request) => <li key={request.id}><strong>{request.method} {request.name}</strong><div>Changed: {request.changes.join(', ')} · {request.hasPostResponseScript ? 'post-response script present' : 'no post-response script'} · {request.exampleCount} saved example(s)</div></li>)}{refreshDiff.removed.map((request) => <li key={request.id}><strong>{request.method} {request.name}</strong> — missing from the new specification; retained unless removal is explicitly requested.</li>)}{refreshDiff.updated.length === 0 && refreshDiff.removed.length === 0 && <li>No existing requests need a regression review.</li>}</ul></details>
                       <div className="flex gap-1.5">
                         <Button size="sm" variant="ghost" onClick={() => setRefreshDiff(null)}>
                           Cancel

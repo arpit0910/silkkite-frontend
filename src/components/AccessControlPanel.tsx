@@ -1,3 +1,4 @@
+import { AuthProfileControls, type AccessIdentity } from './AuthProfileControls.js';
 import { useEffect, useRef, useState } from 'react';
 import { postpeckerApi, type AccessControlReport } from '../api/client.js';
 import type { RequestDefinition } from '../contracts/index.js';
@@ -13,7 +14,7 @@ interface Props {
 export function AccessControlPanel({ collectionId, requests, environmentId }: Props) {
   const eligible = requests.filter((r) => r.protocol === 'http' && r.method.toUpperCase() === 'GET');
   const [requestId, setRequestId] = useState(eligible[0]?.id ?? '');
-  const [identities, setIdentities] = useState<Array<{ name: string; token: string; expected: 'allow' | 'deny' }>>([
+  const [identities, setIdentities] = useState<AccessIdentity[]>([
     { name: 'Resource owner', token: '', expected: 'allow' },
     { name: 'Another user', token: '', expected: 'deny' },
     { name: 'Guest', token: '', expected: 'deny' },
@@ -50,7 +51,7 @@ export function AccessControlPanel({ collectionId, requests, environmentId }: Pr
       if (controllerRef.current === controller) { controllerRef.current = null; setRunning(false); }
     }
   };
-  const fieldClass = 'w-full rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2 py-1.5 text-[var(--pp-text)]';
+  const fieldClass = 'w-full rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2 py-1.5 text-[var(--pp-text)] placeholder:text-[var(--pp-text-muted)] placeholder:opacity-100';
 
   return <section className="space-y-4 text-sm text-[var(--pp-text)]" aria-label="Access-control testing">
     <div className="space-y-1">
@@ -66,17 +67,18 @@ export function AccessControlPanel({ collectionId, requests, environmentId }: Pr
           </select>
         </label>
         <p className="m-0 text-xs text-[var(--pp-text-muted)]">Bearer-only endpoints. Saved headers, inherited auth, cookies, scripts and client certificates are excluded. Query parameters are preserved; remove credentials from the URL. Use valid test-user tokens: expired tokens can appear as successful denials. Tokens stay in this panel until you close it.</p>
+        <AuthProfileControls collectionId={collectionId} identities={identities} onLoad={(rows) => { setIdentities(rows); setReport(null); setAuthorized(false); }} />
         {identities.map((identity, index) => <div key={index} className="grid gap-2 border-b border-[var(--pp-border)] pb-3 sm:grid-cols-[1fr_2fr_1fr]">
           <label className="space-y-1"><span>Identity {index + 1}</span>
             <input className={fieldClass} maxLength={80} value={identity.name} onChange={(e) => {
               setReport(null); setIdentities((rows) => rows.map((row, i) => i === index ? { ...row, name: e.target.value } : row));
             }} />
           </label>
-          <label className="space-y-1"><span>Bearer token</span>
-            <input type="password" autoComplete="off" spellCheck={false} className={fieldClass} maxLength={8192} placeholder="Empty means guest" value={identity.token} onChange={(e) => {
+          <div className="space-y-2"><label className="block space-y-1"><span>Bearer token</span>
+            <input type="password" autoComplete="off" spellCheck={false} className={fieldClass} maxLength={8192} placeholder="Empty means guest" disabled={Boolean(identity.tokenVariable)} value={identity.token} onChange={(e) => {
               setReport(null); setIdentities((rows) => rows.map((row, i) => i === index ? { ...row, token: e.target.value } : row));
             }} />
-          </label>
+          </label><label className="block space-y-1"><span className="text-xs">Or token variable name</span><input className={fieldClass} placeholder="owner_token" maxLength={200} value={identity.tokenVariable ?? ''} onChange={(event) => { setReport(null); setIdentities((rows) => rows.map((row, i) => i === index ? { ...row, token: '', tokenVariable: event.target.value.trim() || undefined } : row)); }} /></label></div>
           <label className="space-y-1"><span>Expected access</span>
             <select className={fieldClass} value={identity.expected} onChange={(e) => {
               setReport(null); setIdentities((rows) => rows.map((row, i) => i === index ? { ...row, expected: e.target.value as 'allow' | 'deny' } : row));
@@ -89,7 +91,7 @@ export function AccessControlPanel({ collectionId, requests, environmentId }: Pr
       </fieldset>
       <div className="flex flex-wrap items-center gap-3">
         {running ? <Button variant="danger" onClick={() => { controllerRef.current?.abort(); setError('Security check cancelled. Run again to get a complete report.'); }}>Cancel security check</Button>
-          : <Button variant="primary" disabled={!authorized || !eligible.some((r) => r.id === requestId) || !identities.some((i) => i.expected === 'allow' && i.token.trim()) || !identities.some((i) => i.expected === 'deny') || identities.some((i) => !i.name.trim())} onClick={run}>Run access checks</Button>}
+          : <Button variant="primary" disabled={!authorized || !eligible.some((r) => r.id === requestId) || !identities.some((i) => i.expected === 'allow' && (i.token.trim() || i.tokenVariable)) || !identities.some((i) => i.expected === 'deny') || identities.some((i) => !i.name.trim())} onClick={run}>Run access checks</Button>}
         <span role="status" className="text-xs text-[var(--pp-text-muted)]">{running ? 'Checking identities sequentially…' : 'One request per identity. No redirects or retries.'}</span>
       </div>
     </>}

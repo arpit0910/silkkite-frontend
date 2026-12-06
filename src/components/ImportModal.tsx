@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Badge, Button } from '../ui/index.js';
-import { Upload } from 'lucide-react';
+import { Upload, Braces, KeyRound, ShieldCheck } from 'lucide-react';
+import { getImportReadiness } from './import-readiness.js';
 import { postpeckerApi } from '../api/client.js';
 import { useAppStore } from '../store/useAppStore.js';
 
@@ -51,45 +52,65 @@ export function ImportModal() {
   const [preview, setPreview] = useState<Awaited<ReturnType<typeof postpeckerApi.previewImport>> | null>(
     null,
   );
+  const [setupValues, setSetupValues] = useState<Record<string, { value: string; isSecret: boolean }>>({});
   const [error, setError] = useState<string | null>(null);
 
+  const contextMatches = (context?: { workspaceId: string; sessionToken: string | null }) => {
+    const current = useAppStore.getState();
+    return context?.workspaceId === current.activeWorkspaceId && context.sessionToken === current.sessionToken;
+  };
+  useEffect(() => { setSetupValues({}); setPreview(null); setContent(''); setError(null); }, [sessionToken, activeWorkspaceId]);
+
   const previewMutation = useMutation({
-    mutationFn: () =>
-      postpeckerApi.previewImport({ workspaceId: activeWorkspaceId, format, content }),
-    onSuccess: (res) => {
+    onMutate: () => { setPreview(null); setSetupValues({}); setError(null); return { workspaceId: activeWorkspaceId, sessionToken }; },
+    mutationFn: (source?: { format: ImportFormat; content: string }) =>
+      postpeckerApi.previewImport({ workspaceId: activeWorkspaceId, format: source?.format ?? format, content: source?.content ?? content }),
+    onSuccess: (res, source, context) => {
+      if (!contextMatches(context)) return;
+      if (source) { setFormat(source.format); setContent(source.content); }
       setError(null);
       setPreview(res);
     },
-    onError: (err) => setError(err instanceof Error ? err.message : 'Preview failed'),
+    onError: (err, _source, context) => { if (contextMatches(context)) setError(err instanceof Error ? err.message : 'Preview failed'); },
   });
 
   const urlPreviewMutation = useMutation({
+    onMutate: () => { setPreview(null); setSetupValues({}); setError(null); return { workspaceId: activeWorkspaceId, sessionToken }; },
     mutationFn: () =>
       postpeckerApi.previewImportFromUrl({
         workspaceId: activeWorkspaceId,
         url: importUrl.trim(),
         format: format === 'curl' || format === 'bruno' ? 'openapi-3' : format,
       }),
-    onSuccess: (res) => {
+    onSuccess: (res, _source, context) => {
+      if (!contextMatches(context)) return;
       setError(null);
       setContent(res.fetchedContent);
       setFormat((res.format as ImportFormat) || 'openapi-3');
       setPreview(res);
     },
-    onError: (err) => setError(err instanceof Error ? err.message : 'URL import failed'),
+    onError: (err, _source, context) => { if (contextMatches(context)) setError(err instanceof Error ? err.message : 'URL import failed'); },
   });
 
   const commitMutation = useMutation({
+    onMutate: () => ({ workspaceId: activeWorkspaceId, sessionToken }),
     mutationFn: (vars?: { format: ImportFormat; content: string }) =>
       postpeckerApi.commitImport({
         workspaceId: activeWorkspaceId,
         format: vars?.format ?? format,
         content: vars?.content ?? content,
+        setupVariables: preview ? getImportReadiness(preview).variablesToConfigure.flatMap((key) => {
+          if (Object.hasOwn(setupValues, key)) return [{ key, ...setupValues[key]! }];
+          return /token|secret|password|credential|api.?key/i.test(key) ? [{ key, value: '', isSecret: true }] : [];
+        }) : [],
       }),
-    onSuccess: async () => {
+    onSuccess: async (result, _source, context) => {
+      if (!contextMatches(context)) return;
+      if (result.environmentId) useAppStore.getState().setActiveEnvironmentId(result.environmentId);
       setError(null);
       setPreview(null);
       setContent('');
+      setSetupValues({});
       setShowPaste(false);
       setImportModalOpen(false);
       useAppStore.getState().setSidebarTab('collections');
@@ -102,8 +123,11 @@ export function ImportModal() {
         queryClient.refetchQueries({ queryKey: ['environments'] }),
       ]);
     },
-    onError: (err) => setError(err instanceof Error ? err.message : 'Import failed'),
+    onError: (err, _source, context) => { if (contextMatches(context)) setError(err instanceof Error ? err.message : 'Import failed'); },
   });
+
+  const busy = previewMutation.isPending || urlPreviewMutation.isPending || commitMutation.isPending;
+  const readiness = preview ? getImportReadiness(preview) : null;
 
   if (!importModalOpen) return null;
 
@@ -112,8 +136,8 @@ export function ImportModal() {
       setError(null);
       const text = await file.text();
       const detected = detectFormatFromText(text, file.name, format);
-      setFormat(detected);
-      await commitMutation.mutateAsync({ format: detected, content: text });
+      setPreview(null);
+      await previewMutation.mutateAsync({ format: detected, content: text });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to import file');
     }
@@ -126,10 +150,10 @@ export function ImportModal() {
       aria-label="Import collection or cURL"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
     >
-      <div className="w-full max-w-xl space-y-4 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-surface)] p-5 shadow-xl">
+      <div className="max-h-[calc(100dvh-2rem)] w-full max-w-xl overflow-y-auto space-y-4 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-surface)] p-5 shadow-xl">
         <div className="flex items-center justify-between">
           <h2 className="m-0 text-base font-bold text-[var(--pp-text)]">Import</h2>
-          <Button size="sm" variant="ghost" onClick={() => setImportModalOpen(false)}>
+          <Button size="sm" variant="ghost" onClick={() => { setSetupValues({}); setPreview(null); setContent(''); setImportModalOpen(false); }}>
             Close
           </Button>
         </div>
@@ -166,19 +190,19 @@ export function ImportModal() {
             </div>
           </div>
         ) : (
-          <>
+          <fieldset disabled={busy} className="min-w-0 space-y-4 border-0 p-0">
         <label
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => {
             e.preventDefault();
             const file = e.dataTransfer.files?.[0];
-            if (file) void handleFileImport(file);
+            if (file && !busy) void handleFileImport(file);
           }}
           className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-[var(--pp-border)] bg-[var(--pp-bg)] p-8 text-center hover:border-[var(--pp-accent)]"
         >
           <Upload className="h-7 w-7 text-[var(--pp-text-muted)]" />
           <div className="text-sm font-medium text-[var(--pp-text)]">
-            {commitMutation.isPending ? 'Importing collection…' : 'Drop a file here, or click to browse'}
+            {previewMutation.isPending ? 'Reviewing collection…' : 'Drop a file here, or click to browse'}
           </div>
           <div className="text-xs text-[var(--pp-text-muted)]">
             Supports Postman v2.1, Environments, OpenAPI 3.x / Swagger 2.0 (JSON &amp; YAML), HAR, Insomnia, Bruno (.bru), and SilkKite JSON
@@ -189,7 +213,7 @@ export function ImportModal() {
             className="hidden"
             onChange={(e) => {
               const file = e.target.files?.[0];
-              if (file) void handleFileImport(file);
+              if (file && !busy) void handleFileImport(file);
               e.target.value = '';
             }}
           />
@@ -212,16 +236,7 @@ export function ImportModal() {
           >
             {urlPreviewMutation.isPending ? 'Fetching…' : 'Fetch URL'}
           </Button>
-          {preview && content ? (
-            <Button
-              size="sm"
-              variant="primary"
-              disabled={commitMutation.isPending}
-              onClick={() => commitMutation.mutate({ format, content })}
-            >
-              {commitMutation.isPending ? 'Importing…' : 'Commit'}
-            </Button>
-          ) : null}
+
         </div>
 
         <div className="flex items-center justify-between text-xs">
@@ -243,6 +258,7 @@ export function ImportModal() {
                 onChange={(e) => {
                   setFormat(e.target.value as ImportFormat);
                   setPreview(null);
+                  setSetupValues({});
                 }}
                 className="rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2 py-1 text-[var(--pp-text)]"
               >
@@ -277,17 +293,11 @@ export function ImportModal() {
               <Button
                 variant="secondary"
                 disabled={!content.trim() || previewMutation.isPending}
-                onClick={() => previewMutation.mutate()}
+                onClick={() => previewMutation.mutate(undefined)}
               >
-                {previewMutation.isPending ? 'Parsing…' : 'Preview'}
+                {previewMutation.isPending ? 'Reviewing…' : 'Review import'}
               </Button>
-              <Button
-                variant="primary"
-                disabled={!content.trim() || commitMutation.isPending}
-                onClick={() => commitMutation.mutate(undefined)}
-              >
-                {commitMutation.isPending ? 'Importing…' : 'Import'}
-              </Button>
+
             </div>
           </div>
         ) : null}
@@ -310,6 +320,14 @@ export function ImportModal() {
                 </Badge>
               ) : null}
             </div>
+            {readiness && <div className="space-y-4 py-3 text-sm" aria-label="Import readiness review">
+              <h3 className="font-semibold">Before your first run</h3>
+              <div className="flex gap-3"><Braces size={19} className="shrink-0 text-[var(--pp-accent)]" aria-hidden="true" /><div><strong>{readiness.variablesToConfigure.length ? `${readiness.variablesToConfigure.length} variable(s) to configure` : 'No unfilled template variables found in this import'}</strong>
+                {readiness.variablesToConfigure.length > 0 && <><div className="mt-3 space-y-3">{readiness.variablesToConfigure.map((key) => { const variable = Object.hasOwn(setupValues, key) ? setupValues[key]! : { value: '', isSecret: /token|secret|password|credential|api.?key/i.test(key) }; return <div key={key} className="space-y-1"><label className="block"><code className="break-all text-xs">{'{{'}{key}{'}}'}</code><input aria-label={`Value for ${key}`} autoComplete="off" type={variable.isSecret ? 'password' : 'text'} value={variable.value} onChange={(event) => setSetupValues((values) => ({ ...values, [key]: { ...variable, value: event.target.value } }))} className="mt-1 block w-full min-w-0 rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] p-2 text-sm" /></label><label className="flex min-h-8 items-center gap-2 text-xs"><input type="checkbox" checked={variable.isSecret} onChange={(event) => setSetupValues((values) => ({ ...values, [key]: { ...variable, isSecret: event.target.checked } }))} />Treat {key} as secret</label></div>; })}</div><p className="mt-2 text-xs text-[var(--pp-text-muted)]">Values are saved with the imported collection or environment. Leave a value blank to configure it later. Existing workspace values or scripts may also supply it.</p></>}</div></div>
+              <div className="flex gap-3"><KeyRound size={19} className="shrink-0 text-[var(--pp-accent)]" aria-hidden="true" /><p>{readiness.authenticatedRequests ? `${readiness.authenticatedRequests} request(s) use authentication. Select your test environment and verify credentials before running.` : 'No explicit authentication scheme found. Check whether your API needs credentials in headers or scripts.'}</p></div>
+              {preview.quarantinedScriptCount > 0 && <div className="flex gap-3"><ShieldCheck size={19} className="shrink-0 text-[var(--pp-accent)]" aria-hidden="true" /><p>Imported scripts stay quarantined. Review and approve scripts you trust before running them.</p></div>}
+              <p className="text-xs text-[var(--pp-text-muted)]">This review inspects the import. It does not call your API or verify credentials.</p>
+            </div>}
             {preview.unsupportedFeatures.length > 0 ? (
               <div className="text-[var(--pp-text-muted)]">
                 Unsupported constructs: {preview.unsupportedFeatures.join(', ')}
@@ -322,6 +340,7 @@ export function ImportModal() {
                 ))}
               </ul>
             ) : null}
+            <div className="flex justify-end pt-2"><Button variant="primary" disabled={busy} onClick={() => commitMutation.mutate(undefined)}>{commitMutation.isPending ? 'Importing…' : 'Import into workspace'}</Button></div>
           </div>
         ) : null}
 
@@ -390,7 +409,7 @@ export function ImportModal() {
           </div>
           {captureNote ? <div className="font-mono text-[11px] text-emerald-600 dark:text-emerald-400">{captureNote}</div> : null}
         </div>
-          </>
+          </fieldset>
         )}
       </div>
     </div>
