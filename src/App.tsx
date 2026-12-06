@@ -136,6 +136,16 @@ function WorkspaceShell() {
   const [catalogOpen, setCatalogOpen] = useState(false);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const auth = params.get('auth');
+    if (!getSessionToken() && (auth === 'register' || auth === 'login')) setAuthModalOpen(true, auth);
+    if (auth) {
+      params.delete('auth');
+      window.history.replaceState(null, '', `${window.location.pathname}${params.size ? `?${params}` : ''}${window.location.hash}`);
+    }
+  }, [setAuthModalOpen]);
+
+  useEffect(() => {
     const onPopState = () => setPathname(window.location.pathname);
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -152,6 +162,10 @@ function WorkspaceShell() {
   }, []);
 
   const navigateTo = (path: string) => {
+    if (['/', '/features', '/help', '/faq'].includes(path)) {
+      window.location.assign(path);
+      return;
+    }
     if (typeof window !== 'undefined' && window.location.pathname !== path) {
       window.history.pushState(null, '', path);
       setPathname(path);

@@ -37,6 +37,18 @@ export class ApiClientError extends Error {
   }
 }
 
+export interface AccessControlReport {
+  requestId: string;
+  testedAt: string;
+  results: Array<{
+    identity: string;
+    expected: 'allow' | 'deny';
+    statusCode: number | null;
+    outcome: 'passed' | 'failed' | 'inconclusive';
+    message: string;
+  }>;
+}
+
 let sessionToken: string | null =
   typeof window !== 'undefined' ? window.localStorage.getItem('pp_session_token') : null;
 
@@ -393,6 +405,18 @@ export const postpeckerApi = {
 
   executeViaBackend: (payload: ExecuteRequestPayload, signal?: AbortSignal) =>
     apiFetch<RunResult>('/runs/execute', { method: 'POST', body: JSON.stringify(payload), signal }),
+  testAccessControl: (
+    collectionId: string,
+    payload: {
+      requestId: string;
+      environmentId?: string;
+      authorized: true;
+      identities: Array<{ name: string; token: string; expected: 'allow' | 'deny' }>;
+    },
+    signal?: AbortSignal,
+  ) => apiFetch<AccessControlReport>(`/collections/${encodeURIComponent(collectionId)}/security/access-control`, {
+    method: 'POST', body: JSON.stringify(payload), signal,
+  }),
   runCollection: (
     collectionId: string,
     payload: {

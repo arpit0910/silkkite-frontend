@@ -5,6 +5,7 @@ import { Play, Square } from 'lucide-react';
 import { postpeckerApi } from '../api/client.js';
 import { useAppStore } from '../store/useAppStore.js';
 import { RunReportModal } from './RunReportModal.js';
+import { AccessControlPanel } from './AccessControlPanel.js';
 
 interface RunnerModalProps {
   collections: Collection[];
@@ -14,7 +15,7 @@ interface RunnerModalProps {
 
 export function RunnerModal({ collections, requests, environments }: RunnerModalProps) {
   const { runnerCollectionId, setRunnerCollectionId, activeEnvironmentId, activeWorkspaceId } = useAppStore();
-  const [mode, setMode] = useState<'functional' | 'load'>('functional');
+  const [mode, setMode] = useState<'functional' | 'load' | 'security'>('functional');
   const [selectedIds, setSelectedIds] = useState<string[] | null>(null);
   const [stopOnError, setStopOnError] = useState(false);
   const [openReportOnComplete, setOpenReportOnComplete] = useState(false);
@@ -132,6 +133,7 @@ export function RunnerModal({ collections, requests, environments }: RunnerModal
         <div className="flex gap-2 border-b border-[var(--pp-border)] pb-2 text-xs">
           <button
             type="button"
+            disabled={isRunning}
             onClick={() => setMode('functional')}
             className={`rounded px-2.5 py-1 font-medium ${
               mode === 'functional'
@@ -143,6 +145,7 @@ export function RunnerModal({ collections, requests, environments }: RunnerModal
           </button>
           <button
             type="button"
+            disabled={isRunning}
             onClick={() => setMode('load')}
             className={`rounded px-2.5 py-1 font-medium ${
               mode === 'load'
@@ -152,9 +155,13 @@ export function RunnerModal({ collections, requests, environments }: RunnerModal
           >
             Load Test
           </button>
+          <button type="button" disabled={isRunning} onClick={() => { setMode('security'); setSummary(null); setLoadSummary(null); setError(null); }}
+            className={`rounded px-2.5 py-1 font-medium ${mode === 'security' ? 'bg-[var(--pp-accent)] text-white' : 'text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]'}`}>
+            Security
+          </button>
         </div>
 
-        {mode === 'load' ? (
+        {mode === 'security' ? <AccessControlPanel key={runnerCollectionId} collectionId={runnerCollectionId} requests={colRequests} environmentId={activeEnv?.id} /> : mode === 'load' ? (
           <div className="space-y-3">
           <div className="grid gap-3 rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3 text-xs md:grid-cols-4">
             <label className="space-y-1">
@@ -374,7 +381,7 @@ export function RunnerModal({ collections, requests, environments }: RunnerModal
           <div className="text-xs text-[var(--pp-text-muted)]">
             Environment: {activeEnv?.name ?? 'None'}
           </div>
-          {isRunning ? (
+          {mode === 'security' ? null : isRunning ? (
             <Button variant="danger" onClick={() => abortRef.current?.abort()}>
               <Square className="h-3.5 w-3.5" /> Cancel Run
             </Button>

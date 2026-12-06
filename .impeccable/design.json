@@ -1,0 +1,258 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-06T12:13:32.089048+00:00",
+  "title": "Design System: SilkKite Marketing",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Warm Paper"
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Charcoal Ink"
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted Charcoal"
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Fine Rule"
+      },
+      "purple": {
+        "role": "primary",
+        "displayName": "SilkKite Violet"
+      },
+      "purple-hover": {
+        "role": "primary",
+        "displayName": "Deep Violet"
+      },
+      "white": {
+        "role": "neutral",
+        "displayName": "White"
+      },
+      "story-paper": {
+        "role": "neutral",
+        "displayName": "Story Paper"
+      },
+      "story-muted": {
+        "role": "neutral",
+        "displayName": "Story Muted"
+      },
+      "final-purple": {
+        "role": "primary",
+        "displayName": "Closing Violet"
+      },
+      "footer-paper": {
+        "role": "neutral",
+        "displayName": "Footer Paper"
+      },
+      "preview-bg": {
+        "role": "neutral",
+        "displayName": "Preview Background"
+      },
+      "preview-tabs": {
+        "role": "neutral",
+        "displayName": "Preview Tabs"
+      },
+      "preview-rule": {
+        "role": "neutral",
+        "displayName": "Preview Rule"
+      },
+      "preview-muted": {
+        "role": "neutral",
+        "displayName": "Preview Muted"
+      },
+      "preview-control": {
+        "role": "neutral",
+        "displayName": "Preview Control"
+      },
+      "preview-control-border": {
+        "role": "neutral",
+        "displayName": "Preview Control Border"
+      },
+      "preview-control-text": {
+        "role": "neutral",
+        "displayName": "Preview Control Text"
+      },
+      "preview-focus": {
+        "role": "primary",
+        "displayName": "Preview Focus"
+      },
+      "status-good": {
+        "role": "semantic",
+        "displayName": "Expected Result"
+      },
+      "status-review": {
+        "role": "semantic",
+        "displayName": "Review Result"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Desktop homepage hero; responsive overrides are documented in DESIGN.md."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Fluid section headings."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Default third-level headings, with editorial variants."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Base marketing copy."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Primary action labels."
+      },
+      "preview-code": {
+        "displayName": "Preview Code",
+        "purpose": "Illustrative response code."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "preview-reveal",
+        "value": "clip-path 0.65s cubic-bezier(.16,1,.3,1)",
+        "purpose": "Preview reveal from inset(3% 0 0 0 round 12px) to inset(0 round 12px). Disabled with reduced motion."
+      },
+      {
+        "name": "action-transition",
+        "value": "background .2s, transform .2s",
+        "purpose": "Marketing button hover; translateY(-1px). Disabled with reduced motion."
+      },
+      {
+        "name": "faq-transition",
+        "value": "transform .2s",
+        "purpose": "FAQ chevron rotates 180 degrees when expanded. Disabled with reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "wide",
+        "value": "1800px"
+      },
+      {
+        "name": "compact-desktop",
+        "value": "1100px"
+      },
+      {
+        "name": "tablet",
+        "value": "800px"
+      },
+      {
+        "name": "mobile",
+        "value": "540px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Marketing account-creation link.",
+      "html": "<a class=\"ds-primary\" href=\"/home?auth=register\">Create your account<svg width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M5 12h14m-6-6 6 6-6 6\"/></svg></a>",
+      "css": ".ds-primary{font-family:'Space Grotesk',ui-sans-serif,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:18px;min-height:52px;padding:12px 23px;border:1px solid transparent;border-radius:6px;font-size:14px;font-weight:600;line-height:1.4;text-decoration:none;transition:background .2s,transform .2s;background:#5145cd;color:#fff;}.ds-primary:hover{background:#4034b3;transform:translateY(-1px)}.ds-primary:focus-visible{outline:2px solid #5145cd;outline-offset:5px;}@media(prefers-reduced-motion:reduce){.ds-primary{transition:none}}"
+    },
+    {
+      "name": "Small Button",
+      "kind": "button",
+      "refersTo": "button-small",
+      "description": "Compact header account action.",
+      "html": "<a class=\"ds-small\" href=\"/home?auth=register\">Get started<svg width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M5 12h14m-6-6 6 6-6 6\"/></svg></a>",
+      "css": ".ds-small{font-family:'Space Grotesk',ui-sans-serif,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:18px;min-height:52px;padding:12px 23px;border:1px solid transparent;border-radius:6px;font-size:14px;font-weight:600;line-height:1.4;text-decoration:none;transition:background .2s,transform .2s;background:#5145cd;color:#fff;min-height:40px;padding:9px 16px;font-size:13px;gap:14px;}.ds-small:hover{background:#4034b3;transform:translateY(-1px)}.ds-small:focus-visible{outline:2px solid #5145cd;outline-offset:5px;}@media(prefers-reduced-motion:reduce){.ds-small{transition:none}}"
+    },
+    {
+      "name": "Light Button",
+      "kind": "button",
+      "refersTo": "button-light",
+      "description": "Marketing account-creation link.",
+      "html": "<a class=\"ds-light\" href=\"/home?auth=register\">Create your account<svg width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M5 12h14m-6-6 6 6-6 6\"/></svg></a>",
+      "css": ".ds-light{font-family:'Space Grotesk',ui-sans-serif,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:18px;min-height:52px;padding:12px 23px;border:1px solid transparent;border-radius:6px;font-size:14px;font-weight:600;line-height:1.4;text-decoration:none;transition:background .2s,transform .2s;background:#f7f6f2;color:#302253;}.ds-light:hover{background:#e2dcff;transform:translateY(-1px)}.ds-light:focus-visible{outline:2px solid #5145cd;outline-offset:5px;}@media(prefers-reduced-motion:reduce){.ds-light{transition:none}}"
+    },
+    {
+      "name": "Text Link",
+      "kind": "button",
+      "description": "Unfilled secondary navigation action.",
+      "html": "<a class=\"ds-text-link\" href=\"/features\">Explore features<svg width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M5 12h14m-6-6 6 6-6 6\"/></svg></a>",
+      "css": ".ds-text-link{font-family:'Space Grotesk',ui-sans-serif,sans-serif;display:inline-flex;align-items:center;gap:12px;color:#232320;font-size:14px;font-weight:600;line-height:1.5;text-decoration:none;text-underline-offset:4px}.ds-text-link:hover{text-decoration:underline}.ds-text-link:focus-visible{outline:2px solid #5145cd;outline-offset:5px;}"
+    },
+    {
+      "name": "Navigation",
+      "kind": "nav",
+      "description": "Desktop marketing links with current-page emphasis.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Main navigation\"><a href=\"/features\" aria-current=\"page\">Features</a><a href=\"/api-security-testing\">Security testing</a><a href=\"/help\">Docs</a><a href=\"/faq\">FAQ</a></nav>",
+      "css": ".ds-nav{font-family:'Space Grotesk',ui-sans-serif,sans-serif;display:flex;flex-wrap:wrap;gap:30px;background:#f7f6f2;font-size:13px;font-weight:500}.ds-nav a{color:#232320;padding:12px 0;text-decoration:none}.ds-nav a:hover,.ds-nav [aria-current=\"page\"]{color:#5145cd}.ds-nav a:focus-visible{outline:2px solid #5145cd;outline-offset:5px;}"
+    },
+    {
+      "name": "Preview Tabs",
+      "kind": "custom",
+      "refersTo": "preview-tab-active",
+      "description": "Dark preview workflow selectors; the violet tab is selected.",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\" aria-label=\"Sample workflows\"><button role=\"tab\" aria-selected=\"true\">Send a request</button><button role=\"tab\" aria-selected=\"false\">Check access</button></div>",
+      "css": ".ds-tabs{display:flex;background:#25232f;border-bottom:1px solid #3a3748}.ds-tabs button{font-family:'Space Grotesk',ui-sans-serif,sans-serif;flex:1;background:transparent;color:#c4c1d0;border:0;border-right:1px solid #3a3748;min-height:52px;padding:13px 24px;font-size:12px;font-weight:500;cursor:pointer}.ds-tabs button[aria-selected=\"true\"]{color:#fff;background:#5145cd}.ds-tabs button:hover{background:#3d3657;color:#fff}.ds-tabs button[aria-selected=\"true\"]:hover{background:#5145cd}.ds-tabs button:focus-visible{outline:2px solid #c3b6ff;outline-offset:5px}"
+    },
+    {
+      "name": "Preview Action",
+      "kind": "button",
+      "refersTo": "preview-action",
+      "description": "Compact inset request demonstration action.",
+      "html": "<button class=\"ds-preview-action\">Run sample request</button>",
+      "css": ".ds-preview-action{font-family:'Space Grotesk',ui-sans-serif,sans-serif;display:inline-flex;gap:7px;align-items:center;border:1px solid #67578f;background:#302843;color:#efe6ff;padding:7px 12px;border-radius:5px;margin-top:24px;font-size:11px;cursor:pointer}.ds-preview-action:hover{background:#4a3d65}.ds-preview-action:focus-visible{outline:2px solid #c3b6ff;outline-offset:5px}"
+    },
+    {
+      "name": "Mock Scenario Select",
+      "kind": "input",
+      "description": "Native labeled select within the dark preview.",
+      "html": "<label class=\"ds-select-label\">Sample scenario<select class=\"ds-select\"><option>Healthy response</option><option>Slow response</option><option>Service unavailable</option></select></label>",
+      "css": ".ds-select-label{font-family:'Space Grotesk',ui-sans-serif,sans-serif;font-size:11px;color:#d6cfe7}.ds-select{font-family:'Space Grotesk',ui-sans-serif,sans-serif;display:block;background:#302843;color:#eee7fa;border:1px solid #67578f;border-radius:4px;font-size:11px;padding:7px 10px;margin-top:4px;cursor:pointer}.ds-select:focus-visible{outline:2px solid #c3b6ff;outline-offset:5px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Bold release poster",
+    "overview": "The marketing website is a bold release poster: warm white, oversized charcoal typography, violet accents and a wide interactive product preview. Space and thin rules organize the story; the preview supplies concrete API evidence for developers and small teams. The SilkKite name and kite mark remain the identity anchors.\n\nThis document owns public marketing surfaces rendered inside `.site`, with implementation in `src/marketing/website.css` and `src/marketing/Website.tsx`. The operational application keeps its existing Inter and JetBrains Mono typography, light/dark themes and `--pp-*` / `--sk-*` tokens in `src/ui/tokens.css`. These marketing tokens do not replace the application theme. Marketing is explicitly light themed, including its dark demonstration panel.",
+    "keyCharacteristics": [
+      "Oversized, tightly tracked Space Grotesk headlines.",
+      "Warm paper, charcoal text and focused violet accents.",
+      "Flat editorial rows with fine dividers.",
+      "Dark, interactive evidence panels with illustrative results.",
+      "Scoped marketing styles that preserve the operational application."
+    ],
+    "rules": [
+      {
+        "name": "The Surface Ownership Rule",
+        "body": "Public marketing styles stay within `.site`; operational application tokens retain their own ownership.",
+        "section": "colors"
+      },
+      {
+        "name": "The Evidence Contrast Rule",
+        "body": "Keep the wide product preview dark against the warm page so interactive evidence has its own clear boundary.",
+        "section": "colors"
+      },
+      {
+        "name": "The Flat Surface Rule",
+        "body": "Use tonal fills and thin dividers for depth; the marketing stylesheet defines no box shadows.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep marketing styling inside `.site` and preserve the operational application theme.",
+      "Do retain SilkKite\u2019s name and kite mark.",
+      "Do use violet for actions, selected states and deliberate headline emphasis.",
+      "Do label preview evidence as illustrative and distinguish status evidence from complete security.",
+      "Do preserve visible keyboard focus, semantic controls and reduced-motion behavior."
+    ],
+    "donts": [
+      "Don't apply the marketing font, paper background or light color scheme to the operational application.",
+      "Don't add decorative shadows to the flat marketing surfaces.",
+      "Don't present sample metrics, customer proof or planned features as measured or released facts."
+    ]
+  }
+}

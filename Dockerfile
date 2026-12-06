@@ -6,6 +6,8 @@ RUN pnpm install --frozen-lockfile
 COPY . .
 ARG VITE_API_BASE_URL=/api/v1
 ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
+ARG VITE_SITE_URL=https://silkkite.arogio.com
+ENV VITE_SITE_URL=${VITE_SITE_URL}
 RUN pnpm build
 
 FROM nginx:1.27-alpine AS runner

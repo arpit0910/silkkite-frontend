@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "staticPublicPages": 7,
+  "publicPagesWorkWithoutJavaScript": true,
+  "productionHydrationExceptions": 0,
+  "workspaceBundleDeferred": true,
+  "noindexAppAnd404": true,
+  "socialImage": "1200x630 PNG",
+  "sitemapRoutes": 7
+}

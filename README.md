@@ -14,3 +14,21 @@ cp .env.example .env
 corepack pnpm install
 corepack pnpm dev
 ```
+
+## Access-control testing
+
+Open a collection's **Run Collection** dialog, then select **Security**. Choose a saved HTTP GET request for a resource owned by one test user, supply valid bearer tokens for the owner and another user, and leave the guest token empty. Set expected access, confirm authorisation, and run the checks. The active environment and saved collection variables resolve the URL.
+
+This first version tests HTTP access decisions: 2xx means access, 401/403 means denial, and other statuses or transport failures are inconclusive. Denial checks require a successful allowed baseline. Review application-level errors and token validity separately. Tokens are held only in panel state and cleared when the panel closes; reports contain no tokens or response bodies. Saved headers, scripts, cookies, inherited auth and client certificates are excluded.
+
+## Marketing website and SEO
+
+The public website targets developers and small teams, with account creation as the primary action. It includes an interactive illustrative preview, a feature guide, dedicated access-control/load-testing/mocking pages, getting-started documentation and an FAQ. Preview interactions use sample data and send no API requests. Login/OTP resistance testing and fuzzing are labelled as planned.
+
+`pnpm build` generates complete HTML for all seven public routes, plus `sitemap.xml`, `robots.txt`, a noindex `app.html` shell and a real `404.html`. The public entry loads the workspace bundle only when visitors open `/home` or `/docs/:token`. Set `VITE_SITE_URL` before building to change the canonical origin; it defaults to the confirmed production origin, `https://silkkite.arogio.com`. Docker accepts the same build argument.
+
+Deploy the supplied Nginx configuration with the generated files. On another host, map public routes to their generated `index.html`, `/home` and `/docs/*` to `app.html`, and unknown routes to `404.html` with an HTTP 404 status. Do not use a blanket fallback to the marketing homepage. Rebuild after changing public content or the canonical origin.
+
+Each public page has its own title, description, canonical URL, Open Graph/Twitter metadata and truthful JSON-LD. The social image is `public/social-preview.png`, rendered from `public/social-preview-source.svg`. Space Grotesk is self-hosted with its OFL licence in `public/fonts/`. The marketing design record and direction live in `DESIGN.md`, `PRODUCT.md` and `.impeccable/` configuration/surface files; preserve those alongside the implementation.
+
+After deployment, submit `https://silkkite.arogio.com/sitemap.xml` to Google Search Console and inspect representative public URLs. This implementation does not submit to search engines or deploy the site.

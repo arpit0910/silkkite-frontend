@@ -1,0 +1,82 @@
+import { describe, expect, it } from 'vitest';
+import { renderToString } from 'react-dom/server';
+import { MarketingSite } from './marketing/Website.js';
+import { PUBLIC_PAGES, normalizePath } from './marketing/content.js';
+import { getPageSeo, renderSeoHead, robotsTxt, sitemapXml } from './marketing/seo.js';
+import viteConfig from '../vite.config.js';
+
+describe('public website and crawlable page contracts', () => {
+  it('renders every public route as meaningful HTML with one main heading and working account links', () => {
+    for (const path of Object.keys(PUBLIC_PAGES)) {
+      const html = renderToString(<MarketingSite path={path} />);
+      expect(html.match(/<h1[ >]/g)).toHaveLength(1);
+      expect(html.match(/<main[ >]/g)).toHaveLength(1);
+      expect(html).toContain('id="main-content"');
+      expect(html).toContain('href="/home?auth=register"');
+      expect(html).toContain('href="/features"');
+      expect(html.length).toBeGreaterThan(7000);
+      expect(getPageSeo(path).indexable).toBe(true);
+    }
+  });
+
+  it('keeps previews illustrative and unreleased testing methods clearly planned', () => {
+    const home = renderToString(<MarketingSite path="/" />);
+    const features = renderToString(<MarketingSite path="/features" />);
+    const security = renderToString(<MarketingSite path="/api-security-testing" />);
+    expect(home).toContain('Illustrative preview');
+    expect(home).toContain('No requests are sent');
+    expect(features).toContain('planned capabilities');
+    expect(security).toContain('bearer-only HTTP GET');
+    expect(security).toContain('one part of a broader security review');
+    expect(home).not.toMatch(/100% secure|trusted by \d|\d[,.]\d+ developers/i);
+  });
+
+  it('generates unique titles, canonical URLs, social metadata and valid structured data', () => {
+    const titles = new Set<string>();
+    for (const path of Object.keys(PUBLIC_PAGES)) {
+      const seo = getPageSeo(path);
+      const head = renderSeoHead(path);
+      titles.add(seo.title);
+      expect(seo.canonical).toBe(`https://silkkite.arogio.com${path}`);
+      expect(head).toContain('name="description"');
+      expect(head).toContain('property="og:image"');
+      expect(head).toContain('name="twitter:card"');
+      expect(head).toContain('rel="canonical"');
+      const structured = JSON.parse(head.match(/<script type="application\/ld\+json">(.*?)<\/script>/)![1]!);
+      expect(structured['@context']).toBe('https://schema.org');
+      expect(structured).not.toHaveProperty('aggregateRating');
+      expect(structured).not.toHaveProperty('offers');
+    }
+    expect(titles.size).toBe(Object.keys(PUBLIC_PAGES).length);
+  });
+
+  it('excludes the workspace and unknown pages from indexing and the sitemap', () => {
+    for (const path of ['/home', '/docs/private-token', '/not-a-page']) {
+      expect(getPageSeo(path).indexable).toBe(false);
+      expect(renderSeoHead(path)).toContain('noindex,follow');
+      expect(renderSeoHead(path)).not.toContain('rel="canonical"');
+      expect(sitemapXml()).not.toContain(`<loc>https://silkkite.arogio.com${path}</loc>`);
+    }
+    expect(sitemapXml().match(/<url>/g)).toHaveLength(7);
+    expect(robotsTxt()).toContain('Sitemap: https://silkkite.arogio.com/sitemap.xml');
+    expect(robotsTxt()).not.toContain('Disallow: /assets');
+    expect(normalizePath('/features/')).toBe('/features');
+    expect(normalizePath('/')).toBe('/');
+  });
+
+  it('validates deployment origins and supports a different self-hosted canonical origin', () => {
+    expect(getPageSeo('/features', 'https://example.org').canonical).toBe('https://example.org/features');
+    for (const origin of ['javascript:alert(1)', 'https://example.org/path', 'https://user:password@example.org', 'https://example.org?x=1']) {
+      expect(() => getPageSeo('/', origin)).toThrow();
+    }
+  });
+
+  it('proxies API requests without swallowing public API-testing pages', () => {
+    const config = viteConfig({ mode: 'test', command: 'serve' });
+    const keys = Object.keys(config.server?.proxy ?? {});
+    const proxied = (path: string) => keys.some((key) => key.startsWith('^') ? new RegExp(key).test(path) : path.startsWith(key));
+    expect(proxied('/api/v1/health/live')).toBe(true);
+    expect(proxied('/socket.io/')).toBe(true);
+    for (const path of Object.keys(PUBLIC_PAGES)) expect(proxied(path)).toBe(false);
+  });
+});

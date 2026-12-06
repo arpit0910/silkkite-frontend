@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Workspace | SilkKite</title>
+    <meta name="description" content="Build and test your APIs with SilkKite." />
+    <meta name="robots" content="noindex,follow" />
+    
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="SilkKite" />
+    <meta property="og:title" content="Workspace | SilkKite" />
+    <meta property="og:description" content="Build and test your APIs with SilkKite." />
+    <meta property="og:url" content="https://silkkite.arogio.com/home" />
+    <meta property="og:image" content="https://silkkite.arogio.com/social-preview.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="SilkKite — Build. Test. Know before you ship." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Workspace | SilkKite" />
+    <meta name="twitter:description" content="Build and test your APIs with SilkKite." />
+    <meta name="twitter:image" content="https://silkkite.arogio.com/social-preview.png" />
+    
+    <script>
+      (function () {
+        try {
+          var pref = localStorage.getItem('silkkite:theme') || 'system';
+          var resolved =
+            pref === 'system'
+              ? window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light'
+              : pref;
+          if (resolved !== 'light' && resolved !== 'dark') resolved = 'dark';
+          document.documentElement.setAttribute('data-theme', resolved);
+        } catch (e) {}
+      })();
+    </script>
+    <script type="module" crossorigin src="/assets/index-D3JwCYPf.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-DOWadgXg.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>

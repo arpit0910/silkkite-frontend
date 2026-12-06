@@ -1,0 +1,34 @@
+{
+  "passed": true,
+  "viewports": [
+    1440,
+    768,
+    390,
+    320
+  ],
+  "publicPaths": [
+    "/",
+    "/features",
+    "/api-security-testing",
+    "/api-load-testing",
+    "/api-mocking",
+    "/help",
+    "/faq"
+  ],
+  "checks": [
+    "no workspace bundle on public entry",
+    "no horizontal overflow",
+    "keyboard preview tabs",
+    "access bug preview",
+    "load threshold preview",
+    "mock failure preview",
+    "sample request",
+    "FAQ disclosure",
+    "mobile navigation",
+    "canonical URLs",
+    "account creation CTA",
+    "workspace noindex",
+    "self-hosted font"
+  ],
+  "screenshots": "/home/gldev/Desktop/silkkite/silkkite-frontend/.impeccable/review"
+}
