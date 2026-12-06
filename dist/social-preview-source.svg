@@ -8,7 +8,7 @@
 <line x1="58" y1="125" x2="1142" y2="125" stroke="#dcdcd3"/>
 <text x="55" y="258" font-size="100" letter-spacing="-4" font-weight="600" fill="#232320">Build. Test.</text>
 <text x="55" y="363" font-size="84" letter-spacing="-3" font-weight="600" fill="#5145cd">Know before you ship.</text>
-<text x="59" y="438" font-size="25" fill="#62625b">Your API workspace, from first request to release.</text>
+<text x="59" y="438" font-size="25" fill="#62625b">Every feature. Free to use.</text>
 <line x1="58" y1="492" x2="1142" y2="492" stroke="#dcdcd3"/>
 <text x="59" y="548" font-size="20" fill="#232320">Requests · Access checks · Load tests · Mocks</text>
 <text x="1140" y="548" text-anchor="end" font-size="17" fill="#5145cd">silkkite.arogio.com</text>

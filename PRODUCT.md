@@ -18,7 +18,7 @@ Bring an existing API collection into one workspace for functional checks, statu
 Browser frontend, separately deployed backend, saved collections and environments, authorised test targets, test accounts and CI workflows. Production marketing origin: https://silkkite.arogio.com.
 
 ## Capabilities and Constraints
-HTTP, GraphQL, WebSocket, SSE and unary gRPC; collection imports; response diff and contract checks; QuickJS scripts; collection reports; local load testing up to 50 virtual users; stateful and failure-injected mocks; self-hostable deployment. Access-control testing currently supports saved HTTP GET requests with 2–6 bearer/guest identities, no inherited credentials or scripts, and status-based evidence. Brute-force/OTP resistance testing and API fuzzing are planned, not released. Registration and SSO depend on deployment configuration. Pricing and legal claims are not established by this brief.
+HTTP, GraphQL, WebSocket, SSE and unary gRPC; collection imports; response diff and contract checks; QuickJS scripts; collection reports; local load testing up to 50 virtual users; stateful and failure-injected mocks; self-hostable deployment. Access-control testing currently supports saved HTTP GET requests with 2–6 bearer/guest identities, no inherited credentials or scripts, and status-based evidence. Brute-force/OTP resistance testing and API fuzzing are planned, not released. Registration and SSO depend on deployment configuration. The user confirmed that all platform features are free to use. Legal claims and promises about future pricing are not established.
 
 ## Brand Commitments
 Preserve the SilkKite name and kite mark. The user requested a full marketing website revamp and SEO improvement. The primary conversion is account creation.

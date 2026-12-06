@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderToString } from 'react-dom/server';
 import { MarketingSite } from './marketing/Website.js';
-import { PUBLIC_PAGES, normalizePath } from './marketing/content.js';
+import { FEATURE_GROUPS, PUBLIC_PAGES, normalizePath } from './marketing/content.js';
 import { getPageSeo, renderSeoHead, robotsTxt, sitemapXml } from './marketing/seo.js';
 import viteConfig from '../vite.config.js';
 
@@ -29,6 +29,21 @@ describe('public website and crawlable page contracts', () => {
     expect(security).toContain('bearer-only HTTP GET');
     expect(security).toContain('one part of a broader security review');
     expect(home).not.toMatch(/100% secure|trusted by \d|\d[,.]\d+ developers/i);
+  });
+
+  it('shows the complete feature directory and the confirmed free offering', () => {
+    const home = renderToString(<MarketingSite path="/" />);
+    const features = renderToString(<MarketingSite path="/features" />);
+    expect(home).toContain('aria-label="All platform features"');
+    expect(home).toContain('Every feature is free to use.');
+    expect(home).toContain('Is SilkKite free?');
+    for (const group of FEATURE_GROUPS) {
+      for (const [feature] of group.items) {
+        expect(home).toContain(feature.replaceAll('&', '&amp;'));
+        expect(features).toContain(feature.replaceAll('&', '&amp;'));
+      }
+    }
+    expect(JSON.parse(renderSeoHead('/').match(/<script type="application\/ld\+json">(.*?)<\/script>/)![1]!).isAccessibleForFree).toBe(true);
   });
 
   it('generates unique titles, canonical URLs, social metadata and valid structured data', () => {

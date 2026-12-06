@@ -1,11 +1,11 @@
 export const PUBLIC_PAGES = {
   '/': {
-    title: 'SilkKite — API Testing, Access Checks & Load Testing',
-    description: 'Build and test APIs in one workspace. Check access permissions, run collection and load tests, simulate failures with mocks, and bring your existing API collections.',
+    title: 'SilkKite — Free API Testing, Access Checks & Load Testing',
+    description: 'Free API testing in one workspace. Check access, run collection and load tests, simulate failures with mocks, and import existing collections. Every feature is free.',
   },
   '/features': {
-    title: 'API Development & Testing Features | SilkKite',
-    description: 'Explore SilkKite’s API client, collection runner, bearer access checks, load testing, chaos mocks, response comparison, code generation and self-hosting.',
+    title: 'Free API Development & Testing Features | SilkKite',
+    description: 'Explore all free SilkKite features: API client, collection runner, access checks, load testing, chaos mocks, response comparison, code generation and self-hosting.',
   },
   '/api-security-testing': {
     title: 'API Access-Control & Security Testing | SilkKite',
@@ -44,6 +44,7 @@ export const CAPABILITIES = [
 ] as const;
 
 export const MARKETING_FAQS = [
+  { question: 'Is SilkKite free?', answer: 'Yes. Every currently available SilkKite feature is free to use, including API requests, collection runs, access-control checks, load testing, mocks, response inspection and team workflows.' },
   { question: 'What is SilkKite?', answer: 'SilkKite is a web workspace for API development and testing. It brings request authoring, collection runs, access-control checks, load testing, mocks and response inspection into one place.' },
   { question: 'Can I bring my Postman collections?', answer: 'Yes. Import Postman v2.1 collections and environments, or start with OpenAPI, cURL, HAR, Insomnia or Bruno files. Review imported scripts before approving them for execution.' },
   { question: 'What do the security checks actually test?', answer: 'The current access-control checks send a saved HTTP GET request using supplied bearer tokens or no authentication. They compare expected access with 2xx, 401 and 403 responses. Other statuses are inconclusive. They do not establish complete security or validate that every supplied token belongs to an active user.' },
@@ -92,3 +93,10 @@ export const WORKFLOW_PAGES = {
     boundary: 'Mocks simulate configured behaviour. Validate contracts, authorisation and real service behaviour separately before releasing your application.',
   },
 } as const;
+
+export const FEATURE_GROUPS = [
+    { id: 'author', title: 'Build the request.', description: 'Keep the mechanics close, so you can concentrate on the API.', items: [['Five protocol families', 'HTTP, GraphQL, WebSocket, SSE and unary gRPC.'], ['Bring your collections', 'Import Postman v2.1, OpenAPI, cURL, HAR, Insomnia and Bruno.'], ['Auth and environments', 'Use scoped variables, secret masking, multiple auth schemes and a cookie jar.'], ['Snippets and types', 'Generate request snippets and TypeScript, Zod, Pydantic or Go types from responses.']] },
+    { id: 'inspect', title: 'Understand the response.', description: 'Get useful context beyond a status code.', items: [['Response comparison', 'Compare JSON structurally against saved examples and previous responses.'], ['Contracts and visual tests', 'Validate status, content type and schema; build assertions visually.'], ['Timing and wire details', 'Inspect request headers, console output and DNS, TCP, TLS and response timings.'], ['Multi-environment checks', 'Compare the same request across explicitly selected environments.']] },
+    { id: 'test', title: 'Question the assumptions.', description: 'Exercise permissions, traffic and dependency behaviour.', items: [['Bearer access checks', 'Test saved GET requests as different identities. Compare expected access with HTTP status evidence.'], ['Collection and load runs', 'Run requests with iteration data and evaluate load-test latency and pass-rate thresholds.'], ['Failure-injected mocks', 'Generate mocks from responses and simulate latency, failures and stateful CRUD operations.'], ['Scripts and reports', 'Run approved scripts in a sandbox and export collection results as HTML or JUnit XML.']] },
+    { id: 'operate', title: 'Keep the team moving.', description: 'Carry the work into the rest of your development process.', items: [['Share API documentation', 'Publish interactive API reference pages from collections.'], ['Monitors and webhooks', 'Run recurring health checks, inspect incoming webhooks and replay events.'], ['Secret scanning', 'Find hardcoded credentials in collections and use secret variables for sensitive values.'], ['Self-hosting and CI', 'Deploy the workspace in your infrastructure and run collections through the CLI with scoped tokens.']] },
+] as const;

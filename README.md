@@ -32,3 +32,5 @@ Deploy the supplied Nginx configuration with the generated files. On another hos
 Each public page has its own title, description, canonical URL, Open Graph/Twitter metadata and truthful JSON-LD. The social image is `public/social-preview.png`, rendered from `public/social-preview-source.svg`. Space Grotesk is self-hosted with its OFL licence in `public/fonts/`. The marketing design record and direction live in `DESIGN.md`, `PRODUCT.md` and `.impeccable/` configuration/surface files; preserve those alongside the implementation.
 
 After deployment, submit `https://silkkite.arogio.com/sitemap.xml` to Google Search Console and inspect representative public URLs. This implementation does not submit to search engines or deploy the site.
+
+The homepage and `/features` share the full feature directory. All currently available platform features are free to use, as confirmed by the product owner; planned login/OTP resistance checks and fuzzing remain clearly labelled as planned. Public pages use readable mobile previews, labelled access-result rows and touch-sized controls. The mobile navigation includes direct sign-in access.

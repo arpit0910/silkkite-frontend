@@ -1,0 +1,24 @@
+{
+  "passed": true,
+  "cases": 69,
+  "widths": [
+    320,
+    360,
+    390,
+    540,
+    541,
+    600,
+    768,
+    800,
+    801,
+    1024,
+    1440
+  ],
+  "touchTested": [
+    "navigation",
+    "preview tab",
+    "access toggle"
+  ],
+  "featuresFree": true,
+  "noClippedContent": true
+}
