@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Badge, Button, StatusState } from '../ui/index.js';
-import { BookmarkPlus, ChevronDown, ChevronsDownUp, ChevronsUpDown, ChevronUp, Copy, Download, GitCompare, Pencil, Search, Sparkles, Trash2, Wand2, WrapText, X } from 'lucide-react';
+import { BookmarkPlus, ChevronDown, ChevronsDownUp, ChevronsUpDown, ChevronUp, Copy, Download, Pencil, Search, Sparkles, Trash2, Wand2, WrapText, X } from 'lucide-react';
 import { postpeckerApi } from '../api/client.js';
-import { computeLineDiff, templatizeJsonAsFakerMock } from '../api/diff.js';
+import { templatizeJsonAsFakerMock } from '../api/diff.js';
 import { useAppStore } from '../store/useAppStore.js';
 import { uiAlert, uiConfirm, uiPrompt } from './DialogModal.js';
 import { JsonTreeViewer } from './JsonTreeViewer.js';
+import { ResponseComparison } from './ResponseComparison.js';
 
 const MAX_INLINE_PREVIEW_CHARS = 250_000;
 
@@ -292,9 +293,8 @@ export function validateResponseContract(
 
 export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
   const queryClient = useQueryClient();
-  const { activeWorkspaceId, activeTabId, activeCollectionTabId, activeEnvironmentId, openTabs, responsesByRequestId, isSendingByRequestId, updateActiveDraft } = useAppStore();
+  const { sessionToken, activeWorkspaceId, activeTabId, activeCollectionTabId, activeEnvironmentId, openTabs, responsesByRequestId, isSendingByRequestId, updateActiveDraft } = useAppStore();
   const [tab, setTab] = useState<'body' | 'headers' | 'cookies' | 'tests' | 'console' | 'visualize' | 'examples' | 'diff' | 'types' | 'contract' | 'security' | 'promote'>('body');
-  const [diffBaselineId, setDiffBaselineId] = useState<string>('');
   const [findOpen, setFindOpen] = useState(false);
   const [findQuery, setFindQuery] = useState('');
   const [findMatchIdx, setFindMatchIdx] = useState(0);
@@ -320,15 +320,15 @@ export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
   const [promoteNote, setPromoteNote] = useState<string | null>(null);
 
   const historyQuery = useQuery({
-    queryKey: ['history', activeWorkspaceId],
+    queryKey: ['history', activeWorkspaceId, sessionToken],
     queryFn: () => postpeckerApi.listHistory(activeWorkspaceId),
-    enabled: Boolean(activeWorkspaceId),
+    enabled: Boolean(activeWorkspaceId && sessionToken),
   });
 
   const examplesQuery = useQuery({
-    queryKey: ['examples', activeTabId],
+    queryKey: ['examples', activeTabId, sessionToken],
     queryFn: () => postpeckerApi.listExamples(activeTabId!),
-    enabled: Boolean(activeTabId),
+    enabled: Boolean(activeTabId && sessionToken),
   });
 
   const saveExampleMutation = useMutation({
@@ -341,7 +341,7 @@ export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
       bodyText: string | null;
     }) => postpeckerApi.saveExample(payload),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['examples', activeTabId] });
+      queryClient.invalidateQueries({ queryKey: ['examples', activeTabId, sessionToken] });
       queryClient.invalidateQueries({ queryKey: ['workspace-tree'] });
       setTab('examples');
     },
@@ -994,9 +994,9 @@ export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
           (() => {
             const examples = examplesQuery.data?.items ?? [];
             const pastRuns = (historyQuery.data?.items ?? []).filter(
-              (h) => h.requestId === activeTabId && h.runId !== res.runId,
+              (h) => h.requestId === activeTabId && h.runId !== res.runId && (h.bodyText !== null || h.byteCount === 0),
             );
-            const candidates: Array<{ id: string; label: string; body: string; status: number | null }> = [
+            const candidates: Array<{ id: string; label: string; body: string; status: number | null; totalMs?: number; truncated?: boolean }> = [
               ...examples.map((ex) => ({
                 id: `ex:${ex.id}`,
                 label: `Example: ${ex.name} (${ex.statusCode})`,
@@ -1008,6 +1008,8 @@ export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
                 label: `History: ${new Date(h.startedAt).toLocaleTimeString()} (${h.statusCode ?? h.status})`,
                 body: h.bodyText ?? '',
                 status: h.statusCode,
+                totalMs: h.timings.totalMs,
+                truncated: h.truncated,
               })),
             ];
             if (candidates.length === 0) {
@@ -1019,54 +1021,7 @@ export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
                 />
               );
             }
-            const selected = candidates.find((c) => c.id === diffBaselineId) ?? candidates[0]!;
-            const prettyCurrent = formatResponseBody(res.bodyText, res.contentType, 'pretty', false).text;
-            const prettyBaseline = formatResponseBody(selected.body, res.contentType, 'pretty', false).text;
-            const diffLines = computeLineDiff(prettyBaseline, prettyCurrent);
-            const addedCount = diffLines.filter((l) => l.kind === 'add').length;
-            const removedCount = diffLines.filter((l) => l.kind === 'remove').length;
-            return (
-              <div className="space-y-2 text-xs">
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] p-2">
-                  <div className="flex items-center gap-2">
-                    <GitCompare className="h-3.5 w-3.5 text-[var(--pp-accent)]" />
-                    <span className="font-semibold text-[var(--pp-text)]">Baseline:</span>
-                    <select
-                      value={selected.id}
-                      onChange={(e) => setDiffBaselineId(e.target.value)}
-                      className="rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2 py-1 text-xs text-[var(--pp-text)]"
-                    >
-                      {candidates.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="flex items-center gap-2 font-mono text-[11px]">
-                    <span className="text-emerald-600 dark:text-emerald-400">+{addedCount} added</span>
-                    <span className="text-rose-600 dark:text-rose-400">-{removedCount} removed</span>
-                  </div>
-                </div>
-                <pre className="max-h-72 overflow-auto rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] p-2 font-mono text-[11px]">
-                  {diffLines.map((line, idx) => (
-                    <div
-                      key={idx}
-                      className={
-                        line.kind === 'add'
-                          ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                          : line.kind === 'remove'
-                            ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
-                            : 'text-[var(--pp-text-muted)]'
-                      }
-                    >
-                      {line.kind === 'add' ? '+ ' : line.kind === 'remove' ? '- ' : '  '}
-                      {line.text}
-                    </div>
-                  ))}
-                </pre>
-              </div>
-            );
+            return <ResponseComparison key={activeTabId} current={res} baselines={candidates} />;
           })()
         ) : tab === 'types' ? (
           <div className="space-y-2 text-xs">
@@ -1469,7 +1424,7 @@ export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
                             const nextName = await uiPrompt('Rename Example', { defaultValue: ex.name });
                             if (!nextName?.trim()) return;
                             await postpeckerApi.updateExample(ex.id, { name: nextName.trim() });
-                            queryClient.invalidateQueries({ queryKey: ['examples', activeTabId] });
+                            queryClient.invalidateQueries({ queryKey: ['examples', activeTabId, sessionToken] });
                             queryClient.invalidateQueries({ queryKey: ['workspace-tree'] });
                           }}
                         >
@@ -1488,7 +1443,7 @@ export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
                               })
                             ) {
                               await postpeckerApi.deleteExample(ex.id);
-                              queryClient.invalidateQueries({ queryKey: ['examples', activeTabId] });
+                              queryClient.invalidateQueries({ queryKey: ['examples', activeTabId, sessionToken] });
                               queryClient.invalidateQueries({ queryKey: ['workspace-tree'] });
                             }
                           }}

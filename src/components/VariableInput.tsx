@@ -10,6 +10,7 @@ export interface ResolvedVarSuggestion {
 
 const DYNAMIC_SUGGESTIONS: ResolvedVarSuggestion[] = [
   { key: '$guid', value: 'Random UUID v4', scope: 'dynamic' },
+  { key: '$randomUUID', value: 'Random UUID v4', scope: 'dynamic' },
   { key: '$uuid', value: 'Random UUID v4', scope: 'dynamic' },
   { key: '$timestamp', value: 'Unix epoch seconds', scope: 'dynamic' },
   { key: '$isoTimestamp', value: 'ISO-8601 UTC timestamp', scope: 'dynamic' },
@@ -28,10 +29,10 @@ export function buildVariableSuggestions(
   const out: ResolvedVarSuggestion[] = [];
 
   const pushScope = (list: VariableEntry[], scope: 'environment' | 'collection' | 'global') => {
-    for (const v of list) {
+    for (const v of [...list].reverse()) {
       if (!v.enabled || !v.key || seen.has(v.key)) continue;
       seen.add(v.key);
-      out.push({ key: v.key, value: v.value, scope, isSecret: v.isSecret });
+      out.push({ key: v.key, value: v.localOverride || v.value, scope, isSecret: v.isSecret });
     }
   };
 

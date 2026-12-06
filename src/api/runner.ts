@@ -32,6 +32,7 @@ export async function executeRequestRun(options: RunRequestOptions): Promise<Run
     return null;
   }
 
+  const sessionAtStart = useAppStore.getState().sessionToken;
   const resolvedGlobals =
     globalVariables ?? useAppStore.getState().globalVariablesByWorkspace[request.workspaceId] ?? [];
 
@@ -87,6 +88,7 @@ export async function executeRequestRun(options: RunRequestOptions): Promise<Run
             },
             controller.signal,
           );
+    if (useAppStore.getState().sessionToken !== sessionAtStart) return null;
     if (request.settings.storeCookies && targetHost && result.cookies?.length) {
       useAppStore.getState().mergeResponseCookies(targetHost, result.cookies);
     }
@@ -111,6 +113,7 @@ export async function executeRequestRun(options: RunRequestOptions): Promise<Run
     onComplete?.();
     return result;
   } catch (err) {
+    if (useAppStore.getState().sessionToken !== sessionAtStart) return null;
     const aborted = controller.signal.aborted;
     const fallback: RunResult = {
       runId: `err-${Date.now()}`,
@@ -142,8 +145,8 @@ export async function executeRequestRun(options: RunRequestOptions): Promise<Run
   } finally {
     if (activeControllers.get(request.id) === controller) {
       activeControllers.delete(request.id);
+      if (useAppStore.getState().sessionToken === sessionAtStart) useAppStore.getState().setSending(request.id, false);
     }
-    useAppStore.getState().setSending(request.id, false);
   }
 }
 
@@ -165,3 +168,8 @@ export function cancelAllRequestRuns(): void {
     controller.abort();
   }
 }
+
+// Pending responses must not repopulate the next user's session.
+useAppStore.subscribe((state, previous) => {
+  if (state.sessionToken !== previous.sessionToken) cancelAllRequestRuns();
+});

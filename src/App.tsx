@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
+import { QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
 import { io, type Socket } from 'socket.io-client';
-import { Activity, Clock, FileCode2, FolderKanban, Globe, Layers, Server, Sparkles, Terminal, Users, Webhook, Workflow } from 'lucide-react';
+import { Activity, House, Clock, FileCode2, FolderKanban, Globe, Layers, Server, Sparkles, Terminal, Users, Webhook, Workflow } from 'lucide-react';
 import { StatusState } from './ui/index.js';
 import { ApiClientError, getSessionToken, postpeckerApi } from './api/client.js';
 import { flushOfflineQueue, loadOfflineQueue } from './api/offlineQueue.js';
@@ -30,35 +30,9 @@ import { Sidebar } from './components/Sidebar.js';
 import { SpecDesignerModal } from './components/SpecDesignerModal.js';
 import { TopBar } from './components/TopBar.js';
 import { WorkspaceModal } from './components/WorkspaceModal.js';
+import { queryClient } from './api/queryClient.js';
+import { WorkspaceDashboard } from './components/WorkspaceDashboard.js';
 import { useAppStore } from './store/useAppStore.js';
-
-function readOfflineCache<T>(key: string): T | undefined {
-  try {
-    if (typeof localStorage === 'undefined') return undefined;
-    const raw = localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-function writeOfflineCache(key: string, value: unknown): void {
-  try {
-    if (typeof localStorage === 'undefined') return;
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // ignore storage quota errors
-  }
-}
-
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      retry: 1,
-      refetchOnWindowFocus: false,
-    },
-  },
-});
 
 function WorkspaceShell() {
   const rqClient = useQueryClient();
@@ -211,6 +185,7 @@ function WorkspaceShell() {
   useEffect(() => {
     const onRevoked = (ev: Event) => {
       const detail = (ev as CustomEvent<string>).detail;
+      useAppStore.getState().setAuthToken(null);
       setSessionRevokedMessage(detail || 'Signed in on another device. This session was signed out.');
       setAuthModalOpen(true, 'login');
       rqClient.invalidateQueries();
@@ -255,10 +230,8 @@ function WorkspaceShell() {
     queryKey: ['workspaces', sessionToken],
     queryFn: async () => {
       const res = await postpeckerApi.listWorkspaces();
-      writeOfflineCache('postpecker:cache:workspaces', res);
       return res;
     },
-    initialData: () => readOfflineCache<Awaited<ReturnType<typeof postpeckerApi.listWorkspaces>>>('postpecker:cache:workspaces'),
     enabled: isSignedIn,
   });
 
@@ -275,11 +248,8 @@ function WorkspaceShell() {
     queryKey: ['workspace-tree', activeWorkspaceId, sessionToken],
     queryFn: async () => {
       const res = await postpeckerApi.listWorkspaceTree(activeWorkspaceId);
-      writeOfflineCache(`postpecker:cache:tree:${activeWorkspaceId}`, res);
       return res;
     },
-    initialData: () =>
-      readOfflineCache<Awaited<ReturnType<typeof postpeckerApi.listWorkspaceTree>>>(`postpecker:cache:tree:${activeWorkspaceId}`),
     enabled: isSignedIn && hasValidWorkspace,
   });
 
@@ -287,17 +257,8 @@ function WorkspaceShell() {
     queryKey: ['environments', activeWorkspaceId, sessionToken],
     queryFn: async () => {
       const res = await postpeckerApi.listEnvironments(activeWorkspaceId);
-      const sanitized = {
-        items: res.items.map((e) => ({
-          ...e,
-          variables: e.variables.map((v) => (v.isSecret ? { ...v, value: '' } : v)),
-        })),
-      };
-      writeOfflineCache(`postpecker:cache:env:${activeWorkspaceId}`, sanitized);
       return res;
     },
-    initialData: () =>
-      readOfflineCache<Awaited<ReturnType<typeof postpeckerApi.listEnvironments>>>(`postpecker:cache:env:${activeWorkspaceId}`),
     enabled: isSignedIn && hasValidWorkspace,
   });
 
@@ -406,7 +367,7 @@ function WorkspaceShell() {
           <StatusState
             kind="offline"
             title="You are offline"
-            description="Browser network is offline. Reconnect to sync changes with the SilkKite backend."
+            description="Reconnect to refresh workspace data and sync queued changes. Sensitive API data is kept in memory for this session."
           />
         </div>
       ) : null}
@@ -484,6 +445,7 @@ function WorkspaceShell() {
               className="flex w-16 shrink-0 flex-col items-center gap-1 border-r border-[var(--pp-border)] bg-[var(--pp-surface)] py-2"
             >
               {([
+                ['overview', 'Home', House, 'text-indigo-500', 'Workspace overview & recent activity'],
                 ['collections', 'Collections', FolderKanban, 'text-indigo-500 dark:text-indigo-400', 'Collections, folders & requests'],
                 ['environments', 'Envs', Layers, 'text-emerald-500 dark:text-emerald-400', 'Environment variables & secrets'],
                 ['history', 'History', Clock, 'text-sky-500 dark:text-sky-400', 'Past request runs & diffs'],
@@ -494,7 +456,7 @@ function WorkspaceShell() {
                   key={key}
                   type="button"
                   title={tooltip}
-                  onClick={() => setSidebarTab(key)}
+                  onClick={() => { setSidebarTab(key); setMobileNavOpen(false); }}
                   className={`flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[10px] font-medium transition-colors ${sidebarTab === key
                     ? 'bg-[var(--sk-selected)] text-[var(--sk-brand)] ring-1 ring-[var(--sk-brand)]/30'
                     : 'text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)]/60 hover:text-[var(--pp-text)]'
@@ -578,7 +540,7 @@ function WorkspaceShell() {
                 <span>Catalog</span>
               </button>
             </nav>
-            <Sidebar
+            {sidebarTab !== 'overview' && <Sidebar
               collections={treeQuery.data?.items ?? []}
               folders={treeQuery.data?.folders ?? []}
               requests={treeQuery.data?.requests ?? []}
@@ -589,9 +551,9 @@ function WorkspaceShell() {
               isLoading={treeQuery.isLoading || workspacesQuery.isLoading}
               error={(treeQuery.error ?? workspacesQuery.error) as Error | null}
               widthPx={sidebarWidth}
-            />
+            />}
           </div>
-          <div
+          {sidebarTab !== 'overview' && <div
             role="separator"
             aria-orientation="vertical"
             aria-label="Resize sidebar width"
@@ -606,8 +568,17 @@ function WorkspaceShell() {
               }
             }}
             className="hidden w-1 -ml-0.5 shrink-0 cursor-col-resize bg-transparent transition-colors hover:bg-[var(--pp-accent)]/40 active:bg-[var(--pp-accent)] md:block"
-          />
-          <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+          />}
+          {sidebarTab === 'overview' && <WorkspaceDashboard
+            name={workspaces.find((workspace) => workspace.id === activeWorkspaceId)?.name ?? 'Workspace'}
+            collections={treeQuery.data?.items ?? []}
+            requests={treeQuery.data?.requests ?? []}
+            history={historyQuery.data?.items ?? []}
+            loading={treeQuery.isLoading || historyQuery.isLoading || workspacesQuery.isLoading}
+            error={(treeQuery.error ?? historyQuery.error ?? workspacesQuery.error) as Error | null}
+            onRefresh={() => { void treeQuery.refetch(); void historyQuery.refetch(); }}
+          />}
+          <div className={sidebarTab === 'overview' ? 'hidden' : 'flex min-w-0 flex-1 flex-col overflow-hidden'}>
             <RequestEditor
               environments={envQuery.data?.items ?? []}
               collections={treeQuery.data?.items ?? []}
@@ -671,12 +642,12 @@ function WorkspaceShell() {
                 Queued: {loadOfflineQueue(activeWorkspaceId).length}
               </span>
             ) : null}
-            <span>Team: {meQuery.data?.organisation?.name ?? organisationId}</span>
+            <span className="hidden sm:inline">Team: {meQuery.data?.organisation?.name ?? organisationId}</span>
           </div>
           <div className="flex items-center gap-3">
-            <span>Mode: {executionMode === 'backend-runner' ? 'Backend Runner' : 'Browser Direct'}</span>
-            <span>SilkKite Web</span>
-            <nav aria-label="Footer links" className="flex items-center gap-3 border-l border-[var(--pp-border)] pl-3">
+            <span className="hidden lg:inline">Mode: {executionMode === 'backend-runner' ? 'Backend Runner' : 'Browser Direct'}</span>
+            <span className="hidden md:inline">SilkKite Web</span>
+            <nav aria-label="Footer links" className="hidden sm:flex items-center gap-3 border-l border-[var(--pp-border)] pl-3">
               {(['features', 'help', 'faq'] as const).map((page) => (
                 <button
                   key={page}

@@ -52,7 +52,8 @@ export function getSessionToken(): string | null {
   return sessionToken;
 }
 
-async function apiFetch<T>(path: string, init: RequestInit = {}, retried = false): Promise<T> {
+async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const requestToken = sessionToken;
   const headers = new Headers(init.headers);
   if (init.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
@@ -63,6 +64,8 @@ async function apiFetch<T>(path: string, init: RequestInit = {}, retried = false
 
   const res = await fetch(`${API_BASE}${path}`, { ...init, headers });
 
+  if (sessionToken !== requestToken) throw new ApiClientError(401, 'Session changed while the request was in progress');
+
   if (!res.ok) {
     let parsed: ApiError | undefined;
     try {
@@ -70,11 +73,8 @@ async function apiFetch<T>(path: string, init: RequestInit = {}, retried = false
     } catch {
       parsed = undefined;
     }
-    if (res.status === 401 && parsed?.code === 'INVALID_TOKEN' && sessionToken && !retried) {
-      setSessionToken(null);
-      return apiFetch<T>(path, init, true);
-    }
-    if (res.status === 401 && parsed?.code === 'SESSION_REVOKED') {
+    if (sessionToken !== requestToken) throw new ApiClientError(401, 'Session changed while the request was in progress');
+    if (res.status === 401 && (parsed?.code === 'SESSION_REVOKED' || parsed?.code === 'INVALID_TOKEN')) {
       setSessionToken(null);
       if (typeof window !== 'undefined') {
         window.dispatchEvent(
@@ -86,7 +86,9 @@ async function apiFetch<T>(path: string, init: RequestInit = {}, retried = false
     }
     throw new ApiClientError(res.status, parsed?.message ?? `HTTP ${res.status}`, parsed);
   }
-  return (await res.json()) as T;
+  const data = await res.json() as T;
+  if (sessionToken !== requestToken) throw new ApiClientError(401, 'Session changed while the request was in progress');
+  return data;
 }
 
 export const postpeckerApi = {
@@ -248,7 +250,7 @@ export const postpeckerApi = {
     ),
   createCollection: (payload: Partial<Collection> & { workspaceId: string; name: string }) =>
     apiFetch<Collection>('/collections', { method: 'POST', body: JSON.stringify(payload) }),
-  updateCollection: (id: string, payload: Partial<Collection>) =>
+  updateCollection: (id: string, payload: Partial<Collection> & { expectedVersion?: number }) =>
     apiFetch<Collection>(`/collections/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
@@ -312,7 +314,7 @@ export const postpeckerApi = {
   listEnvironments: (workspaceId: string) =>
     apiFetch<{ items: Environment[] }>(`/environments?workspaceId=${encodeURIComponent(workspaceId)}`),
   saveEnvironment: (payload: Partial<Environment> & { workspaceId: string; name: string }) =>
-    apiFetch<Environment>('/environments', { method: 'POST', body: JSON.stringify(payload) }),
+    apiFetch<Environment>('/environments', { method: 'POST', body: JSON.stringify({ ...payload, expectedVersion: payload.version }) }),
   deleteEnvironment: (id: string, workspaceId?: string) =>
     apiFetch<{ deleted: boolean }>(
       `/environments/${encodeURIComponent(id)}${workspaceId ? `?workspaceId=${encodeURIComponent(workspaceId)}` : ''}`,
@@ -1050,7 +1052,7 @@ export const postpeckerApi = {
     request: RequestDefinition;
     environmentIds: string[];
     globalVariables: Environment['variables'];
-  }) =>
+  }, signal?: AbortSignal) =>
     apiFetch<{
       requestName: string;
       consistentStatus: boolean;
@@ -1063,9 +1065,10 @@ export const postpeckerApi = {
         totalMs: number;
         byteCount: number;
         bodyText: string | null;
+        truncated?: boolean;
         error: string | null;
       }>;
-    }>('/runs/multi-env', { method: 'POST', body: JSON.stringify(payload) }),
+    }>('/runs/multi-env', { method: 'POST', body: JSON.stringify(payload), signal }),
 
   // --- P10-02: Collection Variable Dependency Graph ---
   getCollectionDependencyGraph: (collectionId: string) =>

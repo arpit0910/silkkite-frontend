@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Environment, Workspace } from '../contracts/index.js';
 import { Button } from '../ui/index.js';
@@ -30,16 +30,6 @@ export function TopBar({
   const queryClient = useQueryClient();
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        searchInputRef.current?.focus();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
   const {
     themePreference,
     toggleTheme,
@@ -70,7 +60,7 @@ export function TopBar({
 
   return (
     <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-[var(--pp-border)] bg-[var(--pp-surface)] px-3 text-xs">
-      <div className="flex items-center gap-2.5">
+      <div className="flex min-w-0 items-center gap-1 sm:gap-2.5">
         {onToggleMobileNav ? (
           <button
             type="button"
@@ -98,7 +88,7 @@ export function TopBar({
           aria-label="Workspace selector"
           value={activeWorkspaceId}
           onChange={(e) => setActiveWorkspaceId(e.target.value)}
-          className="rounded border border-transparent bg-transparent px-1.5 py-1 text-xs font-medium text-[var(--pp-text)] hover:border-[var(--pp-border)] hover:bg-[var(--pp-surface-elevated)]"
+          className="max-w-24 rounded border border-transparent bg-transparent sm:max-w-64 px-1.5 py-1 text-xs font-medium text-[var(--pp-text)] hover:border-[var(--pp-border)] hover:bg-[var(--pp-surface-elevated)]"
         >
           {workspaces.map((ws) => (
             <option key={ws.id} value={ws.id}>
@@ -114,7 +104,7 @@ export function TopBar({
             const name = await uiPrompt('New Workspace', { placeholder: 'Workspace name' });
             if (name?.trim()) createWsMutation.mutate(name.trim());
           }}
-          className="rounded p-1 text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)] hover:text-[var(--pp-text)]"
+          className="hidden rounded p-1 text-[var(--pp-text-muted)] sm:block hover:bg-[var(--pp-surface-elevated)] hover:text-[var(--pp-text)]"
         >
           <Plus className="h-3.5 w-3.5" />
         </button>
@@ -129,7 +119,7 @@ export function TopBar({
         </button>
       </div>
 
-      <div className="flex max-w-md flex-1 items-center">
+      <div className="hidden max-w-md flex-1 items-center md:flex">
         <div className="relative w-full">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--pp-text-muted)]" />
           <input
@@ -142,19 +132,20 @@ export function TopBar({
             className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] py-1 pl-8 pr-12 text-xs text-[var(--pp-text)] placeholder:text-[var(--pp-text-muted)] focus:border-[var(--pp-accent)] focus:outline-none"
           />
           <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-[var(--pp-border)] px-1 text-[10px] text-[var(--pp-text-muted)]">
-            Ctrl K
+            Search
           </span>
         </div>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-1 sm:gap-2">
         <button
           type="button"
           onClick={() => setAdminModalOpen(true)}
+          aria-label="Invite team members"
           className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--sk-brand)] px-2.5 py-1 text-xs font-medium text-[var(--pp-accent-contrast)] transition-colors hover:bg-[var(--sk-brand-hover)]"
         >
           <UserPlus className="h-3.5 w-3.5" />
-          Invite
+          <span className="hidden sm:inline">Invite</span>
         </button>
 
         <select
@@ -192,8 +183,7 @@ export function TopBar({
             title="View User Profile"
           >
             <User className="h-3.5 w-3.5" />
-            {userDisplayName || userEmail?.split('@')[0] || 'Profile'}
-            {userRole ? ` (${userRole})` : ''}
+            <span className="hidden sm:inline">{userDisplayName || userEmail?.split('@')[0] || 'Profile'}{userRole ? ` (${userRole})` : ''}</span>
           </Button>
         ) : (
           <div className="flex items-center gap-1.5">

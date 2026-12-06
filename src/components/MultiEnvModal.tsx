@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { GitCompare, Play, X } from 'lucide-react';
 import type { Environment, RequestDefinition } from '../contracts/index.js';
 import { postpeckerApi } from '../api/client.js';
 import { useAppStore } from '../store/useAppStore.js';
+import { ResponseComparison } from './ResponseComparison.js';
 import { Badge, Button } from '../ui/index.js';
 
 interface MultiEnvModalProps {
@@ -13,18 +14,27 @@ interface MultiEnvModalProps {
 }
 
 export function MultiEnvModal({ open, onClose, request, environments }: MultiEnvModalProps) {
-  const { activeWorkspaceId, globalVariablesByWorkspace } = useAppStore();
+  const { activeWorkspaceId, sessionToken, globalVariablesByWorkspace } = useAppStore();
   const [selectedEnvIds, setSelectedEnvIds] = useState<string[]>([]);
+  const [currentEnvId, setCurrentEnvId] = useState('');
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<Awaited<ReturnType<typeof postpeckerApi.runMultiEnv>> | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const pendingRun = useRef<AbortController | null>(null);
+  const generation = useRef(0);
+  const environmentIds = environments.map((env) => env.id).join('\0');
   useEffect(() => {
-    if (!open) return;
-    setSelectedEnvIds(environments.slice(0, 3).map((e) => e.id));
+    generation.current++;
+    pendingRun.current?.abort();
+    pendingRun.current = null;
+    setRunning(false);
+    setSelectedEnvIds([]);
     setResult(null);
+    setCurrentEnvId('');
     setError(null);
-  }, [open, environments]);
+    return () => { generation.current++; pendingRun.current?.abort(); pendingRun.current = null; };
+  }, [open, request, environmentIds, activeWorkspaceId, sessionToken]);
 
   if (!open) return null;
 
@@ -35,7 +45,10 @@ export function MultiEnvModal({ open, onClose, request, environments }: MultiEnv
   };
 
   const handleRun = async () => {
-    if (selectedEnvIds.length === 0) return;
+    if (selectedEnvIds.length === 0 || pendingRun.current) return;
+    const controller = new AbortController();
+    pendingRun.current = controller;
+    const runGeneration = generation.current;
     setRunning(true);
     setError(null);
     try {
@@ -44,12 +57,12 @@ export function MultiEnvModal({ open, onClose, request, environments }: MultiEnv
         request,
         environmentIds: selectedEnvIds,
         globalVariables: globalVariablesByWorkspace[activeWorkspaceId] ?? [],
-      });
-      setResult(res);
+      }, controller.signal);
+      if (runGeneration === generation.current && !controller.signal.aborted) setResult(res);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Multi-environment run failed');
+      if (runGeneration === generation.current && !controller.signal.aborted) setError(err instanceof Error ? err.message : 'Multi-environment run failed');
     } finally {
-      setRunning(false);
+      if (runGeneration === generation.current) { pendingRun.current = null; setRunning(false); }
     }
   };
 
@@ -83,7 +96,7 @@ export function MultiEnvModal({ open, onClose, request, environments }: MultiEnv
 
         <div className="space-y-2 text-xs">
           <div className="font-medium text-[var(--pp-text-muted)]">
-            Select environments to compare (optional — normal Send remains single-environment):
+            Choose environments explicitly. Requests run against each selected API and may modify its data:
           </div>
           <div className="flex flex-wrap gap-2">
             {environments.map((env) => (
@@ -118,6 +131,15 @@ export function MultiEnvModal({ open, onClose, request, environments }: MultiEnv
                 {result.consistentStatus ? 'Consistent Status Across Envs' : 'Status Drift Detected'}
               </Badge>
             </div>
+            {result.results.length > 1 && (() => {
+              const current = result.results.find((item) => item.environmentId === currentEnvId) ?? result.results[1]!;
+              return <div className="space-y-3 border-y border-[var(--pp-border)] py-3 text-[var(--pp-text)]">
+                <label className="block text-xs">Current environment
+                  <select aria-label="Current comparison environment" value={current.environmentId} onChange={(e) => setCurrentEnvId(e.target.value)} className="ml-2 rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] p-2">{result.results.map((item) => <option key={item.environmentId} value={item.environmentId}>{item.environmentName}</option>)}</select>
+                </label>
+                <ResponseComparison current={{ bodyText: current.bodyText, truncated: current.truncated, statusCode: current.statusCode, timings: { totalMs: current.totalMs } }} baselines={result.results.filter((item) => item.environmentId !== current.environmentId).map((item) => ({ id: item.environmentId, label: item.environmentName, body: item.bodyText ?? '', status: item.statusCode, totalMs: item.totalMs, truncated: item.truncated }))} />
+              </div>;
+            })()}
             <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
               {result.results.map((r) => (
                 <div

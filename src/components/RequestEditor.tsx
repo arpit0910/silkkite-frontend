@@ -8,6 +8,7 @@ import { cancelAllRequestRuns, cancelRequestRun, executeRequestRun } from '../ap
 import { useAppStore } from '../store/useAppStore.js';
 import { CollectionEditor } from './CollectionModal.js';
 import { uiConfirm, uiPrompt } from './DialogModal.js';
+import { VisualTestBuilder } from './VisualTestBuilder.js';
 import { MultiEnvModal } from './MultiEnvModal.js';
 import { buildVariableSuggestions } from './VariableInput.js';
 import { parseCurlCommand } from '../api/curl.js';
@@ -241,18 +242,16 @@ export function resolveUrlPreview(
   envVars: VariableEntry[],
   colVars: VariableEntry[],
   pathVars: Record<string, string> = {},
+  globalVars: VariableEntry[] = [],
 ): { resolvedUrl: string; unresolved: string[]; usedUrlVars: Array<{ key: string; value: string | null; scope: string; isSecret: boolean }> } {
-  const envMap = new Map(envVars.filter((v) => v.enabled).map((v) => [v.key, v]));
-  const colMap = new Map(colVars.filter((v) => v.enabled).map((v) => [v.key, v]));
+  const suggestions = new Map(buildVariableSuggestions(envVars, colVars, globalVars).map((item) => [item.key, item]));
   const unresolved: string[] = [];
   const usedMap = new Map<string, { key: string; value: string | null; scope: string; isSecret: boolean }>();
 
   const withVars = urlTemplate.replace(/\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/g, (full, rawKey: string) => {
     const key = rawKey.trim();
-    const envEntry = envMap.get(key);
-    const colEntry = colMap.get(key);
-    const entry = envEntry ?? colEntry;
-    const scope = envEntry ? 'Environment' : colEntry ? 'Collection' : 'Unresolved';
+    const entry = suggestions.get(key);
+    const scope = entry ? entry.scope.charAt(0).toUpperCase() + entry.scope.slice(1) : 'Unresolved';
     if (!usedMap.has(key)) {
       usedMap.set(key, {
         key,
@@ -341,7 +340,7 @@ interface RequestEditorProps {
 export function RequestEditor({ environments, collections = [], requests = [] }: RequestEditorProps) {
   const queryClient = useQueryClient();
   const {
-    openTabs,
+    openTabs: allOpenTabs,
     activeTabId,
     setActiveTabId,
     openRequestTab,
@@ -362,7 +361,10 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
     setActiveConflict,
     setCookieModalOpen,
     presenceMembers,
+    globalVariablesByWorkspace,
   } = useAppStore();
+
+  const openTabs = allOpenTabs.filter((tab) => tab.draft.workspaceId === activeWorkspaceId);
 
   const [panel, setPanel] = useState<'docs' | 'params' | 'headers' | 'auth' | 'body' | 'scripts' | 'streams' | 'settings'>('params');
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -383,9 +385,6 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
   const [codeModalOpen, setCodeModalOpen] = useState(false);
   const [multiEnvOpen, setMultiEnvOpen] = useState(false);
   const [dynVarOpen, setDynVarOpen] = useState(false);
-  const [visualTests, setVisualTests] = useState<
-    Array<{ id: string; kind: 'status' | 'latency' | 'header' | 'jsonPath'; target: string; expected: string; enabled: boolean }>
-  >([{ id: 'vt-1', kind: 'status', target: '', expected: '200', enabled: true }]);
   const [codeLang, setCodeLang] = useState<SnippetLanguage>('curl');
   const [snippetIncludeSecrets, setSnippetIncludeSecrets] = useState(false);
   const [protoInput, setProtoInput] = useState('syntax = "proto3";\nservice Greeter {\n  rpc SayHello (HelloRequest) returns (HelloReply);\n}\nmessage HelloRequest {\n  string name = 1;\n}');
@@ -458,9 +457,9 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
         ...tab.draft,
         expectedVersion: tab.savedVersion,
       }),
-    onSuccess: (saved) => {
+    onSuccess: (saved, tab) => {
       setSaveError(null);
-      markTabSaved(saved);
+      markTabSaved(saved, tab.draft);
       queryClient.invalidateQueries({ queryKey: ['workspace-tree', activeWorkspaceId] });
     },
     onError: (err, tab) => {
@@ -997,6 +996,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
                   activeEnv?.variables ?? [],
                   activeCol?.variables ?? [],
                   pathVarsByRequestId[req.id] ?? {},
+                  globalVariablesByWorkspace[activeWorkspaceId] ?? [],
                 );
                 if (preview.resolvedUrl === req.urlTemplate && preview.usedUrlVars.length === 0) {
                   return null;
@@ -1094,7 +1094,9 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
         const activeCol = collections.find((c) => c.id === req.collectionId);
         const colMap = new Map((activeCol?.variables ?? []).filter((v) => v.enabled).map((v) => [v.key, v]));
         const envMap = new Map((activeEnv?.variables ?? []).filter((v) => v.enabled).map((v) => [v.key, v]));
-        const missingVars = usedVars.filter((k) => !colMap.has(k) && !envMap.has(k));
+        const globals = globalVariablesByWorkspace[activeWorkspaceId] ?? [];
+        const suggestions = new Map(buildVariableSuggestions(activeEnv?.variables ?? [], activeCol?.variables ?? [], globals).map((item) => [item.key, item]));
+        const missingVars = usedVars.filter((key) => !suggestions.has(key));
 
         const saveVarValue = async (target: 'collection' | 'environment', key: string, value: string) => {
           setHoverVarSaving(true);
@@ -1119,7 +1121,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
               const idx = nextVars.findIndex((v) => v.key === key);
               if (idx >= 0) nextVars[idx] = { ...nextVars[idx]!, value, enabled: true };
               else nextVars.push({ id: safeUuid(), key, value, isSecret: false, enabled: true });
-              const updatedCol = await postpeckerApi.updateCollection(activeCol.id, { variables: nextVars });
+              const updatedCol = await postpeckerApi.updateCollection(activeCol.id, { variables: nextVars, expectedVersion: activeCol.version });
               queryClient.setQueriesData<{ items: Collection[]; folders: unknown[]; requests: unknown[] }>(
                 { queryKey: ['workspace-tree', activeWorkspaceId] },
                 (old) =>
@@ -1149,6 +1151,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
             if (additions.length > 0) {
               await postpeckerApi.updateCollection(activeCol.id, {
                 variables: [...activeCol.variables, ...additions],
+                expectedVersion: activeCol.version,
               });
               queryClient.invalidateQueries({ queryKey: ['workspace-tree', activeWorkspaceId] });
             }
@@ -1163,12 +1166,12 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
             {usedVars.map((varName) => {
               const envEntry = envMap.get(varName);
               const colEntry = colMap.get(varName);
-              const resolved = envEntry ?? colEntry;
+              const resolved = suggestions.get(varName);
               const scopeLabel = envEntry
                 ? `Environment (${activeEnv?.name})`
                 : colEntry
                   ? `Collection (${activeCol?.name})`
-                  : 'Unresolved';
+                  : resolved?.scope === 'global' ? 'Global' : 'Unresolved';
               const isOpen = hoveredVar === varName || pinnedVar === varName;
 
               const currentColValue = colEntry ? (colEntry.isSecret ? '' : colEntry.value) : '';
@@ -1205,7 +1208,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
                       }
                     }}
                     className={`rounded border px-1.5 py-0.5 font-mono transition-colors ${
-                      resolved && resolved.value !== ''
+                      resolved
                         ? 'border-[#13734A]/35 bg-[#13734A]/12 text-[#13734A] dark:border-[#6EE7A0]/40 dark:bg-[#6EE7A0]/15 dark:text-[#6EE7A0]'
                         : 'border-[#B42318]/40 bg-[#B42318]/12 text-[#B42318] dark:border-[#FF9C93]/50 dark:bg-[#FF9C93]/15 dark:text-[#FF9C93]'
                     }`}
@@ -2721,122 +2724,12 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
 
         {panel === 'scripts' ? (
           <div className="space-y-3 text-xs">
-            <div className="space-y-2 rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] p-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-semibold text-[var(--pp-text)]">Visual Test-Case Builder</span>
-                <div className="flex items-center gap-1.5">
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() =>
-                      setVisualTests((prev) => [
-                        ...prev,
-                        { id: `vt-${Date.now()}`, kind: 'jsonPath', target: 'ok', expected: 'true', enabled: true },
-                      ])
-                    }
-                  >
-                    + Add Assertion
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => {
-                      const generatedLines = visualTests
-                        .filter((t) => t.enabled)
-                        .map((t) => {
-                          if (t.kind === 'status') {
-                            return `pm.test("Status is ${t.expected}", () => pm.response.to.have.status(${Number(t.expected) || 200}));`;
-                          }
-                          if (t.kind === 'latency') {
-                            return `pm.test("Response time < ${t.expected}ms", () => pm.expect(pm.response.responseTime).to.be.below(${Number(t.expected) || 2000}));`;
-                          }
-                          if (t.kind === 'header') {
-                            return `pm.test("Header ${t.target} matches", () => pm.expect(pm.response.headers.get(${JSON.stringify(t.target)}) || "").to.include(${JSON.stringify(t.expected)}));`;
-                          }
-                          const accessor = t.target
-                            .split('.')
-                            .filter(Boolean)
-                            .map((k) => `[${JSON.stringify(k)}]`)
-                            .join('');
-                          return `pm.test("JSON ${t.target} == ${t.expected}", () => pm.expect(String(pm.response.json()${accessor})).to.equal(${JSON.stringify(t.expected)}));`;
-                        });
-                      const block = `// --- BEGIN VISUAL TESTS ---\n${generatedLines.join('\n')}\n// --- END VISUAL TESTS ---`;
-                      updateActiveDraft((p) => {
-                        const existing = p.scripts.postResponse.code.replace(
-                          /\/\/ --- BEGIN VISUAL TESTS ---[\s\S]*?\/\/ --- END VISUAL TESTS ---\n*/g,
-                          '',
-                        ).trim();
-                        const nextCode = existing ? `${block}\n\n${existing}` : block;
-                        return {
-                          ...p,
-                          scripts: {
-                            ...p.scripts,
-                            postResponse: { ...p.scripts.postResponse, code: nextCode, approved: true },
-                          },
-                        };
-                      });
-                    }}
-                  >
-                    Apply to Post-Response
-                  </Button>
-                </div>
-              </div>
-              <div className="space-y-1.5">
-                {visualTests.map((vt, idx) => (
-                  <div key={vt.id} className="flex flex-wrap items-center gap-1.5">
-                    <input
-                      type="checkbox"
-                      checked={vt.enabled}
-                      onChange={(e) =>
-                        setVisualTests((prev) => prev.map((x, i) => (i === idx ? { ...x, enabled: e.target.checked } : x)))
-                      }
-                    />
-                    <select
-                      value={vt.kind}
-                      onChange={(e) =>
-                        setVisualTests((prev) =>
-                          prev.map((x, i) => (i === idx ? { ...x, kind: e.target.value as typeof vt.kind } : x)),
-                        )
-                      }
-                      className="rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2 py-1 text-[var(--pp-text)]"
-                    >
-                      <option value="status">Status Code</option>
-                      <option value="latency">Max Latency (ms)</option>
-                      <option value="header">Header Contains</option>
-                      <option value="jsonPath">JSON Path Equals</option>
-                    </select>
-                    {(vt.kind === 'header' || vt.kind === 'jsonPath') ? (
-                      <input
-                        type="text"
-                        placeholder={vt.kind === 'header' ? 'content-type' : 'data.id'}
-                        value={vt.target}
-                        onChange={(e) =>
-                          setVisualTests((prev) => prev.map((x, i) => (i === idx ? { ...x, target: e.target.value } : x)))
-                        }
-                        className="w-36 rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2 py-1 font-mono text-[var(--pp-text)]"
-                      />
-                    ) : null}
-                    <input
-                      type="text"
-                      placeholder="Expected value"
-                      value={vt.expected}
-                      onChange={(e) =>
-                        setVisualTests((prev) => prev.map((x, i) => (i === idx ? { ...x, expected: e.target.value } : x)))
-                      }
-                      className="min-w-0 flex-1 rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2 py-1 font-mono text-[var(--pp-text)]"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setVisualTests((prev) => prev.filter((_, i) => i !== idx))}
-                      className="rounded p-1 text-[var(--pp-text-muted)] hover:text-rose-400"
-                      title="Remove assertion"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <VisualTestBuilder
+              key={req.id}
+              code={req.scripts.postResponse.code}
+              result={useAppStore.getState().responsesByRequestId[req.id]}
+              onApply={(code) => updateActiveDraft((draft) => ({ ...draft, scripts: { ...draft.scripts, postResponse: { ...draft.scripts.postResponse, code } } }))}
+            />
 
             <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] p-2.5 text-[var(--pp-text-muted)]">
               <span>
@@ -3297,6 +3190,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
                   activeEnv?.variables ?? [],
                   activeCol?.variables ?? [],
                   pathVarsByRequestId[req.id] ?? {},
+                  globalVariablesByWorkspace[activeWorkspaceId] ?? [],
                 ).resolvedUrl;
                 const snippet = generateCodeSnippet(codeLang, req, resolved, {
                   envVars: activeEnv?.variables ?? [],

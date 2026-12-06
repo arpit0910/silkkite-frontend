@@ -1,12 +1,16 @@
 import { create } from 'zustand';
+import { z } from 'zod';
+import { KeyValueEntrySchema, RequestDefinitionSchema } from '../contracts/index.js';
 import type { RequestDefinition, RunResult, VariableEntry } from '../contracts/index.js';
+import { queryClient } from '../api/queryClient.js';
 import { getSessionToken, safeUuid, setSessionToken } from '../api/client.js';
 
 function loadStoredGlobals(): Record<string, VariableEntry[]> {
   try {
     if (typeof localStorage === 'undefined') return {};
     const raw = localStorage.getItem('postpecker:globals');
-    return raw ? (JSON.parse(raw) as Record<string, VariableEntry[]>) : {};
+    const parsed = z.record(z.array(KeyValueEntrySchema.extend({ isSecret: z.boolean(), secretRef: z.string().optional(), localOverride: z.string().optional() }))).safeParse(raw ? JSON.parse(raw) : {});
+    return parsed.success ? parsed.data : {};
   } catch {
     return {};
   }
@@ -24,7 +28,8 @@ function loadStoredCookies(): CookieItem[] {
   try {
     if (typeof localStorage === 'undefined') return [];
     const raw = localStorage.getItem('postpecker:cookies');
-    return raw ? (JSON.parse(raw) as CookieItem[]) : [];
+    const parsed = z.array(z.object({ id: z.string(), domain: z.string(), name: z.string(), value: z.string(), path: z.string() })).safeParse(raw ? JSON.parse(raw) : []);
+    return parsed.success ? parsed.data : [];
   } catch {
     return [];
   }
@@ -62,7 +67,7 @@ function persistActiveWorkspaceId(id: string): void {
   }
 }
 
-function loadStoredTabs(): {
+export function loadStoredTabs(): {
   openTabs: RequestTab[];
   activeTabId: string | null;
   openCollectionTabs: string[];
@@ -80,11 +85,15 @@ function loadStoredTabs(): {
       openCollectionTabs?: string[];
       activeCollectionTabId?: string | null;
     };
-    const openTabs = Array.isArray(parsed.openTabs) ? parsed.openTabs : [];
-    const activeTabId = typeof parsed.activeTabId === 'string' ? parsed.activeTabId : null;
-    const openCollectionTabs = Array.isArray(parsed.openCollectionTabs) ? parsed.openCollectionTabs : [];
+    const openTabs = Array.isArray(parsed.openTabs) ? parsed.openTabs.flatMap((tab) => {
+      const draft = RequestDefinitionSchema.safeParse(tab?.draft);
+      if (!draft.success || tab.id !== draft.data.id) return [];
+      return [{ id: tab.id, draft: draft.data, savedVersion: Number.isInteger(tab.savedVersion) && tab.savedVersion > 0 ? tab.savedVersion : draft.data.version, dirty: tab.dirty === true }];
+    }) : [];
+    const activeTabId = openTabs.some((tab) => tab.id === parsed.activeTabId) ? parsed.activeTabId! : null;
+    const openCollectionTabs = Array.isArray(parsed.openCollectionTabs) ? parsed.openCollectionTabs.filter((id) => typeof id === 'string') : [];
     const activeCollectionTabId =
-      typeof parsed.activeCollectionTabId === 'string' ? parsed.activeCollectionTabId : null;
+      openCollectionTabs.includes(parsed.activeCollectionTabId ?? '') ? parsed.activeCollectionTabId! : null;
     return { openTabs, activeTabId, openCollectionTabs, activeCollectionTabId };
   } catch {
     return { openTabs: [], activeTabId: null, openCollectionTabs: [], activeCollectionTabId: null };
@@ -170,7 +179,7 @@ interface AppState {
   activeWorkspaceId: string;
   activeEnvironmentId: string | null;
   executionMode: 'backend-runner' | 'browser-direct';
-  sidebarTab: 'collections' | 'environments' | 'history' | 'monitors' | 'mocks';
+  sidebarTab: 'overview' | 'collections' | 'environments' | 'history' | 'monitors' | 'mocks';
   sidebarSearch: string;
   openTabs: RequestTab[];
   activeTabId: string | null;
@@ -191,11 +200,11 @@ interface AppState {
   setActiveWorkspaceId: (id: string) => void;
   setActiveEnvironmentId: (id: string | null) => void;
   setExecutionMode: (mode: 'backend-runner' | 'browser-direct') => void;
-  setSidebarTab: (tab: 'collections' | 'environments' | 'history' | 'monitors' | 'mocks') => void;
+  setSidebarTab: (tab: 'overview' | 'collections' | 'environments' | 'history' | 'monitors' | 'mocks') => void;
   setSidebarSearch: (search: string) => void;
   openRequestTab: (req: RequestDefinition) => void;
   updateActiveDraft: (updater: (prev: RequestDefinition) => RequestDefinition) => void;
-  markTabSaved: (req: RequestDefinition) => void;
+  markTabSaved: (req: RequestDefinition, submittedDraft?: RequestDefinition) => void;
   closeTab: (id: string) => void;
   setActiveTabId: (id: string | null) => void;
   openCollectionTab: (collectionId: string) => void;
@@ -261,20 +270,31 @@ export const useAppStore = create<AppState>((set) => {
     themePreference: initialPref,
     sessionToken: getSessionToken(),
     setAuthToken: (token) => {
+      const changed = token !== getSessionToken() || token === null;
       setSessionToken(token);
-      if (!token) {
-        persistStoredTabs([], null);
-        set({ sessionToken: token, userRole: null, openTabs: [], activeTabId: null });
-      } else {
-        set({ sessionToken: token });
-      }
+      if (!changed) return;
+      queryClient.clear();
+      try {
+        if (typeof localStorage !== 'undefined') {
+          for (const key of Object.keys(localStorage)) {
+            if (key.startsWith('postpecker:cache:') || ['postpecker:globals', 'postpecker:cookies', 'silkkite:tabs'].includes(key)) localStorage.removeItem(key);
+          }
+        }
+      } catch { /* Private browsing may disable storage. */ }
+      persistStoredTabs([], null, [], null);
+      set({ sessionToken: token, userRole: null, openTabs: [], activeTabId: null,
+        openCollectionTabs: [], activeCollectionTabId: null, activeEnvironmentId: null,
+        responsesByRequestId: {}, isSendingByRequestId: {}, consoleEntries: [],
+        globalVariablesByWorkspace: {}, cookies: [], presenceMembers: [], activeConflict: null,
+        sidebarTab: 'overview', sidebarSearch: '',
+      });
     },
     userRole: null,
     setUserRole: (userRole) => set({ userRole }),
     activeWorkspaceId: initialWorkspaceId,
     activeEnvironmentId: null,
     executionMode: 'backend-runner',
-    sidebarTab: 'collections',
+    sidebarTab: 'overview',
     sidebarSearch: '',
     openTabs: initialTabs.openTabs,
     activeTabId: initialTabs.activeTabId,
@@ -319,8 +339,8 @@ export const useAppStore = create<AppState>((set) => {
         const nextActive = keptTabs.some((t) => t.id === state.activeTabId)
           ? state.activeTabId
           : (keptTabs[0]?.id ?? null);
-        persistStoredTabs(keptTabs, nextActive);
-        return { activeWorkspaceId: id, openTabs: keptTabs, activeTabId: nextActive };
+        persistStoredTabs(state.openTabs, nextActive, [], null);
+        return { activeWorkspaceId: id, activeTabId: nextActive, activeEnvironmentId: null, openCollectionTabs: [], activeCollectionTabId: null, sidebarTab: 'overview' };
       }),
     setActiveEnvironmentId: (id) => set({ activeEnvironmentId: id }),
     setExecutionMode: (mode) => set({ executionMode: mode }),
@@ -332,7 +352,7 @@ export const useAppStore = create<AppState>((set) => {
         const existing = state.openTabs.find((t) => t.id === req.id);
         if (existing) {
           persistStoredTabs(state.openTabs, req.id, state.openCollectionTabs, null);
-          return { activeTabId: req.id, activeCollectionTabId: null };
+          return { activeTabId: req.id, activeCollectionTabId: null, sidebarTab: state.sidebarTab === 'overview' ? 'collections' : state.sidebarTab };
         }
         const nextTabs = [
           ...state.openTabs,
@@ -341,6 +361,7 @@ export const useAppStore = create<AppState>((set) => {
         persistStoredTabs(nextTabs, req.id, state.openCollectionTabs, null);
         return {
           openTabs: nextTabs,
+          sidebarTab: state.sidebarTab === 'overview' ? 'collections' : state.sidebarTab,
           activeTabId: req.id,
           activeCollectionTabId: null,
         };
@@ -358,10 +379,12 @@ export const useAppStore = create<AppState>((set) => {
         return { openTabs: nextTabs };
       }),
 
-    markTabSaved: (req) =>
+    markTabSaved: (req, submittedDraft) =>
       set((state) => {
         const nextTabs = state.openTabs.map((tab) =>
-          tab.id === req.id ? { ...tab, draft: req, savedVersion: req.version, dirty: false } : tab,
+          tab.id !== req.id ? tab : submittedDraft && tab.draft !== submittedDraft
+            ? { ...tab, draft: { ...tab.draft, version: req.version }, savedVersion: req.version, dirty: true }
+            : { ...tab, draft: req, savedVersion: req.version, dirty: false },
         );
         persistStoredTabs(nextTabs, state.activeTabId);
         return { openTabs: nextTabs };
@@ -371,7 +394,7 @@ export const useAppStore = create<AppState>((set) => {
       set((state) => {
         const remaining = state.openTabs.filter((t) => t.id !== id);
         const nextActive =
-          state.activeTabId === id ? (remaining[remaining.length - 1]?.id ?? null) : state.activeTabId;
+          state.activeTabId === id ? (remaining.filter((tab) => tab.draft.workspaceId === state.activeWorkspaceId).at(-1)?.id ?? null) : state.activeTabId;
         persistStoredTabs(remaining, nextActive);
         return { openTabs: remaining, activeTabId: nextActive };
       }),
@@ -379,7 +402,7 @@ export const useAppStore = create<AppState>((set) => {
     setActiveTabId: (id) =>
       set((state) => {
         persistStoredTabs(state.openTabs, id, state.openCollectionTabs, null);
-        return { activeTabId: id, activeCollectionTabId: null };
+        return { activeTabId: id, activeCollectionTabId: null, sidebarTab: state.sidebarTab === 'overview' ? 'collections' : state.sidebarTab };
       }),
 
     openCollectionTab: (collectionId) =>
@@ -388,7 +411,7 @@ export const useAppStore = create<AppState>((set) => {
           ? state.openCollectionTabs
           : [...state.openCollectionTabs, collectionId];
         persistStoredTabs(state.openTabs, null, nextCols, collectionId);
-        return { openCollectionTabs: nextCols, activeCollectionTabId: collectionId, activeTabId: null };
+        return { openCollectionTabs: nextCols, activeCollectionTabId: collectionId, activeTabId: null, sidebarTab: state.sidebarTab === 'overview' ? 'collections' : state.sidebarTab };
       }),
 
     closeCollectionTab: (collectionId) =>
@@ -399,7 +422,7 @@ export const useAppStore = create<AppState>((set) => {
         if (state.activeCollectionTabId === collectionId) {
           nextActiveCol = nextCols[nextCols.length - 1] ?? null;
           if (!nextActiveCol) {
-            nextActiveReq = state.openTabs[state.openTabs.length - 1]?.id ?? null;
+            nextActiveReq = state.openTabs.filter((tab) => tab.draft.workspaceId === state.activeWorkspaceId).at(-1)?.id ?? null;
           }
         }
         persistStoredTabs(state.openTabs, nextActiveReq, nextCols, nextActiveCol);
@@ -412,30 +435,32 @@ export const useAppStore = create<AppState>((set) => {
 
     setActiveCollectionTabId: (collectionId) =>
       set((state) => {
-        const nextActiveReq = collectionId ? null : (state.openTabs[state.openTabs.length - 1]?.id ?? null);
+        const nextActiveReq = collectionId ? null : (state.openTabs.filter((tab) => tab.draft.workspaceId === state.activeWorkspaceId).at(-1)?.id ?? null);
         persistStoredTabs(state.openTabs, nextActiveReq, state.openCollectionTabs, collectionId);
         return { activeCollectionTabId: collectionId, activeTabId: nextActiveReq };
       }),
 
   closeAllTabs: () =>
-    set(() => {
-      persistStoredTabs([], null, [], null);
-      return { openTabs: [], activeTabId: null, openCollectionTabs: [], activeCollectionTabId: null };
+    set((state) => {
+      const kept = state.openTabs.filter((tab) => tab.draft.workspaceId !== state.activeWorkspaceId);
+      persistStoredTabs(kept, null, [], null);
+      return { openTabs: kept, activeTabId: null, openCollectionTabs: [], activeCollectionTabId: null };
     }),
 
   closeOtherTabs: (target) =>
     set((state) => {
       if (target.kind === 'collection') {
         const nextCols = state.openCollectionTabs.filter((c) => c === target.id);
-        persistStoredTabs([], null, nextCols, target.id);
+        const kept = state.openTabs.filter((tab) => tab.draft.workspaceId !== state.activeWorkspaceId);
+        persistStoredTabs(kept, null, nextCols, target.id);
         return {
-          openTabs: [],
+          openTabs: kept,
           activeTabId: null,
           openCollectionTabs: nextCols,
           activeCollectionTabId: target.id,
         };
       }
-      const nextReqs = state.openTabs.filter((t) => t.id === target.id);
+      const nextReqs = state.openTabs.filter((t) => t.id === target.id || t.draft.workspaceId !== state.activeWorkspaceId);
       persistStoredTabs(nextReqs, target.id, [], null);
       return {
         openTabs: nextReqs,
