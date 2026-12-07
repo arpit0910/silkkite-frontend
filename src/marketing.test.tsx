@@ -92,6 +92,17 @@ describe('public website and crawlable page contracts', () => {
     expect(normalizePath('/')).toBe('/');
   });
 
+  it('keeps admin pages out of search indexing, snippets, links and the sitemap', () => {
+    for (const path of ['/admin', '/admin/', '/admin/index.html']) {
+      expect(getPageSeo(path).indexable).toBe(false);
+      expect(renderSeoHead(path)).toContain('noindex,nofollow,noarchive,nosnippet');
+      expect(renderSeoHead(path)).not.toContain('rel="canonical"');
+      expect(sitemapXml()).not.toContain(path);
+    }
+    // Crawlers must be able to fetch the login page to discover its noindex rules.
+    expect(robotsTxt()).not.toContain('Disallow: /admin');
+  });
+
   it('validates deployment origins and supports a different self-hosted canonical origin', () => {
     expect(getPageSeo('/features', 'https://example.org').canonical).toBe('https://example.org/features');
     for (const origin of ['javascript:alert(1)', 'https://example.org/path', 'https://user:password@example.org', 'https://example.org?x=1']) {

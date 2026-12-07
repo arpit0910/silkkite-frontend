@@ -24,7 +24,7 @@ export function renderSeoHead(path: string, origin = SITE_ORIGIN): string {
   };
   return `<title>${escapeHtml(seo.title)}</title>
     <meta name="description" content="${escapeHtml(seo.description)}" />
-    <meta name="robots" content="${seo.indexable ? 'index,follow,max-image-preview:large' : 'noindex,follow'}" />
+    <meta name="robots" content="${seo.indexable ? 'index,follow,max-image-preview:large' : /^\/admin(?:\/|$)/.test(path) ? 'noindex,nofollow,noarchive,nosnippet' : 'noindex,follow'}" />
     ${seo.indexable ? `<link rel="canonical" href="${escapeHtml(seo.canonical)}" />` : ''}
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="SilkKite" />

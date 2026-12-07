@@ -14,7 +14,7 @@ if (path === '/home' || path === '/admin' || path.startsWith('/docs/')) {
   document.title = path === '/admin' ? 'Platform Admin | SilkKite' : 'Workspace | SilkKite';
   let robots = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
   if (!robots) { robots = document.createElement('meta'); robots.name = 'robots'; document.head.append(robots); }
-  robots.content = 'noindex,follow';
+  robots.content = path === '/admin' ? 'noindex,nofollow,noarchive,nosnippet' : 'noindex,follow';
   document.querySelector('link[rel="canonical"]')?.remove();
   root.replaceChildren();
   const loadApp = path === '/admin' ? import('./components/PlatformAdmin.js').then(({ PlatformAdmin }) => <PlatformAdmin />) : import('./App.js').then(({ App }) => <App />);

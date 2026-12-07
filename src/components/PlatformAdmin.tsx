@@ -1,4 +1,3 @@
-import { AdminMfaEnrollment } from './AdminMfaEnrollment.js';
 import { AdminOperations } from './AdminOperations.js';
 import { useEffect, useState } from 'react';
 import { QueryClientProvider, useMutation, useQuery } from '@tanstack/react-query';
@@ -41,7 +40,6 @@ function AdminPortal() {
   const setAuthToken = useAppStore(state => state.setAuthToken);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [otp, setOtp] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [tab, setTab] = useState<'users' | 'crashes' | 'health' | 'incidents' | 'audit'>('users');
   const [searchInput, setSearchInput] = useState('');
@@ -54,12 +52,12 @@ function AdminPortal() {
     return () => window.removeEventListener('pp:session-revoked', onRevoked);
   }, [setAuthToken]);
   const login = useMutation({
-    mutationFn: () => postpeckerApi.platformAdminLogin(email.trim(), password, otp.trim() || undefined),
+    mutationFn: () => postpeckerApi.platformAdminLogin(email.trim(), password),
     onSuccess: data => { setPassword(''); setAuthToken(data.accessToken); },
   });
   const logout = useMutation({ mutationFn: () => postpeckerApi.logout(), onSuccess: () => { setAuthToken(null); login.reset(); } });
   const admin = useQuery({ queryKey: ['platform', 'me', sessionToken], queryFn: postpeckerApi.platformAdminMe, enabled: Boolean(sessionToken), retry: false });
-  const allowed = Boolean(sessionToken && admin.isSuccess && admin.data.mfaEnabled && admin.data.mfaVerified);
+  const allowed = Boolean(sessionToken && admin.isSuccess);
   const overview = useQuery({ queryKey: ['platform', 'overview', sessionToken], queryFn: postpeckerApi.platformOverview, enabled: allowed });
   const users = useQuery({ queryKey: ['platform', 'users', sessionToken, search, userOffset], queryFn: () => postpeckerApi.platformUsers(search, userOffset), enabled: allowed && tab === 'users' });
   const crashes = useQuery({ queryKey: ['platform', 'crashes', sessionToken, crashOffset], queryFn: () => postpeckerApi.platformCrashes(crashOffset), enabled: allowed && tab === 'crashes' });
@@ -82,12 +80,11 @@ function AdminPortal() {
         <form className="space-y-4" onSubmit={event => { event.preventDefault(); if (!login.isPending) login.mutate(); }}>
           <label className="block space-y-2"><span className="text-sm font-medium">Email</span><input className={fieldClass} type="email" autoComplete="username" required value={email} onChange={event => setEmail(event.target.value)} /></label>
           <label className="block space-y-2"><span className="text-sm font-medium">Password</span><div className="relative"><input className={`${fieldClass} pr-12`} type={showPassword ? 'text' : 'password'} autoComplete="current-password" required value={password} onChange={event => setPassword(event.target.value)} /><button className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-[var(--pp-text-muted)]" type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword(value => !value)}>{showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button></div></label>
-          <label className="block space-y-2"><span className="text-sm font-medium">Authenticator or recovery code</span><input className={fieldClass} autoComplete="one-time-code" maxLength={40} value={otp} onChange={event => setOtp(event.target.value)} /><span className="text-xs text-[var(--pp-text-muted)]">Leave blank only when enrolling MFA for the first time.</span></label>
           {login.isError ? <p role="alert" className="text-sm text-[var(--pp-danger)]">{errorMessage(login.error)}</p> : null}
           <Button className="w-full" type="submit" variant="primary" disabled={login.isPending}>{login.isPending ? 'Signing in…' : 'Sign in to admin'}</Button>
         </form>
         <a className="inline-block text-sm text-[var(--pp-accent)] underline-offset-4 hover:underline" href="/home?auth=login">Need to recover your account?</a>
-      </section> : admin.isPending ? <StatusState kind="loading" title="Checking administrator access…" /> : admin.isError ? <StatusState kind={forbidden ? 'permission_denied' : 'error'} title={forbidden ? 'Platform access required' : 'Could not verify access'} description={forbidden ? 'This account is not authorised for platform administration. Sign out and use an authorised, seeded account.' : errorMessage(admin.error)} action={<Button onClick={() => void admin.refetch()}>Check again</Button>} /> : !allowed ? admin.data?.mfaEnabled ? <StatusState kind="permission_denied" title="Authenticator verification required" description="Sign out, then sign in with your current authenticator code or an unused recovery code." /> : <AdminMfaEnrollment onComplete={setAuthToken} /> : <>
+      </section> : admin.isPending ? <StatusState kind="loading" title="Checking administrator access…" /> : admin.isError ? <StatusState kind={forbidden ? 'permission_denied' : 'error'} title={forbidden ? 'Platform access required' : 'Could not verify access'} description={forbidden ? 'This account is not authorised for platform administration. Sign out and use an authorised, seeded account.' : errorMessage(admin.error)} action={<Button onClick={() => void admin.refetch()}>Check again</Button>} /> : <>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div><h1 className="m-0 text-2xl font-semibold">Platform overview</h1><p className="mb-0 mt-2 break-words text-sm text-[var(--pp-text-muted)]">Signed in as {admin.data?.email}. Data covers all teams on this deployment.</p></div>
           <Button onClick={() => void queryClient.invalidateQueries({ queryKey: ['platform'] })} disabled={overview.isFetching || users.isFetching || crashes.isFetching}><RefreshCw className="h-4 w-4" aria-hidden="true" />Refresh data</Button>
