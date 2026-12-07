@@ -1,5 +1,6 @@
 import { rememberOAuthSession, oauthSessionStatus } from '../api/oauth-session.js';
 import { LocalAgentPairing } from './LocalAgentPairing.js';
+import { FormBodyEditor } from './FormBodyEditor.js';
 import { inspectRequestPreflight } from '../api/preflight.js';
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -2221,8 +2222,8 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
         {panel === 'body' ? (
           <div className="space-y-3 text-xs">
             <div className="flex flex-wrap items-center gap-3">
-              {(['none', 'raw', 'urlencoded', 'multipart', 'binary', 'graphql'] as const).map((mode) => (
-                <label key={mode} className="flex items-center gap-1 capitalize text-[var(--pp-text)]">
+              {(['none', 'multipart', 'urlencoded', 'raw', 'binary', 'graphql'] as const).map((mode) => (
+                <label key={mode} className="flex items-center gap-1 text-[var(--pp-text)]">
                   <input
                     type="radio"
                     name="body-mode"
@@ -2270,7 +2271,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
                         }));
                     }}
                   />
-                  {mode}
+                  {{ none: 'none', multipart: 'form-data', urlencoded: 'x-www-form-urlencoded', raw: 'raw', binary: 'binary', graphql: 'GraphQL' }[mode]}
                 </label>
               ))}
             </div>
@@ -2281,217 +2282,12 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
               </div>
             ) : null}
 
-            {req.body.mode === 'multipart' ? (
-              <div className="space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[var(--pp-text-muted)]">
-                    Multipart form-data (max 5 MB per file, persisted with request)
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <Button
-                      size="sm"
-                      onClick={() =>
-                        updateActiveDraft((p) =>
-                          p.body.mode === 'multipart'
-                            ? {
-                                ...p,
-                                body: {
-                                  ...p.body,
-                                  entries: [
-                                    ...p.body.entries,
-                                    { id: safeUuid(), fieldType: 'text', key: '', value: '', enabled: true },
-                                  ],
-                                },
-                              }
-                            : p,
-                        )
-                      }
-                    >
-                      + Text field
-                    </Button>
-                    <Button
-                      size="sm"
-                      onClick={() =>
-                        updateActiveDraft((p) =>
-                          p.body.mode === 'multipart'
-                            ? {
-                                ...p,
-                                body: {
-                                  ...p.body,
-                                  entries: [
-                                    ...p.body.entries,
-                                    {
-                                      id: safeUuid(),
-                                      fieldType: 'file',
-                                      key: '',
-                                      fileName: '',
-                                      mimeType: 'application/octet-stream',
-                                      enabled: true,
-                                    },
-                                  ],
-                                },
-                              }
-                            : p,
-                        )
-                      }
-                    >
-                      + File field
-                    </Button>
-                  </div>
-                </div>
-                {req.body.entries.map((entry, idx) => (
-                  <div key={entry.id} className="flex flex-wrap items-center gap-2">
-                    <input
-                      type="checkbox"
-                      aria-label={`Enable multipart field ${idx + 1}`}
-                      checked={entry.enabled}
-                      onChange={(e) =>
-                        updateActiveDraft((p) =>
-                          p.body.mode === 'multipart'
-                            ? {
-                                ...p,
-                                body: {
-                                  ...p.body,
-                                  entries: p.body.entries.map((item, i) =>
-                                    i === idx ? { ...item, enabled: e.target.checked } : item,
-                                  ),
-                                },
-                              }
-                            : p,
-                        )
-                      }
-                    />
-                    <input
-                      aria-label={`Multipart field ${idx + 1} key`}
-                      placeholder="Key"
-                      value={entry.key}
-                      onChange={(e) =>
-                        updateActiveDraft((p) =>
-                          p.body.mode === 'multipart'
-                            ? {
-                                ...p,
-                                body: {
-                                  ...p.body,
-                                  entries: p.body.entries.map((item, i) =>
-                                    i === idx ? { ...item, key: e.target.value } : item,
-                                  ),
-                                },
-                              }
-                            : p,
-                        )
-                      }
-                      className="w-36 rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1 font-mono text-xs text-[var(--pp-text)]"
-                    />
-                    {entry.fieldType === 'text' ? (
-                      <>
-                        <input
-                          aria-label={`Multipart field ${idx + 1} value`}
-                          placeholder="Value"
-                          value={entry.value}
-                          onChange={(e) =>
-                            updateActiveDraft((p) =>
-                              p.body.mode === 'multipart'
-                                ? {
-                                    ...p,
-                                    body: {
-                                      ...p.body,
-                                      entries: p.body.entries.map((item, i) =>
-                                        i === idx && item.fieldType === 'text'
-                                          ? { ...item, value: e.target.value }
-                                          : item,
-                                      ),
-                                    },
-                                  }
-                                : p,
-                            )
-                          }
-                          className="min-w-0 flex-1 rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1 font-mono text-xs text-[var(--pp-text)]"
-                        />
-                        <input
-                          aria-label={`Multipart field ${idx + 1} content type`}
-                          placeholder="Content-Type (optional)"
-                          value={entry.contentType ?? ''}
-                          onChange={(e) =>
-                            updateActiveDraft((p) =>
-                              p.body.mode === 'multipart'
-                                ? {
-                                    ...p,
-                                    body: {
-                                      ...p.body,
-                                      entries: p.body.entries.map((item, i) =>
-                                        i === idx && item.fieldType === 'text'
-                                          ? { ...item, contentType: e.target.value || undefined }
-                                          : item,
-                                      ),
-                                    },
-                                  }
-                                : p,
-                            )
-                          }
-                          className="w-40 rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1 font-mono text-xs text-[var(--pp-text)]"
-                        />
-                      </>
-                    ) : (
-                      <div className="flex min-w-0 flex-1 items-center gap-2">
-                        <input
-                          type="file"
-                          aria-label={`Multipart field ${idx + 1} file`}
-                          onChange={async (e) => {
-                            const file = e.target.files?.[0];
-                            if (!file) return;
-                            try {
-                              setBodyError(null);
-                              const contentBase64 = await readFileAsBase64(file);
-                              updateActiveDraft((p) =>
-                                p.body.mode === 'multipart'
-                                  ? {
-                                      ...p,
-                                      body: {
-                                        ...p.body,
-                                        entries: p.body.entries.map((item, i) =>
-                                          i === idx && item.fieldType === 'file'
-                                            ? {
-                                                ...item,
-                                                fileName: file.name,
-                                                mimeType: file.type || 'application/octet-stream',
-                                                contentBase64,
-                                              }
-                                            : item,
-                                        ),
-                                      },
-                                    }
-                                  : p,
-                              );
-                            } catch (err) {
-                              setBodyError(err instanceof Error ? err.message : 'Failed to load file');
-                            }
-                          }}
-                          className="text-xs text-[var(--pp-text)]"
-                        />
-                        {entry.fileName ? (
-                          <span className="truncate font-mono text-[var(--pp-text-muted)]">
-                            {entry.fileName} ({entry.mimeType || 'application/octet-stream'})
-                          </span>
-                        ) : null}
-                      </div>
-                    )}
-                    <button
-                      type="button"
-                      aria-label={`Remove multipart field ${idx + 1}`}
-                      onClick={() =>
-                        updateActiveDraft((p) =>
-                          p.body.mode === 'multipart'
-                            ? { ...p, body: { ...p.body, entries: p.body.entries.filter((_, i) => i !== idx) } }
-                            : p,
-                        )
-                      }
-                      className="p-1 text-[var(--pp-text-muted)] hover:text-[var(--pp-danger)]"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                ))}
-              </div>
+            {req.body.mode === 'multipart' || req.body.mode === 'urlencoded' ? (
+              <FormBodyEditor key={`${req.id}:${req.body.mode}`} body={req.body}
+                onChange={update => updateActiveDraft(current => current.id === req.id &&
+                  (current.body.mode === 'multipart' || current.body.mode === 'urlencoded') && current.body.mode === req.body.mode
+                  ? { ...current, body: update(current.body) } : current)}
+                readFile={readFileAsBase64} onError={setBodyError} />
             ) : null}
 
             {req.body.mode === 'binary' ? (
@@ -2543,38 +2339,6 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
                     </span>
                   ) : null}
                 </div>
-              </div>
-            ) : null}
-
-            {req.body.mode === 'urlencoded' ? (
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[var(--pp-text-muted)]">Form fields (duplicate keys preserved)</span>
-                  <Button size="sm" onClick={() => updateActiveDraft((p) => p.body.mode === 'urlencoded' ? {
-                    ...p, body: { ...p.body, entries: [...p.body.entries, { id: safeUuid(), key: '', value: '', enabled: true }] },
-                  } : p)}>+ Add row</Button>
-                </div>
-                {req.body.entries.map((entry, idx) => (
-                  <div key={entry.id} className="flex items-center gap-2">
-                    <input type="checkbox" aria-label={`Enable form field ${idx + 1}`} checked={entry.enabled}
-                      onChange={(e) => updateActiveDraft((p) => p.body.mode === 'urlencoded' ? {
-                        ...p, body: { ...p.body, entries: p.body.entries.map((item, i) => i === idx ? { ...item, enabled: e.target.checked } : item) },
-                      } : p)} />
-                    {(['key', 'value'] as const).map((field) => (
-                      <input key={field} aria-label={`Form field ${idx + 1} ${field}`} placeholder={field === 'key' ? 'Key' : 'Value'} value={entry[field]}
-                        onChange={(e) => updateActiveDraft((p) => p.body.mode === 'urlencoded' ? {
-                          ...p, body: { ...p.body, entries: p.body.entries.map((item, i) => i === idx ? { ...item, [field]: e.target.value } : item) },
-                        } : p)}
-                        className="min-w-0 flex-1 rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1 font-mono text-xs text-[var(--pp-text)]" />
-                    ))}
-                    <button type="button" aria-label={`Remove form field ${idx + 1}`}
-                      onClick={() => updateActiveDraft((p) => p.body.mode === 'urlencoded' ? {
-                        ...p, body: { ...p.body, entries: p.body.entries.filter((_, i) => i !== idx) },
-                      } : p)} className="p-1 text-[var(--pp-text-muted)] hover:text-[var(--pp-danger)]">
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                ))}
               </div>
             ) : null}
 

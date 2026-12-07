@@ -1,11 +1,34 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { renderToString } from 'react-dom/server';
 import { MarketingSite } from './marketing/Website.js';
 import { FEATURE_CATALOG, FEATURE_GROUPS, PUBLIC_PAGES, normalizePath } from './marketing/content.js';
 import { getPageSeo, renderSeoHead, robotsTxt, sitemapXml } from './marketing/seo.js';
 import viteConfig from '../vite.config.js';
+import entryHtml from '../index.html?raw';
 
 describe('public website and crawlable page contracts', () => {
+  it('keeps public pages light without changing the saved dashboard theme', () => {
+    const script = entryHtml.match(/<script>([\s\S]*?)<\/script>/)![1]!;
+    const boot = new Function('window', 'document', 'localStorage', script);
+    for (const path of [...Object.keys(PUBLIC_PAGES), '/features/', '/missing', '/home', '/home/', '/admin', '/docs/shared']) {
+      for (const preference of ['light', 'dark', 'system']) {
+        for (const deviceDark of [false, true]) {
+          let theme = entryHtml.match(/data-theme="([^"]+)"/)![1]!;
+          const storage = { getItem: vi.fn(() => preference), setItem: vi.fn() };
+          boot(
+            { location: { pathname: path }, matchMedia: () => ({ matches: deviceDark }) },
+            { documentElement: { setAttribute: (_key: string, value: string) => { theme = value; } } },
+            storage,
+          );
+          const app = ['/home', '/home/', '/admin', '/docs/shared'].includes(path);
+          expect(theme).toBe(app ? preference === 'system' ? deviceDark ? 'dark' : 'light' : preference : 'light');
+          expect(storage.getItem).toHaveBeenCalledTimes(app ? 1 : 0);
+          expect(storage.setItem).not.toHaveBeenCalled();
+        }
+      }
+    }
+  });
+
   it('renders every public route as meaningful HTML with one main heading and working account links', () => {
     for (const path of Object.keys(PUBLIC_PAGES)) {
       const html = renderToString(<MarketingSite path={path} />);

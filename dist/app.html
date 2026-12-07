@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -25,6 +25,9 @@
     
     <script>
       (function () {
+        var path = window.location.pathname.replace(/\/+$/, '') || '/';
+        // Public pages always stay light; only the application reads the saved preference.
+        if (path !== '/home' && path !== '/admin' && path.indexOf('/docs/') !== 0) return;
         try {
           var pref = localStorage.getItem('silkkite:theme') || 'system';
           var resolved =
@@ -38,8 +41,8 @@
         } catch (e) {}
       })();
     </script>
-    <script type="module" crossorigin src="/assets/index-QztTIIKj.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-CqNDh39L.css">
+    <script type="module" crossorigin src="/assets/index-D0Ar2R2y.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-BW4ffxOx.css">
   </head>
   <body>
     <div id="root"></div>

@@ -65,6 +65,8 @@ Admin sign-in currently uses email and password only; the authenticator enrollme
 
 ## Specs, debugging assistance and reusable templates
 
+The request Body tab provides `form-data` and `x-www-form-urlencoded` grids with editable keys, values and descriptions, per-row and select-all enable controls, a trailing blank row, add/remove actions and Bulk Edit. Multipart rows offer Text/File selection, multiple files under the same key, file clearing and optional content types. Bulk editing changes text fields while retaining file rows; use the grid for multiline values, special keys or significant surrounding whitespace. Uploads retain the existing 5 MB per-file limit and are saved with the request. Switching body modes retains drafts during the editor session.
+
 The workspace uses self-hosted Inter and JetBrains Mono fonts from `public/fonts`, with their bundled OFL licenses. Theme foundations are in `src/ui/tokens.css`; `npm test` includes 42 text contrast checks across light and dark modes. See `DESIGN.md` for workspace styling conventions.
 
 Specs supports file import/download, real YAML/JSON conversion and comparison against the currently saved specification. Review identifies added/removed endpoints, new required parameters, parameter type changes, request-body and response changes, and server changes. It is review guidance rather than a full compatibility validator: advanced schema semantics and security changes still need manual review. Saves include the loaded version to reject stale writes. **Create collection** makes a new copy each time; **Open as request** creates a collection and opens an editable request without sending traffic.

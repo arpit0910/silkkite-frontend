@@ -227,10 +227,12 @@ Native details and summary elements sit between fine rules. Summary text is medi
 
 The workspace is an Operate surface: clean, calm and professional. Use neutral layered surfaces, violet for primary actions and selection, and semantic colors for success, warning, failure and informational status. Toolbar icons remain neutral. Marketing retains its separate typography and composition.
 
-Workspace tokens live in `src/ui/tokens.css`, with independent light and dark values. Primary button text uses `--pp-accent-contrast`; status text and backgrounds use their paired semantic tokens. Avoid fixed white foregrounds on theme-dependent accent fills. System mode follows the device preference.
+Workspace tokens live in `src/ui/tokens.css`, with independent light and dark values. Primary button text uses `--pp-accent-contrast`; status text and backgrounds use their paired semantic tokens. Avoid fixed white foregrounds on theme-dependent accent fills. System mode follows the device preference within the application. Public website pages always use light mode, without reading or changing the saved dashboard preference.
 
 Inter is the self-hosted interface font; JetBrains Mono is reserved for code and measurements. UI text defaults to 14px, response code to 13px with generous line spacing. Visible focus rings, selection, placeholders and scrollbars use theme tokens.
 
 The response inspector separates status and measurements from content tabs. Pretty/Raw, wrapping, search and filtering remain close to the response; secondary operations live in the Actions menu. JSON uses themed syntax colors, readable line numbers and wrapping. On narrow screens the request URL takes a full row alongside the method, and completed local-agent pairing closes automatically.
+
+Body forms use a shared ruled Key / Value / Description grid with enable checkboxes, a trailing entry row and add/remove actions. Multipart type selectors sit alongside keys; file actions occupy the value cell. Content type is an optional column. Keep the grid horizontally scrollable within the editor at narrow widths. Bulk Edit and Key-Value Edit switch presentation while retaining file rows and field metadata.
 
 `npm test` checks 42 foreground/background combinations against a minimum 4.5:1 contrast ratio before running the test suite. Verify desktop, laptop and phone layouts in both themes when changing these foundations.
