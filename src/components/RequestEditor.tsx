@@ -1,5 +1,9 @@
+import { rememberOAuthSession, oauthSessionStatus } from '../api/oauth-session.js';
+import { LocalAgentPairing } from './LocalAgentPairing.js';
+import { inspectRequestPreflight } from '../api/preflight.js';
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { RequestDefinitionSchema } from '../contracts/index.js';
 import type { Collection, Environment, KeyValueEntry, RequestDefinition, VariableEntry } from '../contracts/index.js';
 import { Badge, Button, StatusState } from '../ui/index.js';
 import { AlertTriangle, Code2, Folder, GitCompare, Play, Plus, Save, Share2, Square, Trash2, X } from 'lucide-react';
@@ -487,6 +491,8 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
       ...activeTab.draft,
       urlTemplate: applyPathVariables(activeTab.draft.urlTemplate, pathValues),
     };
+    const preflight = inspectRequestPreflight(effectiveRequest, { environment: activeEnv?.variables ?? [], collection: activeCol?.variables ?? [], global: globalVariablesByWorkspace[activeWorkspaceId] ?? [] }, executionMode);
+    if (preflight.issues.some(issue => issue.level === 'error')) return;
     await executeRequestRun({
       request: effectiveRequest,
       executionMode,
@@ -732,6 +738,11 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
   const req = activeTab.draft;
   const isSending = Boolean(isSendingByRequestId[req.id]);
   const targetValidationError = validateRequestTarget(req.method, req.urlTemplate);
+  const preflight = inspectRequestPreflight({ ...req, urlTemplate: applyPathVariables(req.urlTemplate, pathVarsByRequestId[req.id] ?? {}) }, { environment: activeEnv?.variables ?? [], collection: collections.find(col => col.id === req.collectionId)?.variables ?? [], global: globalVariablesByWorkspace[activeWorkspaceId] ?? [] }, executionMode);
+  const persistence = useAppStore.getState().draftPersisted;
+  const conflict = useAppStore.getState().activeConflict?.localDraft.id === req.id;
+  const currentSave = saveMutation.variables?.id === req.id;
+  const saveLabel = conflict ? 'Conflict · Resolve before saving' : currentSave && saveMutation.isPending ? 'Saving to server…' : currentSave && saveMutation.isError ? 'Save failed · Draft preserved' : activeTab.dirty ? persistence ? 'Saved locally · Not synced' : 'Only in memory · Recovery unavailable' : `Synced · v${activeTab.savedVersion}`;
   const collectionName = collections.find((c) => c.id === req.collectionId)?.name ?? 'Collection';
 
   const updateKVList = (
@@ -748,6 +759,15 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
   return (
     <section aria-label="Request editor" className="flex min-w-0 flex-1 flex-col">
       {renderWorkspaceTabBar()}
+      <div role="status" className="border-b border-[var(--pp-border)] px-3 py-2 text-xs text-[var(--pp-text-muted)]">{saveLabel}</div>
+      <details className="border-b border-[var(--pp-border)] bg-[var(--pp-surface)] px-3 py-2 text-sm" open={preflight.issues.some(issue => issue.level === 'error')}>
+        <summary className="cursor-pointer font-medium">Connection preflight{preflight.issues.length ? ` · ${preflight.issues.length} checks to review` : ' · Configuration ready'}</summary>
+        <p className="my-2 break-all font-mono text-xs">{preflight.resolvedUrl}</p>
+        <p className="text-xs text-[var(--pp-text-muted)]">Configuration checks only; this does not probe the API. Secret variables and recognised credential query parameters are masked.</p>
+        <ul className="my-2 list-disc space-y-1 pl-5">{preflight.issues.map((issue, index) => <li key={index} className={issue.level === 'error' ? 'text-[var(--pp-danger)]' : 'text-[var(--pp-text-muted)]'}>{issue.message}</li>)}</ul>
+        <label className="flex flex-wrap items-center gap-2 pb-2">Send from<select aria-label="Request execution mode" className="rounded border border-[var(--pp-border)] p-1" value={executionMode} onChange={event => useAppStore.getState().setExecutionMode(event.target.value as typeof executionMode)}><option value="backend-runner">Backend Runner</option><option value="browser-direct">Browser Direct</option><option value="local-agent">Paired Local Agent</option></select></label>
+        {executionMode === 'local-agent' ? <LocalAgentPairing /> : null}
+      </details>
 
       <div className="flex items-center justify-between border-b border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-1.5 text-xs">
         <div className="truncate text-[var(--pp-text-muted)]">
@@ -851,7 +871,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
         <div className="flex items-center gap-2 border-b border-amber-500/30 bg-amber-500/10 px-4 py-1.5 text-xs text-amber-700 dark:text-amber-300">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
           <span>
-            Browser-Direct mode sends via browser <code>fetch()</code> and is restricted by target CORS headers. Switch to Backend Runner for unrestricted local/API testing.
+            Browser Direct sends from your browser. Your API must allow this site through CORS; local APIs may also need browser local-network permission. Backend Runner sends from the server and cannot reach your computer’s localhost.
           </span>
         </div>
       ) : null}
@@ -1045,7 +1065,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
             <Square className="h-3.5 w-3.5" /> Cancel
           </Button>
         ) : (
-          <Button variant="primary" disabled={Boolean(targetValidationError)} onClick={handleSend}>
+          <Button variant="primary" disabled={Boolean(targetValidationError) || preflight.issues.some(issue => issue.level === 'error')} onClick={handleSend}>
             <Play className="h-3.5 w-3.5" /> Send
           </Button>
         )}
@@ -1366,6 +1386,12 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
                     <div key={rev.id} className="flex items-center justify-between rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1">
                       <span>v{rev.version} · {rev.authorEmail}</span>
                       <span className="text-[11px] text-[var(--pp-text-muted)]">{rev.createdAt.slice(0, 19)}</span>
+                      <Button size="sm" onClick={async () => {
+                        const snapshot = RequestDefinitionSchema.safeParse(rev.snapshot);
+                        if (!snapshot.success) return;
+                        if (!(await uiConfirm(`Replace the open draft with version ${rev.version}? Save the draft to sync it.`, { title: 'Restore revision as a draft?', confirmLabel: 'Restore draft' }))) return;
+                        updateActiveDraft(current => ({ ...snapshot.data, id: current.id, workspaceId: current.workspaceId, collectionId: current.collectionId, version: current.version }));
+                      }}>Restore draft</Button>
                     </div>
                   ))
                 )}
@@ -1908,6 +1934,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
                           clientSecret: secret,
                           scope: req.auth.scope,
                         });
+                        rememberOAuthSession(req.auth, res, secret);
                         updateActiveDraft((p) =>
                           p.auth.type === 'oauth2' ? { ...p, auth: { ...p.auth, accessToken: res.accessToken } } : p,
                         );
@@ -1930,6 +1957,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
                           redirectUri,
                           state: start.state,
                         });
+                        rememberOAuthSession(req.auth, exchanged);
                         updateActiveDraft((p) =>
                           p.auth.type === 'oauth2'
                             ? { ...p, auth: { ...p.auth, accessToken: exchanged.accessToken } }
@@ -1940,6 +1968,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
                   >
                     Get New Access Token
                   </Button>
+                  <p className="text-xs text-[var(--pp-text-muted)]">{oauthSessionStatus(req.auth)} Refresh tokens and client secrets remain in memory and are cleared on sign-out or reload. Matching OAuth configurations share this session.</p>
                 </div>
               </div>
             ) : null}

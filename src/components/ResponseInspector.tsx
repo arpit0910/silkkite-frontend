@@ -1,3 +1,4 @@
+import { HttpResponseNotice, RequestErrorState } from './RequestErrorState.js';
 import { buildDebugBundle } from '../api/debug-bundle.js';
 import { RegressionTestBuilder } from './RegressionTestBuilder.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -696,6 +697,7 @@ export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
       </div>
 
       <div className="flex-1 overflow-auto bg-[var(--pp-bg)] p-3">
+        {!isSending && res && !res.error && res.statusCode !== null && res.statusCode >= 400 ? <HttpResponseNotice status={res.statusCode} /> : null}
         {isSending ? (
           <StatusState kind="loading" title="Executing request…" />
         ) : !res ? (
@@ -705,11 +707,7 @@ export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
             description="Press Send to execute this request and inspect status, headers, cookies, and body."
           />
         ) : res.error ? (
-          <StatusState
-            kind="error"
-            title={`${res.error.category.toUpperCase()}: ${res.error.code}`}
-            description={res.error.message}
-          />
+          <RequestErrorState result={res} targetUrl={openTabs.find((tab) => tab.id === activeTabId)?.draft.urlTemplate ?? ''} />
         ) : tab === 'body' ? (
           res.bodyText === null && res.bodyBase64 ? (
             <div className="flex items-center justify-between rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] p-3 text-xs text-[var(--pp-text-muted)]">

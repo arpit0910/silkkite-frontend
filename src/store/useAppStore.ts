@@ -1,3 +1,4 @@
+import { recoveryOwnerFromToken, saveRecoveryDraft, removeRecoveryDraft } from '../api/draft-recovery.js';
 import { create } from 'zustand';
 import { z } from 'zod';
 import { KeyValueEntrySchema, RequestDefinitionSchema } from '../contracts/index.js';
@@ -100,6 +101,7 @@ export function loadStoredTabs(): {
   }
 }
 
+let lastDraftPersistence = false;
 function persistStoredTabs(
   openTabs: RequestTab[],
   activeTabId: string | null,
@@ -112,10 +114,13 @@ function persistStoredTabs(
         'silkkite:tabs',
         JSON.stringify({ openTabs, activeTabId, openCollectionTabs, activeCollectionTabId }),
       );
+      lastDraftPersistence = true;
+      const owner = recoveryOwnerFromToken(getSessionToken());
+      if (owner) for (const tab of openTabs) if (tab.dirty && !saveRecoveryDraft(owner, tab.draft)) lastDraftPersistence = false;
+      return;
     }
-  } catch {
-    // ignore storage quota errors
-  }
+  } catch { /* Report storage failures to the editor instead of claiming recovery is available. */ }
+  lastDraftPersistence = false;
 }
 
 export type ThemePreference = 'light' | 'dark' | 'system';
@@ -158,7 +163,7 @@ export interface ConsoleLogEntry {
   requestId: string;
   method: string;
   url: string;
-  executionMode: 'backend-runner' | 'browser-direct';
+  executionMode: 'backend-runner' | 'browser-direct' | 'local-agent';
   status: 'completed' | 'failed' | 'cancelled';
   statusCode: number | null;
   totalMs: number;
@@ -178,7 +183,7 @@ interface AppState {
   setUserRole: (role: string | null) => void;
   activeWorkspaceId: string;
   activeEnvironmentId: string | null;
-  executionMode: 'backend-runner' | 'browser-direct';
+  executionMode: 'backend-runner' | 'browser-direct' | 'local-agent';
   sidebarTab: 'overview' | 'collections' | 'environments' | 'history' | 'monitors' | 'mocks';
   sidebarSearch: string;
   openTabs: RequestTab[];
@@ -199,10 +204,12 @@ interface AppState {
   toggleTheme: () => void;
   setActiveWorkspaceId: (id: string) => void;
   setActiveEnvironmentId: (id: string | null) => void;
-  setExecutionMode: (mode: 'backend-runner' | 'browser-direct') => void;
+  setExecutionMode: (mode: 'backend-runner' | 'browser-direct' | 'local-agent') => void;
   setSidebarTab: (tab: 'overview' | 'collections' | 'environments' | 'history' | 'monitors' | 'mocks') => void;
   setSidebarSearch: (search: string) => void;
   openRequestTab: (req: RequestDefinition) => void;
+  draftPersisted: boolean;
+  restoreDraft: (request: RequestDefinition) => void;
   updateActiveDraft: (updater: (prev: RequestDefinition) => RequestDefinition) => void;
   markTabSaved: (req: RequestDefinition, submittedDraft?: RequestDefinition) => void;
   closeTab: (id: string) => void;
@@ -367,6 +374,13 @@ export const useAppStore = create<AppState>((set) => {
         };
       }),
 
+    draftPersisted: true,
+    restoreDraft: (request) => set((state) => {
+      const tab = { id: request.id, draft: request, savedVersion: request.version, dirty: true };
+      const openTabs = [...state.openTabs.filter(item => item.id !== request.id), tab];
+      persistStoredTabs(openTabs, request.id);
+      return { openTabs, activeTabId: request.id, activeCollectionTabId: null, sidebarTab: 'collections', draftPersisted: lastDraftPersistence };
+    }),
     updateActiveDraft: (updater) =>
       set((state) => {
         if (!state.activeTabId) return state;
@@ -376,7 +390,7 @@ export const useAppStore = create<AppState>((set) => {
             : tab,
         );
         persistStoredTabs(nextTabs, state.activeTabId);
-        return { openTabs: nextTabs };
+        return { openTabs: nextTabs, draftPersisted: lastDraftPersistence };
       }),
 
     markTabSaved: (req, submittedDraft) =>
@@ -387,7 +401,9 @@ export const useAppStore = create<AppState>((set) => {
             : { ...tab, draft: req, savedVersion: req.version, dirty: false },
         );
         persistStoredTabs(nextTabs, state.activeTabId);
-        return { openTabs: nextTabs };
+        const owner = recoveryOwnerFromToken(getSessionToken());
+        if (owner && !nextTabs.find(tab => tab.id === req.id)?.dirty) removeRecoveryDraft(owner, req.id);
+        return { openTabs: nextTabs, draftPersisted: lastDraftPersistence };
       }),
 
     closeTab: (id) =>

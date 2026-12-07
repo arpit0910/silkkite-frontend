@@ -151,11 +151,12 @@ export function TopBar({
         <select
           aria-label="Execution mode selector"
           value={executionMode}
-          onChange={(e) => setExecutionMode(e.target.value as 'backend-runner' | 'browser-direct')}
+          onChange={(e) => setExecutionMode(e.target.value as 'backend-runner' | 'browser-direct' | 'local-agent')}
           className="hidden rounded-lg border border-[var(--pp-border)] bg-[var(--pp-surface-elevated)] px-2 py-1 text-xs text-[var(--pp-text)] lg:block"
         >
           <option value="backend-runner">Backend Runner</option>
           <option value="browser-direct">Browser Direct (CORS)</option>
+          <option value="local-agent">Paired Local Agent</option>
         </select>
 
         <button

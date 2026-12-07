@@ -34,3 +34,11 @@ Each public page has its own title, description, canonical URL, Open Graph/Twitt
 After deployment, submit `https://silkkite.arogio.com/sitemap.xml` to Google Search Console and inspect representative public URLs. This implementation does not submit to search engines or deploy the site.
 
 The homepage and `/features` share the full feature directory. All currently available platform features are free to use, as confirmed by the product owner; planned login/OTP resistance checks and fuzzing remain clearly labelled as planned. Public pages use readable mobile previews, labelled access-result rows and touch-sized controls. The mobile navigation includes direct sign-in access.
+
+## Platform admin portal
+
+`/admin` loads a separate, noindex portal for authorised platform operators. Deploy the updated `nginx.conf` (or route `/admin` to the generated `app.html` shell on your host) along with the frontend. Provision the administrator with the backend `db:seed:admin` command and `PLATFORM_ADMIN_EMAILS` setting; see the backend README. The portal provides deployment-wide statistics, searchable users, and recorded application crash reports. It shares the regular login session and does not allow user deletion or account impersonation.
+
+Browser crash reporting sends limited code-location diagnostics to this deployment's `/api/v1/crash-reports` endpoint; error messages, request bodies, URL queries and session tokens are excluded. An error boundary provides a reload action for render failures. Browser reports are best effort; backend/API outages can prevent delivery.
+
+Developer workflow additions include request preflight, paired local-agent execution, visible local draft persistence/recovery, revision restoration and downloadable collection CI workflows. The platform admin portal includes authenticator enrollment, grouped incidents, deployment health, verified backups and audit history. See the backend's `OPERATIONS.md` for setup and operational limits; set `VITE_RELEASE_ID` at build time to identify browser crash reports.

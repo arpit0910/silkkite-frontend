@@ -1,3 +1,4 @@
+import { DraftRecoveryPanel } from './components/DraftRecoveryPanel.js';
 import { useEffect, useRef, useState } from 'react';
 import { QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
 import { io, type Socket } from 'socket.io-client';
@@ -394,10 +395,12 @@ function WorkspaceShell() {
           <StatusState
             kind="offline"
             title="You are offline"
-            description="Reconnect to refresh workspace data and sync queued changes. Sensitive API data is kept in memory for this session."
+            description="Reconnect to refresh workspace data and sync queued changes. Unsaved drafts are kept on this device when browser storage is available. Save to sync them after reconnecting."
           />
         </div>
       ) : null}
+
+      {!showLanding ? <DraftRecoveryPanel /> : null}
 
       {infoPage ? (
         <InfoPages page={infoPage} onNavigate={setInfoPage} onClose={() => setInfoPage(null)} />

@@ -1529,7 +1529,7 @@ export function Sidebar({
               <StatusState
                 kind="empty"
                 title="No monitors"
-                description="Create a scheduled monitor on a collection and trigger runs on demand."
+                description="Create a monitor to run automatically on the backend, even when this browser is closed."
               />
             ) : (
               monitorsQuery.data?.items.map((mon) => (
@@ -1537,14 +1537,16 @@ export function Sidebar({
                   <div className="flex items-center justify-between gap-1">
                     <span className="truncate font-semibold text-[var(--pp-text)]">{mon.name}</span>
                     <Badge tone={mon.lastStatus === 'completed' ? 'success' : mon.lastStatus ? 'danger' : 'neutral'}>
-                      {mon.lastStatus ?? 'idle'}
+                      {mon.running ? 'running' : mon.lastStatus ?? 'scheduled'}
                     </Badge>
                   </div>
                   <div className="text-[11px] text-[var(--pp-text-muted)]">
-                    Every {mon.intervalMinutes}m {mon.lastRunAt ? `· Last: ${mon.lastRunAt.slice(11, 19)}` : ''}
+                    Every {mon.intervalMinutes}m {mon.lastRunAt ? `· Last: ${new Date(mon.lastRunAt).toLocaleString()}` : ''}
+                    {mon.nextRunAt ? <p>Next: {new Date(mon.nextRunAt).toLocaleString()}</p> : null}
+                    {mon.lastAlertStatus ? <p>Alert: {mon.lastAlertStatus}</p> : null}
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <Button size="sm" variant="secondary" onClick={() => triggerMonitorMutation.mutate(mon.id)}>
+                    <Button size="sm" variant="secondary" disabled={mon.running || triggerMonitorMutation.isPending} onClick={() => triggerMonitorMutation.mutate(mon.id)}>
                       <Play className="h-3 w-3" /> Run Now
                     </Button>
                     <Button size="sm" variant="ghost" onClick={() => deleteMonitorMutation.mutate(mon.id)}>

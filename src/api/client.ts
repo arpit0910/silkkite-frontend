@@ -103,7 +103,26 @@ async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   return data;
 }
 
+export interface PlatformOverview {
+  users: number; verifiedUsers: number; newUsers7d: number; teams: number; workspaces: number;
+  collections: number; requests: number; runs24h: number; failedRuns24h: number; crashes24h: number;
+}
+export interface PlatformUser { id: string; email: string; displayName: string; createdAt: string; verifiedAt: string | null; teamCount: number }
+export interface ApplicationCrash { releaseId?: string; requestId?: string | null; id: string; source: 'browser' | 'backend'; errorName: string; location: string; frames: string[]; createdAt: string }
+
 export const postpeckerApi = {
+  platformAdminLogin: (email: string, password: string, otp?: string) => apiFetch<{ accessToken: string }>('/platform-admin/login', { method: 'POST', body: JSON.stringify({ email, password, otp }) }),
+  platformAdminMe: () => apiFetch<{ email: string; displayName: string; mfaEnabled: boolean; mfaVerified: boolean }>('/platform-admin/me', { cache: 'no-store' }),
+  platformMfaSetup: () => apiFetch<{ secret: string; uri: string }>('/platform-admin/mfa/setup', { method: 'POST' }),
+  platformMfaConfirm: (code: string) => apiFetch<{ accessToken: string; recoveryCodes: string[] }>('/platform-admin/mfa/confirm', { method: 'POST', body: JSON.stringify({ code }) }),
+  platformHealth: () => apiFetch<{ diskFreeBytes: number; email: { attempts24h: number; failures24h: number; lastSuccess: string | null; lastFailure: string | null }; monitors: { total: number; running: number; failed: number }; database: string; process: { startedAt: string; requests: number; serverErrors: number; avgMs: number; maxMs: number; uptimeSeconds: number; memoryBytes: number; releaseId: string; recentRequests: Array<{ requestId: string; route: string; status: number; milliseconds: number; at: string }> }; backups: { lastSuccess: string | null; lastFailure: string | null; files: Array<{ name: string; bytes: number }> } }>('/platform-admin/health', { cache: 'no-store' }),
+  platformBackup: () => apiFetch<{ name: string }>('/platform-admin/backups', { method: 'POST' }),
+  platformAudit: (offset: number) => apiFetch<{ items: Array<{ id: string; actorId: string; action: string; resourceId: string; createdAt: string }>; total: number }>(`/platform-admin/audit?offset=${offset}`, { cache: 'no-store' }),
+  platformIncidents: (offset: number) => apiFetch<{ items: Array<{ fingerprint: string; source: string; errorName: string; location: string; releaseId: string; occurrences: number; firstSeen: string; lastSeen: string; status: string }>; total: number }>(`/platform-admin/incidents?offset=${offset}`, { cache: 'no-store' }),
+  platformResolveIncident: (id: string) => apiFetch<{ resolved: boolean }>(`/platform-admin/incidents/${encodeURIComponent(id)}/resolve`, { method: 'POST' }),
+  platformOverview: () => apiFetch<PlatformOverview>('/platform-admin/overview', { cache: 'no-store' }),
+  platformUsers: (search: string, offset: number) => apiFetch<{ items: PlatformUser[]; total: number }>(`/platform-admin/users?${new URLSearchParams({ search, offset: String(offset) })}`, { cache: 'no-store' }),
+  platformCrashes: (offset: number) => apiFetch<{ items: ApplicationCrash[]; total: number }>(`/platform-admin/crashes?offset=${offset}`, { cache: 'no-store' }),
   health: () => apiFetch<{ status: string }>('/health/live'),
   me: () =>
     apiFetch<{
@@ -216,6 +235,8 @@ export const postpeckerApi = {
       '/oauth2/client-credentials',
       { method: 'POST', body: JSON.stringify(payload) },
     ),
+  oauth2Refresh: (payload: { tokenUrl: string; clientId: string; clientSecret?: string; refreshToken: string; scope?: string }) =>
+    apiFetch<{ accessToken: string; refreshToken?: string; expiresAt?: string }>('/oauth2/refresh', { method: 'POST', body: JSON.stringify(payload) }),
   oauth2PkceStart: (payload: {
     authorizationUrl: string;
     clientId: string;
@@ -692,6 +713,9 @@ export const postpeckerApi = {
         enabled: boolean;
         lastRunAt: string | null;
         lastStatus: string | null;
+        nextRunAt: string | null;
+        running: boolean;
+        lastAlertStatus: string | null;
       }>;
     }>(`/monitors?workspaceId=${encodeURIComponent(workspaceId)}`),
   createMonitor: (payload: { workspaceId: string; collectionId: string; name: string; intervalMinutes: number; alertWebhookUrl?: string }) =>
@@ -708,7 +732,7 @@ export const postpeckerApi = {
     ),
 
   listRevisions: (requestId: string) =>
-    apiFetch<{ items: Array<{ id: string; version: number; authorEmail: string; createdAt: string }> }>(
+    apiFetch<{ items: Array<{ id: string; version: number; authorEmail: string; createdAt: string; snapshot: unknown }> }>(
       `/requests/${encodeURIComponent(requestId)}/revisions`,
     ),
   listComments: (requestId: string) =>
@@ -1370,7 +1394,7 @@ export async function executeBrowserDirect(
             : {
               category: 'transport',
               code: 'BROWSER_FETCH_CORS_OR_NETWORK',
-              message: `${errMsg} — Browser-direct execution is subject to CORS and private-network restrictions. Switch to Backend Runner for unrestricted API testing.`,
+              message: `${errMsg} — Browser Direct is subject to CORS and local-network permissions. Check the API’s CORS settings and browser permissions. Backend Runner is an option for public APIs; a hosted runner cannot reach your computer’s localhost.`,
             },
       startedAt,
       finishedAt: new Date().toISOString(),

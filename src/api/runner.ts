@@ -1,12 +1,14 @@
+import { freshOAuthAuth, clearOAuthSessions } from './oauth-session.js';
+import { executeLocalAgent, unpairLocalAgent } from './local-agent.js';
 import type { Environment, RequestDefinition, RunResult } from '../contracts/index.js';
 import { useAppStore } from '../store/useAppStore.js';
-import { executeBrowserDirect, postpeckerApi } from './client.js';
+import { ApiClientError, executeBrowserDirect, postpeckerApi } from './client.js';
 
 const activeControllers = new Map<string, AbortController>();
 
 export interface RunRequestOptions {
   request: RequestDefinition;
-  executionMode: 'backend-runner' | 'browser-direct';
+  executionMode: 'backend-runner' | 'browser-direct' | 'local-agent';
   environmentId?: string;
   environmentVariables: Environment['variables'];
   collectionVariables?: Environment['variables'];
@@ -69,8 +71,18 @@ export async function executeRequestRun(options: RunRequestOptions): Promise<Run
   useAppStore.getState().setSending(request.id, true);
 
   try {
+    if (requestWithCookies.auth.type === 'oauth2') {
+      requestWithCookies = { ...requestWithCookies, auth: await freshOAuthAuth(requestWithCookies.auth, controller.signal) };
+      if (controller.signal.aborted || useAppStore.getState().sessionToken !== sessionAtStart) return null;
+    }
     const result =
-      executionMode === 'browser-direct'
+      executionMode === 'local-agent'
+        ? await (async () => {
+            const [tree, workspaces] = await Promise.all([postpeckerApi.listWorkspaceTree(request.workspaceId), postpeckerApi.listWorkspaces()]);
+            if (controller.signal.aborted || useAppStore.getState().sessionToken !== sessionAtStart) return null;
+            return executeLocalAgent({ request: requestWithCookies, executionMode: 'local-agent', environmentId, environmentVariables, collectionVariables, globalVariables: resolvedGlobals, iterationData: {}, collectionAuth: tree.items.find(col => col.id === request.collectionId)?.auth, workspaceAuth: workspaces.items.find(ws => ws.id === request.workspaceId)?.defaultAuth }, controller.signal);
+          })()
+        : executionMode === 'browser-direct'
         ? await executeBrowserDirect(
             requestWithCookies,
             [...resolvedGlobals, ...collectionVariables, ...environmentVariables],
@@ -88,7 +100,7 @@ export async function executeRequestRun(options: RunRequestOptions): Promise<Run
             },
             controller.signal,
           );
-    if (useAppStore.getState().sessionToken !== sessionAtStart) return null;
+    if (!result || useAppStore.getState().sessionToken !== sessionAtStart) return null;
     if (request.settings.storeCookies && targetHost && result.cookies?.length) {
       useAppStore.getState().mergeResponseCookies(targetHost, result.cookies);
     }
@@ -113,7 +125,7 @@ export async function executeRequestRun(options: RunRequestOptions): Promise<Run
     onComplete?.();
     return result;
   } catch (err) {
-    if (useAppStore.getState().sessionToken !== sessionAtStart) return null;
+    if ( useAppStore.getState().sessionToken !== sessionAtStart) return null;
     const aborted = controller.signal.aborted;
     const fallback: RunResult = {
       runId: `err-${Date.now()}`,
@@ -134,7 +146,7 @@ export async function executeRequestRun(options: RunRequestOptions): Promise<Run
       consoleOutput: [],
       error: {
         category: aborted ? 'cancelled' : 'transport',
-        code: aborted ? 'REQUEST_CANCELLED' : 'EXECUTION_FAILED',
+        code: aborted ? 'REQUEST_CANCELLED' : err instanceof ApiClientError ? `BACKEND_HTTP_${err.status}` : 'EXECUTION_FAILED',
         message: aborted ? 'Request cancelled' : err instanceof Error ? err.message : 'Execution failed',
       },
       startedAt: new Date().toISOString(),
@@ -171,5 +183,5 @@ export function cancelAllRequestRuns(): void {
 
 // Pending responses must not repopulate the next user's session.
 useAppStore.subscribe((state, previous) => {
-  if (state.sessionToken !== previous.sessionToken) cancelAllRequestRuns();
+  if (state.sessionToken !== previous.sessionToken) { cancelAllRequestRuns(); unpairLocalAgent(); clearOAuthSessions(); }
 });

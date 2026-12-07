@@ -10,7 +10,7 @@ export function getPageSeo(path: string, origin = SITE_ORIGIN) {
     throw new Error('VITE_SITE_URL must be an HTTP(S) origin without a path, credentials, query or fragment.');
   }
   const publicPage = isPublicPath(path);
-  const meta = publicPage ? PUBLIC_PAGES[path] : { title: path === '/home' ? 'Workspace | SilkKite' : 'Page Not Found | SilkKite', description: 'Build and test your APIs with SilkKite.' };
+  const meta = publicPage ? PUBLIC_PAGES[path] : { title: path === '/home' ? 'Workspace | SilkKite' : path === '/admin' ? 'Platform Admin | SilkKite' : 'Page Not Found | SilkKite', description: 'Build and test your APIs with SilkKite.' };
   return { ...meta, canonical: new URL(path, url).href, image: new URL('/social-preview.png', url).href, indexable: publicPage };
 }
 
