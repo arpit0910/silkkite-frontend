@@ -43,7 +43,8 @@ export function DocsPortal({ token, onBack }: DocsPortalProps) {
     setError(null);
     const apiBase = import.meta.env.VITE_API_BASE_URL || '/api/v1';
     const qs = selectedVersion ? `?version=${encodeURIComponent(selectedVersion)}` : '';
-    fetch(`${apiBase}/shared/${encodeURIComponent(token)}${qs}`)
+    const sharedPath = token.startsWith('domain/') ? `shared/domain/${encodeURIComponent(token.slice(7))}` : `shared/${encodeURIComponent(token)}`;
+    fetch(`${apiBase}/${sharedPath}${qs}`)
       .then(async (res) => {
         if (!res.ok) throw new Error(`Shared docs not found (HTTP ${res.status})`);
         return (await res.json()) as { collection: Collection; requests: RequestDefinition[]; hub?: HubMeta };
@@ -152,16 +153,16 @@ export function DocsPortal({ token, onBack }: DocsPortalProps) {
       style={brandAccent ? ({ '--pp-accent': brandAccent } as React.CSSProperties) : undefined}
     >
       {hub?.branding?.customCss && <style>{hub.branding.customCss}</style>}
-      <header className="flex h-12 shrink-0 items-center justify-between border-b border-[var(--pp-border)] bg-[var(--pp-surface)] px-4">
-        <div className="flex items-center gap-3">
+      <header className="flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-2 py-2 border-b border-[var(--pp-border)] bg-[var(--pp-surface)] px-4">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
           <Button size="sm" variant="ghost" onClick={onBack}>
             <ArrowLeft className="h-3.5 w-3.5" /> Back
           </Button>
           {hub?.branding?.logoUrl && (
             <img src={hub.branding.logoUrl} alt={brandTitle} className="h-6 w-6 rounded object-contain" />
           )}
-          <span className="text-sm font-bold text-[var(--pp-text)]">{brandTitle}</span>
-          <Badge tone="info">API Reference</Badge>
+          <span className="min-w-0 break-words text-sm font-bold text-[var(--pp-text)]">{brandTitle}</span>
+          <span className="hidden sm:inline"><Badge tone="info">API Reference</Badge></span>
           {hub?.versions && hub.versions.length > 0 && (
             <select
               value={selectedVersion || hub.activeVersion || hub.versions[0]?.version}
@@ -187,8 +188,8 @@ export function DocsPortal({ token, onBack }: DocsPortalProps) {
         </div>
       </header>
 
-      <div className="flex min-h-0 flex-1 overflow-hidden">
-        <aside className="flex w-72 shrink-0 flex-col border-r border-[var(--pp-border)] bg-[var(--pp-surface)] p-3">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
+        <aside className="flex max-h-48 w-full shrink-0 flex-col border-b border-[var(--pp-border)] bg-[var(--pp-surface)] p-3 md:max-h-none md:w-72 md:border-b-0 md:border-r">
           <div className="relative mb-3">
             <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-[var(--pp-text-muted)]" />
             <input
@@ -218,9 +219,9 @@ export function DocsPortal({ token, onBack }: DocsPortalProps) {
           </div>
         </aside>
 
-        <main className="flex-1 overflow-y-auto p-6">
+        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto p-4 sm:p-6">
           {!activeReq ? (
-            <StatusState kind="empty" title="No endpoints found" description="Try clearing your search filter." />
+            <StatusState kind="empty" title="No endpoints found" description={requests.length ? 'Try clearing your search filter.' : 'This published collection has no endpoints yet.'} />
           ) : (
             <div className="mx-auto grid max-w-5xl gap-6 lg:grid-cols-2">
               <div className="space-y-4">
@@ -229,7 +230,7 @@ export function DocsPortal({ token, onBack }: DocsPortalProps) {
                     <Badge tone={methodTone(activeReq.method)}>{activeReq.method}</Badge>
                     <h1 className="m-0 text-lg font-bold text-[var(--pp-text)]">{activeReq.name}</h1>
                   </div>
-                  <p className="m-0 font-mono text-xs text-[var(--pp-text-muted)]">{activeReq.urlTemplate}</p>
+                  <p className="m-0 break-words font-mono text-xs text-[var(--pp-text-muted)] [overflow-wrap:anywhere]">{activeReq.urlTemplate}</p>
                   {activeReq.documentation ? (
                     <p className="m-0 text-xs leading-relaxed text-[var(--pp-text-muted)]">
                       {activeReq.documentation}

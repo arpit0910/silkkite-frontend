@@ -1,3 +1,4 @@
+import { LocalAgentPairing } from './LocalAgentPairing.js';
 import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { X } from 'lucide-react';
@@ -34,8 +35,7 @@ export function WorkspaceModal({ workspaces }: WorkspaceModalProps) {
   const [certHost, setCertHost] = useState('');
   const [certPem, setCertPem] = useState('');
   const [keyPem, setKeyPem] = useState('');
-  const [tunnels, setTunnels] = useState<Array<{ id: string; name: string; localTarget: string; token: string }>>([]);
-  const [tunnelTarget, setTunnelTarget] = useState('http://localhost:3000');
+  const [certsLoading, setCertsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -44,9 +44,13 @@ export function WorkspaceModal({ workspaces }: WorkspaceModalProps) {
     setVisibility(workspace.visibility);
     setDefaultAuth(workspace.defaultAuth ?? { type: 'none' });
     setError(null);
-    void postpeckerApi.listCertificates(workspace.id).then((r) => setCerts(r.items)).catch(() => {});
-    void postpeckerApi.listTunnels(workspace.id).then((r) => setTunnels(r.items)).catch(() => {});
+    let current = true;
+    setCerts([]); setCertsLoading(true);
+    void postpeckerApi.listCertificates(workspace.id).then(r => { if (current) setCerts(r.items); }).catch(err => { if (current) setError(err instanceof Error ? err.message : 'Could not load certificates. Reopen settings to retry.'); }).finally(() => { if (current) setCertsLoading(false); });
+    return () => { current = false; };
   }, [workspace, workspaceModalOpen]);
+
+  const settingsAction = useMutation({ mutationFn: (action: () => Promise<void>) => action(), onMutate: () => setError(null), onError: (err) => setError(err instanceof Error ? err.message : 'The settings action failed. Try again.') });
 
   const saveMutation = useMutation({
     mutationFn: async () => {
@@ -369,8 +373,8 @@ export function WorkspaceModal({ workspaces }: WorkspaceModalProps) {
               <Button
                 size="sm"
                 variant="secondary"
-                disabled={!workspace || !certHost.trim()}
-                onClick={async () => {
+                disabled={!workspace || !certHost.trim() || settingsAction.isPending || certsLoading}
+                onClick={() => settingsAction.mutate(async () => {
                   if (!workspace) return;
                   await postpeckerApi.createCertificate({
                     workspaceId: workspace.id,
@@ -383,21 +387,23 @@ export function WorkspaceModal({ workspaces }: WorkspaceModalProps) {
                   setKeyPem('');
                   const r = await postpeckerApi.listCertificates(workspace.id);
                   setCerts(r.items);
-                }}
+                })}
               >
                 Add mTLS Certificate
               </Button>
             </div>
+            {certsLoading ? <p role="status">Loading certificates…</p> : null}
             {certs.map((c) => (
               <div key={c.id} className="flex items-center justify-between rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1 text-[11px]">
                 <span className="font-mono text-[var(--pp-text)]">{c.hostPattern}</span>
                 <button
                   type="button"
-                  onClick={async () => {
+                  disabled={settingsAction.isPending}
+                  onClick={() => settingsAction.mutate(async () => {
                     if (!workspace) return;
                     await postpeckerApi.deleteCertificate(c.id, workspace.id);
                     setCerts((prev) => prev.filter((item) => item.id !== c.id));
-                  }}
+                  })}
                   className="text-rose-500 hover:underline"
                 >
                   Remove
@@ -406,50 +412,11 @@ export function WorkspaceModal({ workspaces }: WorkspaceModalProps) {
             ))}
           </div>
 
-          <div className="space-y-2 rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3">
-            <div className="font-semibold text-[var(--pp-text)]">Local Agent Tunnel (Private / VPN APIs)</div>
-            <div className="flex items-center gap-2">
-              <input
-                type="url"
-                placeholder="http://localhost:3000"
-                value={tunnelTarget}
-                onChange={(e) => setTunnelTarget(e.target.value)}
-                className="flex-1 rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1 font-mono text-[var(--pp-text)]"
-              />
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={!workspace}
-                onClick={async () => {
-                  if (!workspace) return;
-                  await postpeckerApi.registerTunnel({
-                    workspaceId: workspace.id,
-                    name: 'Local CLI Tunnel',
-                    localTarget: tunnelTarget.trim() || 'http://localhost:3000',
-                  });
-                  const r = await postpeckerApi.listTunnels(workspace.id);
-                  setTunnels(r.items);
-                }}
-              >
-                Create Tunnel Token
-              </Button>
-            </div>
-            {tunnels.map((t) => (
-              <div key={t.id} className="flex items-center justify-between rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1 text-[11px]">
-                <span className="font-mono text-[var(--pp-text)]">{t.localTarget} · {t.token}</span>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await postpeckerApi.deleteTunnel(t.id);
-                    setTunnels((prev) => prev.filter((item) => item.id !== t.id));
-                  }}
-                  className="text-rose-500 hover:underline"
-                >
-                  Revoke
-                </button>
-              </div>
-            ))}
-          </div>
+          <section className="space-y-2 border-t border-[var(--pp-border)] pt-3" aria-label="Local API access">
+            <h3 className="font-semibold text-[var(--pp-text)]">Local API access</h3>
+            <LocalAgentPairing />
+            <Button size="sm" onClick={() => { useAppStore.getState().setExecutionMode('local-agent'); setWorkspaceModalOpen(false); }}>Use local agent in request editor</Button>
+          </section>
 
           {error ? (
             <div role="alert" className="rounded border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-rose-400">

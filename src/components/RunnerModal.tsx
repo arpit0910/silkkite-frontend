@@ -1,3 +1,4 @@
+import { useMutation } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import type { Collection, Environment, RequestDefinition } from '../contracts/index.js';
 import { Badge, Button } from '../ui/index.js';
@@ -35,6 +36,7 @@ export function RunnerModal({ collections, requests, environments }: RunnerModal
   const [runners, setRunners] = useState<Array<{ id: string; name: string; region: string; maxVUs: number; status: string }>>([]);
   const [newRunnerName, setNewRunnerName] = useState('Worker US-East');
   const [newRunnerRegion, setNewRunnerRegion] = useState('us-east-1');
+  const [newRunnerEndpoint, setNewRunnerEndpoint] = useState('local://worker');
   const [isRunning, setIsRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [summary, setSummary] = useState<Awaited<ReturnType<typeof postpeckerApi.runCollection>> | null>(null);
@@ -43,8 +45,14 @@ export function RunnerModal({ collections, requests, environments }: RunnerModal
 
   useEffect(() => {
     if (!runnerCollectionId || !activeWorkspaceId || mode !== 'load') return;
-    void postpeckerApi.listRunners(activeWorkspaceId).then((res) => setRunners(res.items)).catch(() => {});
+    void postpeckerApi.listRunners(activeWorkspaceId).then((res) => setRunners(res.items)).catch(err => setError(err instanceof Error ? err.message : 'Could not load workers. Reopen Load testing to retry.'));
   }, [runnerCollectionId, activeWorkspaceId, mode]);
+
+  const registerWorker = useMutation({ mutationFn: async () => {
+    setError(null);
+    await postpeckerApi.registerRunner({ workspaceId: activeWorkspaceId, name: newRunnerName.trim() || 'Worker', region: newRunnerRegion.trim() || 'local', endpointUrl: newRunnerEndpoint.trim() || 'local://worker', maxVUs: 50 });
+    setRunners((await postpeckerApi.listRunners(activeWorkspaceId)).items);
+  }, onError: err => setError(err instanceof Error ? err.message : 'Could not register worker. Check the endpoint and try again.') });
 
   if (!runnerCollectionId) return null;
 
@@ -283,30 +291,22 @@ export function RunnerModal({ collections, requests, environments }: RunnerModal
                 onChange={(e) => setNewRunnerRegion(e.target.value)}
                 className="rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1 text-[var(--pp-text)]"
               />
+              <label className="min-w-0 flex-1">Worker endpoint<input type="text" value={newRunnerEndpoint} onChange={event => setNewRunnerEndpoint(event.target.value)} placeholder="https://worker.example.com" className="mt-1 block w-full rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1 text-[var(--pp-text)]" /></label>
               <Button
                 size="sm"
                 variant="secondary"
-                onClick={async () => {
-                  if (!activeWorkspaceId) return;
-                  await postpeckerApi.registerRunner({
-                    workspaceId: activeWorkspaceId,
-                    name: newRunnerName || 'Worker',
-                    region: newRunnerRegion || 'local',
-                    endpointUrl: 'local://worker',
-                    maxVUs: 100,
-                  });
-                  const res = await postpeckerApi.listRunners(activeWorkspaceId);
-                  setRunners(res.items);
-                }}
+                disabled={registerWorker.isPending}
+                onClick={() => registerWorker.mutate()}
               >
-                + Register Worker
+                {registerWorker.isPending ? 'Registering…' : 'Register worker'}
               </Button>
             </div>
+            <p className="text-[var(--pp-text-muted)]">local://worker runs another concurrent pool on this backend. Remote endpoints need a deployed SilkKite worker with access to the same collection data, an operator-approved origin, and a heartbeat every 30 seconds. Each worker supports up to 50 VUs. Runs fail if online capacity is insufficient.</p>
             {runners.length > 0 && (
               <div className="flex flex-wrap gap-1.5">
                 {runners.map((r) => (
                   <Badge key={r.id} tone="info">
-                    {r.name} ({r.region} · {r.maxVUs} VUs)
+                    {r.name} ({r.region} · {Math.min(50, r.maxVUs)} VUs · {r.status})
                   </Badge>
                 ))}
               </div>

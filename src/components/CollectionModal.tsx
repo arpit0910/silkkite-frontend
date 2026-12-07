@@ -154,6 +154,8 @@ export function CollectionEditor({
     postScript !== (collection.scripts?.postResponse?.code ?? '') ||
     scriptsApproved !== origApproved;
 
+  const remoteAction = useMutation({ mutationFn: (action: () => Promise<void>) => action(), onMutate: () => { setError(null); setBulkNote(null); }, onError: (err) => setError(err instanceof Error ? err.message : 'The action failed. Try again.') });
+
   const saveMutation = useMutation({
     mutationFn: async () => {
       if (!collection) return;
@@ -659,14 +661,14 @@ export function CollectionEditor({
                 <Button
                   size="sm"
                   variant="primary"
-                  onClick={async () => {
+                  onClick={() => { if (!remoteAction.isPending) remoteAction.mutate(async () => {
                     const res = await postpeckerApi.generateSdk(collection.id, {
                       language: sdkLang,
                       packageName: sdkPackageName || undefined,
                     });
                     setSdkResult(res);
                     setSdkActiveFile(0);
-                  }}
+                  }); }}
                 >
                   Generate Client SDK
                 </Button>
@@ -745,7 +747,7 @@ export function CollectionEditor({
                 />
                 <input
                   type="password"
-                  placeholder="Personal Access Token (optional for local snapshot)"
+                  placeholder="Provider access token (required for push and pull)"
                   value={gitToken}
                   onChange={(e) => setGitToken(e.target.value)}
                   className="md:col-span-2 rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2.5 py-1.5 text-xs text-[var(--pp-text)]"
@@ -754,17 +756,17 @@ export function CollectionEditor({
                   <Button
                     size="sm"
                     variant="secondary"
-                    onClick={async () => {
+                    onClick={() => { if (!remoteAction.isPending) remoteAction.mutate(async () => {
                       const res = await postpeckerApi.listGitSync(activeWorkspaceId);
                       setGitConnections(res.items.filter((c) => c.collectionId === collection.id));
-                    }}
+                    }); }}
                   >
                     Refresh
                   </Button>
                   <Button
                     size="sm"
                     variant="primary"
-                    onClick={async () => {
+                    onClick={() => { if (!remoteAction.isPending) remoteAction.mutate(async () => {
                       setError(null);
                       try {
                         await postpeckerApi.connectGitSync({
@@ -782,7 +784,7 @@ export function CollectionEditor({
                       } catch (err) {
                         setError(err instanceof Error ? err.message : String(err));
                       }
-                    }}
+                    }); }}
                   >
                     Connect Repository
                   </Button>
@@ -807,7 +809,7 @@ export function CollectionEditor({
                     <Button
                       size="sm"
                       variant="ghost"
-                      onClick={async () => {
+                      onClick={() => { if (!remoteAction.isPending) remoteAction.mutate(async () => {
                         const d = await postpeckerApi.diffGitSync(conn.id);
                         setGitDiffPreview(
                           `+${d.diff.added} / -${d.diff.removed} lines\n` +
@@ -816,38 +818,38 @@ export function CollectionEditor({
                               .map((h) => `${h.type === 'add' ? '+' : h.type === 'remove' ? '-' : ' '} ${h.line}`)
                               .join('\n'),
                         );
-                      }}
+                      }); }}
                     >
                       Diff
                     </Button>
                     <Button
                       size="sm"
                       variant="secondary"
-                      onClick={async () => {
+                      onClick={() => { if (!remoteAction.isPending) remoteAction.mutate(async () => {
                         const r = await postpeckerApi.pullGitSync(conn.id);
                         queryClient.invalidateQueries({ queryKey: ['workspace-tree', activeWorkspaceId] });
                         setBulkNote(`Pulled ${r.updatedRequests} request(s) from Git.`);
-                      }}
+                      }); }}
                     >
-                      Pull
+                      Merge from remote
                     </Button>
                     <Button
                       size="sm"
                       variant="primary"
-                      onClick={async () => {
+                      onClick={() => { if (!remoteAction.isPending) remoteAction.mutate(async () => {
                         const r = await postpeckerApi.pushGitSync(conn.id);
-                        setBulkNote(`Pushed (${r.remoteStatus}, sha: ${r.commitSha.slice(0, 8)}).`);
-                      }}
+                        setBulkNote(`Pushed to ${conn.provider}${r.commitSha ? ` · commit ${r.commitSha.slice(0, 8)}` : ''}.`);
+                      }); }}
                     >
                       Push
                     </Button>
                     <Button
                       size="sm"
                       variant="ghost"
-                      onClick={async () => {
+                      onClick={() => { if (!remoteAction.isPending) remoteAction.mutate(async () => {
                         await postpeckerApi.deleteGitSync(conn.id);
                         setGitConnections((prev) => prev.filter((item) => item.id !== conn.id));
-                      }}
+                      }); }}
                     >
                       Disconnect
                     </Button>
@@ -914,7 +916,7 @@ export function CollectionEditor({
                   <Button
                     size="sm"
                     variant="secondary"
-                    onClick={async () => {
+                    onClick={() => { if (!remoteAction.isPending) remoteAction.mutate(async () => {
                       const exported = await postpeckerApi.exportStaticDocs(collection.id, {
                         title: docsTitle || collection.name,
                         accentColor: docsAccent,
@@ -928,14 +930,14 @@ export function CollectionEditor({
                       a.click();
                       URL.revokeObjectURL(url);
                       setBulkNote(`Downloaded static docs bundle: ${exported.filename}`);
-                    }}
+                    }); }}
                   >
                     Download Static HTML
                   </Button>
                   <Button
                     size="sm"
                     variant="primary"
-                    onClick={async () => {
+                    onClick={() => { if (!remoteAction.isPending) remoteAction.mutate(async () => {
                       const res = await postpeckerApi.shareCollection(collection.id, {
                         branding: {
                           title: docsTitle || collection.name,
@@ -949,11 +951,11 @@ export function CollectionEditor({
                       if (docsCustomDomain.trim()) {
                         await postpeckerApi.registerDocsDomain(collection.id, docsCustomDomain.trim(), res.token);
                       }
-                      const url = `${window.location.origin}/docs/${res.token}`;
+                      const url = docsCustomDomain.trim() ? `${window.location.origin}/docs/domain/${docsCustomDomain.trim().toLowerCase()}` : `${window.location.origin}/docs/${res.token}`;
                       setDocsShareUrl(url);
-                      void navigator.clipboard.writeText(url);
-                      setBulkNote(`Branded Docs Hub published & copied: ${url}`);
-                    }}
+                      try { await navigator.clipboard.writeText(url); } catch { /* The published URL remains visible when clipboard permission is denied. */ }
+                      setBulkNote(docsCustomDomain.trim() ? `Docs published. Domain mapping saved across restarts. Preview: ${url}. Point your domain to your deployment and configure HTTPS and a reverse proxy to this preview path before using https://${docsCustomDomain.trim()}.` : `Docs published: ${url}`);
+                    }); }}
                   >
                     Publish Branded Docs Hub
                   </Button>
@@ -984,10 +986,10 @@ export function CollectionEditor({
                 <Button
                   size="sm"
                   variant="primary"
-                  onClick={async () => {
+                  onClick={() => { if (!remoteAction.isPending) remoteAction.mutate(async () => {
                     const g = await postpeckerApi.getCollectionDependencyGraph(collection.id);
                     setDepGraph(g);
-                  }}
+                  }); }}
                 >
                   Analyze Dependencies
                 </Button>
@@ -1067,7 +1069,7 @@ export function CollectionEditor({
                   <Button
                     size="sm"
                     variant="secondary"
-                    onClick={async () => {
+                    onClick={() => { if (!remoteAction.isPending) remoteAction.mutate(async () => {
                       const colReqs = requests.filter((r) => r.collectionId === collection.id);
                       const unapproved = colReqs.filter(
                         (r) => !r.scripts.preRequest.approved || !r.scripts.postResponse.approved,
@@ -1084,78 +1086,78 @@ export function CollectionEditor({
                       );
                       queryClient.invalidateQueries({ queryKey: ['workspace-tree', activeWorkspaceId] });
                       setBulkNote(`Approved scripts on ${unapproved.length} request(s).`);
-                    }}
+                    }); }}
                   >
                     Approve All Scripts
                   </Button>
                   <Button
                     size="sm"
                     variant="secondary"
-                    onClick={async () => {
+                    onClick={() => { if (!remoteAction.isPending) remoteAction.mutate(async () => {
                       const res = await postpeckerApi.exportCollection(collection.id, 'openapi-3');
                       setExportPreview(JSON.stringify(res.document, null, 2));
-                    }}
+                    }); }}
                   >
                     Export OpenAPI 3.0
                   </Button>
                   <Button
                     size="sm"
                     variant="ghost"
-                    onClick={async () => {
+                    onClick={() => { if (!remoteAction.isPending) remoteAction.mutate(async () => {
                       const forked = await postpeckerApi.forkCollection(collection.id, activeWorkspaceId);
                       queryClient.invalidateQueries({ queryKey: ['workspace-tree', activeWorkspaceId] });
                       setBulkNote(`Forked as "${forked.name}".`);
-                    }}
+                    }); }}
                   >
                     Fork Collection
                   </Button>
                   <Button
                     size="sm"
                     variant="ghost"
-                    onClick={async () => {
+                    onClick={() => { if (!remoteAction.isPending) remoteAction.mutate(async () => {
                       const res = await postpeckerApi.exportCollection(collection.id, 'postman-v2.1');
                       setExportPreview(JSON.stringify(res.document, null, 2));
-                    }}
+                    }); }}
                   >
                     Export Postman v2.1
                   </Button>
                   <Button
                     size="sm"
                     variant="secondary"
-                    onClick={async () => {
+                    onClick={() => { if (!remoteAction.isPending) remoteAction.mutate(async () => {
                       const res = await postpeckerApi.scanCollectionSecrets(collection.id);
                       setScanFindings(res.findings);
-                    }}
+                    }); }}
                   >
                     Scan Secrets
                   </Button>
                   <Button
                     size="sm"
                     variant="secondary"
-                    onClick={async () => {
+                    onClick={() => { if (!remoteAction.isPending) remoteAction.mutate(async () => {
                       const res = await postpeckerApi.lintCollectionGovernance(collection.id);
                       setGovernanceResult(res);
-                    }}
+                    }); }}
                   >
                     Governance Lint
                   </Button>
                   <Button
                     size="sm"
                     variant="ghost"
-                    onClick={async () => {
+                    onClick={() => { if (!remoteAction.isPending) remoteAction.mutate(async () => {
                       await postpeckerApi.publishToCatalog(collection.id);
                       setBulkNote('Published collection to Private API Network Catalog.');
-                    }}
+                    }); }}
                   >
                     Publish to Catalog
                   </Button>
                   <Button
                     size="sm"
                     variant="ghost"
-                    onClick={async () => {
+                    onClick={() => { if (!remoteAction.isPending) remoteAction.mutate(async () => {
                       const res = await postpeckerApi.listCollectionPrs(collection.id);
                       setPrs(res.items);
-                    }}
+                    }); }}
                   >
                     Pull Requests
                   </Button>
@@ -1163,7 +1165,7 @@ export function CollectionEditor({
                     <Button
                       size="sm"
                       variant="ghost"
-                      onClick={async () => {
+                      onClick={() => { if (!remoteAction.isPending) remoteAction.mutate(async () => {
                         const target = collections.find((c) => c.id !== collection.id);
                         if (!target) return;
                         await postpeckerApi.createCollectionPr(collection.id, {
@@ -1173,7 +1175,7 @@ export function CollectionEditor({
                         const res = await postpeckerApi.listCollectionPrs(collection.id);
                         setPrs(res.items);
                         setBulkNote(`Created Pull Request into "${target.name}".`);
-                      }}
+                      }); }}
                     >
                       Open PR
                     </Button>
@@ -1218,7 +1220,7 @@ export function CollectionEditor({
                         <Button
                           size="sm"
                           variant="primary"
-                          onClick={async () => {
+                          onClick={() => { if (!remoteAction.isPending) remoteAction.mutate(async () => {
                             try {
                               await postpeckerApi.refreshCollection(collection.id, {
                                 content: refreshContent,
@@ -1231,7 +1233,7 @@ export function CollectionEditor({
                             } catch (err) {
                               setError(err instanceof Error ? err.message : 'Failed to apply refresh');
                             }
-                          }}
+                          }); }}
                         >
                           Apply Refresh
                         </Button>
@@ -1275,12 +1277,12 @@ export function CollectionEditor({
                               <Button
                                 size="sm"
                                 variant="ghost"
-                                onClick={async () => {
+                                onClick={() => { if (!remoteAction.isPending) remoteAction.mutate(async () => {
                                   await postpeckerApi.removeCollectionJoinedMember(collection.id, jm.userId);
                                   queryClient.invalidateQueries({
                                     queryKey: ['collection-joined-members', collection.id],
                                   });
-                                }}
+                                }); }}
                               >
                                 Remove
                               </Button>
@@ -1306,12 +1308,12 @@ export function CollectionEditor({
                             <Button
                               size="sm"
                               variant="primary"
-                              onClick={async () => {
+                              onClick={() => { if (!remoteAction.isPending) remoteAction.mutate(async () => {
                                 await postpeckerApi.mergeCollectionPr(pr.id);
                                 const next = await postpeckerApi.listCollectionPrs(collection.id);
                                 setPrs(next.items);
                                 queryClient.invalidateQueries({ queryKey: ['workspace-tree', activeWorkspaceId] });
-                              }}
+                              }); }}
                             >
                               Approve &amp; Merge
                             </Button>
@@ -1395,6 +1397,7 @@ export function CollectionEditor({
             </div>
           ) : null}
 
+          {remoteAction.isPending ? <p role="status" className="text-sm text-[var(--pp-text-muted)]">Completing action…</p> : null}
           {error ? (
             <div role="alert" className="rounded border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-rose-700 dark:text-rose-400">
               {error}

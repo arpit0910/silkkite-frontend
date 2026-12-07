@@ -6,6 +6,9 @@ const sessions = new Map<string, { token: Token; clientSecret?: string; pending?
 const key = (auth: OAuth) => JSON.stringify([auth.tokenUrl, auth.clientId, auth.scope, auth.grantType]);
 export function rememberOAuthSession(auth: OAuth, token: Token, clientSecret?: string) { sessions.set(key(auth), { token, clientSecret }); }
 export function clearOAuthSessions() { sessions.clear(); }
+export function hasManagedOAuthSession(auth?: AuthConfig): boolean {
+  return auth ? auth.type === 'oauth2' && sessions.has(key(auth)) : sessions.size > 0;
+}
 export function oauthSessionStatus(auth: OAuth) { const value = sessions.get(key(auth)); return value ? value.token.expiresAt ? `Token expires ${new Date(value.token.expiresAt).toLocaleString()}. Refresh is managed for this browser session.` : 'Token available for this browser session; expiry was not supplied by the provider.' : 'Get a token to enable automatic expiry checks and refresh for this browser session.'; }
 export async function freshOAuthAuth(auth: AuthConfig, signal?: AbortSignal): Promise<AuthConfig> {
   if (auth.type !== 'oauth2') return auth;

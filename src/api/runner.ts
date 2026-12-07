@@ -1,6 +1,6 @@
-import { freshOAuthAuth, clearOAuthSessions } from './oauth-session.js';
+import { freshOAuthAuth, clearOAuthSessions, hasManagedOAuthSession } from './oauth-session.js';
 import { executeLocalAgent, unpairLocalAgent } from './local-agent.js';
-import type { Environment, RequestDefinition, RunResult } from '../contracts/index.js';
+import type { AuthConfig, Environment, RequestDefinition, RunResult } from '../contracts/index.js';
 import { useAppStore } from '../store/useAppStore.js';
 import { ApiClientError, executeBrowserDirect, postpeckerApi } from './client.js';
 
@@ -71,17 +71,30 @@ export async function executeRequestRun(options: RunRequestOptions): Promise<Run
   useAppStore.getState().setSending(request.id, true);
 
   try {
+    let collectionAuth: AuthConfig | undefined;
+    let workspaceAuth: AuthConfig | undefined;
+    // Resolve inheritance only when pairing needs it or a managed token may apply.
+    // Ordinary backend sends still dispatch synchronously before their first await.
+    if (executionMode === 'local-agent' || (requestWithCookies.auth.type === 'inherit' && hasManagedOAuthSession())) {
+      const [tree, workspaces] = await Promise.all([
+        postpeckerApi.listWorkspaceTree(request.workspaceId),
+        postpeckerApi.listWorkspaces(),
+      ]);
+      if (controller.signal.aborted || useAppStore.getState().sessionToken !== sessionAtStart) return null;
+      collectionAuth = tree.items.find(col => col.id === request.collectionId)?.auth;
+      workspaceAuth = workspaces.items.find(ws => ws.id === request.workspaceId)?.defaultAuth;
+      const inheritedAuth = collectionAuth && collectionAuth.type !== 'inherit' ? collectionAuth : workspaceAuth;
+      if (requestWithCookies.auth.type === 'inherit' && inheritedAuth && hasManagedOAuthSession(inheritedAuth)) {
+        requestWithCookies = { ...requestWithCookies, auth: inheritedAuth };
+      }
+    }
     if (requestWithCookies.auth.type === 'oauth2') {
       requestWithCookies = { ...requestWithCookies, auth: await freshOAuthAuth(requestWithCookies.auth, controller.signal) };
       if (controller.signal.aborted || useAppStore.getState().sessionToken !== sessionAtStart) return null;
     }
     const result =
       executionMode === 'local-agent'
-        ? await (async () => {
-            const [tree, workspaces] = await Promise.all([postpeckerApi.listWorkspaceTree(request.workspaceId), postpeckerApi.listWorkspaces()]);
-            if (controller.signal.aborted || useAppStore.getState().sessionToken !== sessionAtStart) return null;
-            return executeLocalAgent({ request: requestWithCookies, executionMode: 'local-agent', environmentId, environmentVariables, collectionVariables, globalVariables: resolvedGlobals, iterationData: {}, collectionAuth: tree.items.find(col => col.id === request.collectionId)?.auth, workspaceAuth: workspaces.items.find(ws => ws.id === request.workspaceId)?.defaultAuth }, controller.signal);
-          })()
+        ? await executeLocalAgent({ request: requestWithCookies, executionMode: 'local-agent', environmentId, environmentVariables, collectionVariables, globalVariables: resolvedGlobals, iterationData: {}, collectionAuth, workspaceAuth }, controller.signal)
         : executionMode === 'browser-direct'
         ? await executeBrowserDirect(
             requestWithCookies,

@@ -910,7 +910,7 @@ export const postpeckerApi = {
       diff: { added: number; removed: number; unchanged: number; hunks: Array<{ type: 'add' | 'remove' | 'context'; line: string }> };
     }>(`/git-sync/${encodeURIComponent(id)}/diff`, { method: 'POST' }),
   pushGitSync: (id: string, commitMessage?: string) =>
-    apiFetch<{ syncedAt: string; commitSha: string; remoteStatus: string }>(
+    apiFetch<{ syncedAt: string; commitSha?: string; remoteStatus: string }>(
       `/git-sync/${encodeURIComponent(id)}/push`,
       { method: 'POST', body: JSON.stringify({ commitMessage }) },
     ),
