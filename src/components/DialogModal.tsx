@@ -183,7 +183,7 @@ export function DialogModal() {
         <div className="flex items-start justify-between gap-3 border-b border-[var(--pp-border)] pb-3">
           <div className="flex items-center gap-2">
             {active.kind === 'type-confirm' || (active.kind === 'confirm' && active.danger) ? (
-              <AlertTriangle className="h-4 w-4 shrink-0 text-rose-400" />
+              <AlertTriangle className="h-4 w-4 shrink-0 text-[var(--pp-danger)]" />
             ) : null}
             <h2 className="m-0 text-sm font-bold text-[var(--pp-text)]">{active.title}</h2>
           </div>

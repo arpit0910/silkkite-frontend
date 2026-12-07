@@ -101,7 +101,7 @@ export function ProfileModal({ user, organisation }: ProfileModalProps) {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 rounded border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-[11px] text-emerald-700 dark:text-emerald-300">
+          <div className="flex items-center gap-2 rounded border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-[11px] text-[var(--pp-success)]">
             <ShieldCheck className="h-4 w-4 shrink-0" />
             <span>Single-device session protection is active: signing in elsewhere automatically signs out older sessions.</span>
           </div>
@@ -143,7 +143,7 @@ export function ProfileModal({ user, organisation }: ProfileModalProps) {
 
             {createdToken ? (
               <div className="space-y-1 rounded border border-amber-500/40 bg-amber-500/10 p-2 text-[11px]">
-                <div className="font-semibold text-amber-800 dark:text-amber-200">
+                <div className="font-semibold text-[var(--pp-warning)] dark:text-amber-200">
                   Copy this token now — it will not be shown again:
                 </div>
                 <div className="flex items-center gap-2">
@@ -184,7 +184,7 @@ export function ProfileModal({ user, organisation }: ProfileModalProps) {
                       type="button"
                       title="Revoke token"
                       onClick={() => revokeMutation.mutate(t.id)}
-                      className="rounded p-1 text-[var(--pp-text-muted)] hover:bg-rose-500/10 hover:text-rose-500"
+                      className="rounded p-1 text-[var(--pp-text-muted)] hover:bg-rose-500/10 hover:text-[var(--pp-danger)]"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>

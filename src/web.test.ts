@@ -477,6 +477,19 @@ describe('postpecker-frontend', () => {
     expect(useAppStore.getState().themePreference).toBe('system');
   });
 
+  it('resolves the system theme from the device preference', () => {
+    try {
+      for (const dark of [false, true]) {
+        vi.stubGlobal('window', { matchMedia: () => ({ matches: dark }) });
+        useAppStore.getState().setTheme('system');
+        expect(useAppStore.getState().theme).toBe(dark ? 'dark' : 'light');
+      }
+    } finally {
+      vi.unstubAllGlobals();
+      useAppStore.getState().setTheme('system');
+    }
+  });
+
   it('retains open tabs belonging to the resolved workspace on setActiveWorkspaceId', () => {
     const store = useAppStore.getState();
     const req = RequestDefinitionSchema.parse({

@@ -11,14 +11,28 @@ export function getRequestErrorGuidance(error: RequestError, targetUrl: string, 
     localTarget = host === 'localhost' || host.endsWith('.localhost') || host === '[::1]' || /^127\./.test(host);
   } catch { /* Unresolved variables and invalid URLs have their own recovery guidance. */ }
 
+  if (error.code === 'LOCAL_AGENT_UNAVAILABLE' || error.code === 'LOCAL_AGENT_TARGET_BLOCKED') return {
+    title: error.code === 'LOCAL_AGENT_TARGET_BLOCKED' ? 'This host is not allowed by your local agent' : 'Your local agent could not complete the request',
+    description: 'Local Agent runs on your computer and can reach the development APIs you explicitly allow.',
+    steps: [
+      'Open Connection details, select Local Agent, and pair using the address and token printed in the agent terminal.',
+      `Add ${origin} to LOCAL_AGENT_ALLOWED_ORIGINS and your API hostname to LOCAL_AGENT_ALLOWED_TARGETS, then restart and pair again.`,
+      'Make sure your API is running. Allow browser local-network access if prompted.',
+    ],
+  };
+  if (error.code === 'BACKEND_UNREACHABLE') return {
+    title: 'SilkKite cannot reach its backend',
+    description: 'The request could not reach the SilkKite service. Your target API has not been called.',
+    steps: ['Start the backend service. In local development, check VITE_BACKEND_PROXY_TARGET and the backend port.', 'Check your connection and API address, then send again.'],
+  };
   if (error.code === 'SSRF_BLOCKED_IP' || error.code === 'SSRF_BLOCKED_DNS') {
     return {
-      title: localTarget ? 'Your local API needs Browser Direct' : 'This target is blocked by the runner’s network policy',
+      title: localTarget ? 'Choose a connection to your local API' : 'This target is blocked by the runner’s network policy',
       description: localTarget
         ? 'Backend Runner sends from the SilkKite server. There, localhost and 127.0.0.1 refer to the server, not your computer.'
         : 'Backend Runner restricts private and internal network addresses to protect the server.',
       steps: localTarget ? [
-        'Select Use Browser Direct, then press Send to call the API from your browser.',
+        'Use a paired Local Agent to call your API without browser CORS restrictions, or select Use Browser Direct.',
         `Allow ${origin} in your local API’s CORS settings, including the methods and headers your request uses.`,
         'If your browser asks for local-network access, allow it for this site. Make sure your API is running.',
       ] : [
@@ -33,6 +47,7 @@ export function getRequestErrorGuidance(error: RequestError, targetUrl: string, 
     description: 'Browsers do not report whether this was caused by CORS, local-network permissions, TLS, or a connection failure.',
     steps: [
       'Make sure the API is running and the URL and port are correct.',
+      'For a local API, use a paired Local Agent to avoid browser CORS restrictions.',
       `Allow ${origin} in the API’s CORS settings. Check preflight OPTIONS requests and allow the requested methods and headers.`,
       'Check your browser’s Network panel for TLS, mixed-content, or local-network permission errors. Allow local-network access if prompted.',
       'For a public API, Backend Runner can avoid browser CORS restrictions. A hosted runner cannot reach your computer’s localhost.',
@@ -63,7 +78,7 @@ export function getRequestErrorGuidance(error: RequestError, targetUrl: string, 
   };
   if (error.category === 'tls') return {
     title: 'A secure connection could not be established', description: 'The API’s TLS certificate or connection could not be verified.',
-    steps: ['Check the certificate’s hostname, expiry, and trust chain. For a local HTTPS API, install and trust its development certificate.'],
+    steps: ['Check the certificate’s hostname, expiry, and trust chain. For a local HTTPS API, install and trust its development certificate.', 'For an API you control with a self-signed development certificate, Local Agent can apply the Verify TLS setting in request settings. Browser Direct always enforces the browser’s certificate checks.'],
   };
   if (error.category === 'variable') return {
     title: 'A request variable needs attention', description: 'The request contains an unresolved variable or a circular variable reference.',

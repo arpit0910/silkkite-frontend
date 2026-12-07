@@ -4,7 +4,7 @@ import { RegressionTestBuilder } from './RegressionTestBuilder.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Badge, Button, StatusState } from '../ui/index.js';
-import { BookmarkPlus, ChevronDown, ChevronsDownUp, ChevronsUpDown, ChevronUp, Copy, Download, Pencil, Search, Sparkles, Trash2, Wand2, WrapText, X } from 'lucide-react';
+import { MoreHorizontal, BookmarkPlus, ChevronDown, ChevronsDownUp, ChevronsUpDown, ChevronUp, Copy, Download, Pencil, Search, Sparkles, Trash2, Wand2, WrapText, X } from 'lucide-react';
 import { postpeckerApi } from '../api/client.js';
 import { templatizeJsonAsFakerMock } from '../api/diff.js';
 import { useAppStore } from '../store/useAppStore.js';
@@ -294,7 +294,7 @@ export function validateResponseContract(
   return { status: issues.length === 0 ? 'passed' : 'failed', issues };
 }
 
-export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
+export function ResponseInspector({ heightPx, onDebug }: { heightPx?: number; onDebug?: () => void } = {}) {
   const queryClient = useQueryClient();
   const { sessionToken, activeWorkspaceId, activeTabId, activeCollectionTabId, activeEnvironmentId, openTabs, responsesByRequestId, isSendingByRequestId, updateActiveDraft } = useAppStore();
   const [tab, setTab] = useState<'body' | 'headers' | 'cookies' | 'tests' | 'console' | 'visualize' | 'examples' | 'diff' | 'types' | 'contract' | 'security' | 'promote'>('body');
@@ -311,6 +311,7 @@ export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
   const [typeLang, setTypeLang] = useState<'typescript' | 'zod' | 'pydantic' | 'go'>('typescript');
   const [generatedNote, setGeneratedNote] = useState<string | null>(null);
   const [jsonFilter, setJsonFilter] = useState('');
+  const [filterOpen, setFilterOpen] = useState(false);
   const [showFullLargeBody, setShowFullLargeBody] = useState(false);
   const [contractStatus, setContractStatus] = useState('200');
   const [contractType, setContractType] = useState('application/json');
@@ -393,6 +394,11 @@ export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
 
   if (!activeTabId || activeCollectionTabId) return null;
 
+  const copyText = async (text: string) => {
+    try { await navigator.clipboard.writeText(text); setGeneratedNote('Copied to clipboard.'); }
+    catch { void uiAlert('Clipboard access is unavailable. Select and copy the response text manually.', 'Could not copy'); }
+  };
+
   const handleDownload = () => {
     if (!res) return;
     const blob =
@@ -414,7 +420,7 @@ export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
       ref={inspectorRef}
       tabIndex={-1}
       aria-label="Response inspector"
-      style={heightPx ? { height: `${heightPx}px` } : undefined}
+      style={heightPx ? { height: `${heightPx}px`, maxHeight: '65dvh' } : { maxHeight: '65dvh' }}
       onKeyDown={(e) => {
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f' && tab === 'body' && res?.bodyText !== null) {
           e.preventDefault();
@@ -426,176 +432,25 @@ export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
       }}
       className="flex h-72 shrink-0 flex-col border-t border-[var(--pp-border)] bg-[var(--pp-surface)] focus:outline-none"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pp-border)] px-4 py-2 text-xs">
-        <div className="flex flex-wrap items-center gap-3">
-          {(['body', 'headers', 'cookies', 'tests', 'console', 'visualize', 'examples', 'diff', 'types', 'contract', 'security', 'promote'] as const).map((t) => (
-            <button
-              key={t}
-              type="button"
-              onClick={() => setTab(t)}
-              className={`capitalize ${
-                tab === t
-                  ? 'font-semibold text-[var(--pp-text)] underline underline-offset-4'
-                  : 'text-[var(--pp-text-muted)]'
-              }`}
-            >
-              {t}
-              {t === 'headers' && res ? ` (${res.headers.length})` : ''}
-              {t === 'cookies' && res ? ` (${res.cookies.length})` : ''}
-              {t === 'tests' && res ? ` (${res.assertions.length})` : ''}
-              {t === 'console' && res ? ` (${res.consoleOutput.length})` : ''}
-              {t === 'examples' && examplesQuery.data ? ` (${examplesQuery.data.items.length})` : ''}
-            </button>
-          ))}
-        </div>
-
-        {res ? (
-          <div className="flex flex-wrap items-center gap-2">
-            {tab === 'body' && res.bodyText !== null ? (
-              <div className="flex flex-wrap items-center gap-1.5">
-                <div className="flex items-center rounded border border-[var(--pp-border)] p-0.5">
-                  {(['pretty', 'raw', ...(isHtml ? (['preview'] as const) : [])] as const).map((mode) => (
-                    <button
-                      key={mode}
-                      type="button"
-                      onClick={() => setBodyView(mode)}
-                      className={`rounded px-2 py-0.5 capitalize ${
-                        bodyView === mode
-                          ? 'bg-[var(--pp-accent)] text-white'
-                          : 'text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]'
-                      }`}
-                    >
-                      {mode}
-                    </button>
-                  ))}
-                </div>
-                {bodyView === 'pretty' && res.contentType?.toLowerCase().includes('json') && !formatted.invalidJson ? (
-                  <>
-                    <button
-                      type="button"
-                      title="Collapse nested objects"
-                      onClick={() => setCollapseTrigger((prev) => ({ version: prev.version + 1, collapsed: true }))}
-                      className="inline-flex items-center gap-1 rounded border border-[var(--pp-border)] px-2 py-0.5 text-[11px] text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)] hover:text-[var(--pp-text)]"
-                    >
-                      <ChevronsDownUp className="h-3 w-3" /> Collapse
-                    </button>
-                    <button
-                      type="button"
-                      title="Expand all objects"
-                      onClick={() => setCollapseTrigger((prev) => ({ version: prev.version + 1, collapsed: false }))}
-                      className="inline-flex items-center gap-1 rounded border border-[var(--pp-border)] px-2 py-0.5 text-[11px] text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)] hover:text-[var(--pp-text)]"
-                    >
-                      <ChevronsUpDown className="h-3 w-3" /> Expand
-                    </button>
-                    <button
-                      type="button"
-                      title="Toggle 2-space / 4-space indent alignment"
-                      onClick={() => setIndentSize((prev) => (prev === 2 ? 4 : 2))}
-                      className="rounded border border-[var(--pp-border)] px-2 py-0.5 font-mono text-[11px] text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)] hover:text-[var(--pp-text)]"
-                    >
-                      {indentSize}sp
-                    </button>
-                  </>
-                ) : null}
-                {bodyView !== 'preview' ? (
-                  <>
-                    <button
-                      type="button"
-                      title="Toggle line wrapping"
-                      onClick={() => setWrapLines((prev) => !prev)}
-                      className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] ${
-                        wrapLines
-                          ? 'border-[var(--pp-accent)]/50 bg-[var(--pp-accent)]/10 text-[var(--pp-text)]'
-                          : 'border-[var(--pp-border)] text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]'
-                      }`}
-                    >
-                      <WrapText className="h-3 w-3" /> Wrap
-                    </button>
-                    <button
-                      type="button"
-                      title="Find in response (Ctrl+F)"
-                      onClick={() => {
-                        setFindOpen((prev) => !prev);
-                        requestAnimationFrame(() => findInputRef.current?.focus());
-                      }}
-                      className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] ${
-                        findOpen
-                          ? 'border-[var(--pp-accent)]/50 bg-[var(--pp-accent)]/10 text-[var(--pp-text)]'
-                          : 'border-[var(--pp-border)] text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]'
-                      }`}
-                    >
-                      <Search className="h-3 w-3" /> Find
-                    </button>
-                  </>
-                ) : null}
-              </div>
-            ) : null}
-            <Badge
-              tone={
-                res.statusCode && res.statusCode < 400
-                  ? 'success'
-                  : res.status === 'cancelled'
-                    ? 'warning'
-                    : 'danger'
-              }
-            >
-              {res.statusCode ? `${res.statusCode} ${res.statusText}` : res.status.toUpperCase()}
-            </Badge>
-            {(() => {
-              const ms = res.timings.totalMs;
-              const timingTone =
-                ms < 300
-                  ? 'border-emerald-500/35 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
-                  : ms < 1000
-                    ? 'border-amber-500/35 bg-amber-500/12 text-amber-700 dark:text-amber-300'
-                    : 'border-rose-500/35 bg-rose-500/12 text-rose-700 dark:text-rose-300';
-              return (
-                <span className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[11px] font-medium ${timingTone}`}>
-                  <span className="opacity-75">Total:</span>
-                  <span className="font-semibold">{ms.toFixed(1)} ms</span>
-                  {res.timings.ttfbMs !== null ? (
-                    <>
-                      <span className="opacity-50">·</span>
-                      <span className="opacity-75">TTFB:</span>
-                      <span className="font-semibold">{res.timings.ttfbMs.toFixed(1)} ms</span>
-                    </>
-                  ) : null}
-                </span>
-              );
-            })()}
-            {(() => {
-              const latencies = (historyQuery.data?.items ?? [])
-                .filter((h) => h.requestId === activeTabId && h.timings.totalMs > 0)
-                .map((h) => h.timings.totalMs)
-                .sort((a, b) => a - b);
-              if (latencies.length === 0) return null;
-              const min = latencies[0]!;
-              const avg = latencies.reduce((acc, v) => acc + v, 0) / latencies.length;
-              const p95 = latencies[Math.min(latencies.length - 1, Math.floor(0.95 * (latencies.length - 1)))]!;
-              return (
-                <span
-                  className="inline-flex items-center gap-1 rounded-md border border-sky-500/35 bg-sky-500/10 px-2 py-0.5 font-mono text-[11px] text-sky-700 dark:text-sky-300"
-                  title={`Based on ${latencies.length} historical runs`}
-                >
-                  <span className="font-semibold">Trend (n={latencies.length}):</span>
-                  <span className="text-emerald-700 dark:text-emerald-300">min {min.toFixed(0)}</span>
-                  <span className="opacity-50">·</span>
-                  <span className="text-sky-700 dark:text-sky-300">avg {avg.toFixed(0)}</span>
-                  <span className="opacity-50">·</span>
-                  <span className="text-amber-700 dark:text-amber-300">p95 {p95.toFixed(0)} ms</span>
-                </span>
-              );
-            })()}
-            <span className="inline-flex items-center rounded-md border border-violet-500/35 bg-violet-500/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-violet-700 dark:text-violet-300">
-              {res.byteCount} B
-            </span>
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--pp-border)] px-4 py-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
+          <h2 className="m-0 text-[13px] font-semibold">Response</h2>
+          {res ? <>
+            <Badge tone={res.status === 'cancelled' ? 'neutral' : res.statusCode && res.statusCode < 300 ? 'success' : res.statusCode && res.statusCode < 400 ? 'warning' : 'danger'}>{res.statusCode ? `${res.statusCode} ${res.statusText}` : res.status === 'cancelled' ? 'Cancelled' : 'Failed'}</Badge>
+            <span className="tabular-nums text-[var(--pp-text-muted)]" title={res.timings.ttfbMs !== null ? `Time to first byte: ${res.timings.ttfbMs.toFixed(1)} ms` : 'Total request duration'}>{res.timings.totalMs.toFixed(0)} ms</span>
+            <span className="tabular-nums text-[var(--pp-text-muted)]">{res.byteCount < 1024 ? `${res.byteCount} B` : res.byteCount < 1_048_576 ? `${(res.byteCount / 1024).toFixed(1)} KB` : `${(res.byteCount / 1_048_576).toFixed(1)} MB`}</span>
             {res.truncated ? <Badge tone="warning">Truncated</Badge> : null}
             {formatted.invalidJson ? <Badge tone="warning">Invalid JSON</Badge> : null}
+          </> : <span className="text-[var(--pp-text-muted)]">Ready when you are</span>}
+        </div>
+        {res ? <details className="relative shrink-0">
+          <summary aria-label="Response actions" className="flex cursor-pointer list-none items-center gap-1 rounded-md px-2 py-1 text-xs text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)]"><MoreHorizontal size={18} /><span className="hidden sm:inline">Actions</span></summary>
+          <div className="response-action-menu absolute right-0 top-full z-40 mt-2 grid w-64 gap-1 rounded-lg bg-[var(--pp-surface)] p-2 text-xs">
             {res.bodyText ? (
               <Button
                 size="sm"
                 variant="ghost"
-                onClick={() => navigator.clipboard?.writeText(res.bodyText ?? '')}
+                onClick={() => void copyText(res.bodyText ?? '')}
               >
                 <Copy className="h-3 w-3" /> Copy
               </Button>
@@ -691,12 +546,144 @@ export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
                 <Sparkles className="h-3 w-3" /> Generate pm.test
               </Button>
             ) : null}
-            {generatedNote ? <span className="text-[11px] text-emerald-500">{generatedNote}</span> : null}
+            {(() => {
+              const latencies = (historyQuery.data?.items ?? [])
+                .filter((h) => h.requestId === activeTabId && h.timings.totalMs > 0)
+                .map((h) => h.timings.totalMs)
+                .sort((a, b) => a - b);
+              if (latencies.length === 0) return null;
+              const min = latencies[0]!;
+              const avg = latencies.reduce((acc, v) => acc + v, 0) / latencies.length;
+              const p95 = latencies[Math.min(latencies.length - 1, Math.floor(0.95 * (latencies.length - 1)))]!;
+              return (
+                <span
+                  className="flex flex-wrap items-center gap-1 border-t border-[var(--pp-border)] p-2 text-xs text-[var(--pp-text-muted)]"
+                  title={`Based on ${latencies.length} historical runs`}
+                >
+                  <span className="font-semibold">Trend (n={latencies.length}):</span>
+                  <span className="text-[var(--pp-success)]">min {min.toFixed(0)}</span>
+                  <span className="opacity-50">·</span>
+                  <span className="text-[var(--pp-text-muted)]">avg {avg.toFixed(0)}</span>
+                  <span className="opacity-50">·</span>
+                  <span className="text-[var(--pp-warning)]">p95 {p95.toFixed(0)} ms</span>
+                </span>
+              );
+            })()}
           </div>
-        ) : null}
+        </details> : null}
       </div>
+        <div className="flex min-w-0 shrink-0 items-center gap-5 overflow-x-auto whitespace-nowrap border-b border-[var(--pp-border)] px-4 text-[13px]">
+          {(['body', 'headers', 'cookies', 'tests', 'console', 'visualize', 'examples', 'diff', 'types', 'contract', 'security', 'promote'] as const).map((t) => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => setTab(t)}
+              aria-pressed={tab === t}
+              className={`shrink-0 border-b-2 py-2 capitalize transition-colors ${
+                tab === t
+                  ? 'border-[var(--pp-accent)] font-semibold text-[var(--pp-text)]'
+                  : 'border-transparent text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]'
+              }`}
+            >
+              {t}
+              {t === 'headers' && res ? ` (${res.headers.length})` : ''}
+              {t === 'cookies' && res ? ` (${res.cookies.length})` : ''}
+              {t === 'tests' && res ? ` (${res.assertions.length})` : ''}
+              {t === 'console' && res ? ` (${res.consoleOutput.length})` : ''}
+              {t === 'examples' && examplesQuery.data ? ` (${examplesQuery.data.items.length})` : ''}
+            </button>
+          ))}
+        </div>
+      {res && tab === 'body' && res.bodyText !== null ? <div className="response-view-tools flex min-w-0 shrink-0 flex-wrap items-center gap-2 border-b border-[var(--pp-border)] bg-[var(--pp-surface)] px-4 py-2 text-xs">
+            {tab === 'body' && res.bodyText !== null ? (
+              <div className="flex shrink-0 items-center gap-1.5">
+                <div className="flex items-center rounded border border-[var(--pp-border)] p-0.5">
+                  {(['pretty', 'raw', ...(isHtml ? (['preview'] as const) : [])] as const).map((mode) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={() => setBodyView(mode)}
+                      aria-pressed={bodyView === mode}
+                      className={`rounded-md px-2.5 py-1 capitalize ${
+                        bodyView === mode
+                          ? 'bg-[var(--sk-selected)] font-medium text-[var(--pp-accent)]'
+                          : 'text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]'
+                      }`}
+                    >
+                      {mode}
+                    </button>
+                  ))}
+                </div>
+                {bodyView === 'pretty' && res.contentType?.toLowerCase().includes('json') && !formatted.invalidJson ? (
+                  <details className="relative shrink-0">
+                    <summary aria-label="JSON structure options" className="flex cursor-pointer list-none items-center rounded-md border border-[var(--pp-border)] px-2 py-1 text-[var(--pp-text-muted)]"><MoreHorizontal size={16} /></summary>
+                    <div className="response-action-menu absolute left-0 top-full z-40 mt-2 grid w-52 gap-1 rounded-lg bg-[var(--pp-surface)] p-2">
+                    <button
+                      type="button"
+                      title="Collapse nested objects"
+                      onClick={() => setCollapseTrigger((prev) => ({ version: prev.version + 1, collapsed: true }))}
+                      className="inline-flex items-center gap-1 rounded border border-[var(--pp-border)] px-2 py-0.5 text-[11px] text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)] hover:text-[var(--pp-text)]"
+                    >
+                      <ChevronsDownUp className="h-3 w-3" /> Collapse
+                    </button>
+                    <button
+                      type="button"
+                      title="Expand all objects"
+                      onClick={() => setCollapseTrigger((prev) => ({ version: prev.version + 1, collapsed: false }))}
+                      className="inline-flex items-center gap-1 rounded border border-[var(--pp-border)] px-2 py-0.5 text-[11px] text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)] hover:text-[var(--pp-text)]"
+                    >
+                      <ChevronsUpDown className="h-3 w-3" /> Expand
+                    </button>
+                    <button
+                      type="button"
+                      title="Toggle 2-space / 4-space indent alignment"
+                      onClick={() => setIndentSize((prev) => (prev === 2 ? 4 : 2))}
+                      className="rounded border border-[var(--pp-border)] px-2 py-0.5 font-mono text-[11px] text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)] hover:text-[var(--pp-text)]"
+                    >
+                      {indentSize}sp
+                    </button>
+                    </div>
+                  </details>
+                ) : null}
+                {bodyView !== 'preview' ? (
+                  <>
+                    <button
+                      type="button"
+                      title="Toggle line wrapping"
+                      onClick={() => setWrapLines((prev) => !prev)}
+                      className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] ${
+                        wrapLines
+                          ? 'border-[var(--pp-accent)]/50 bg-[var(--pp-accent)]/10 text-[var(--pp-text)]'
+                          : 'border-[var(--pp-border)] text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]'
+                      }`}
+                    >
+                      <WrapText className="h-3 w-3" /> Wrap
+                    </button>
+                    <button
+                      type="button"
+                      title="Find in response (Ctrl+F)"
+                      onClick={() => {
+                        setFindOpen((prev) => !prev);
+                        requestAnimationFrame(() => findInputRef.current?.focus());
+                      }}
+                      className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] ${
+                        findOpen
+                          ? 'border-[var(--pp-accent)]/50 bg-[var(--pp-accent)]/10 text-[var(--pp-text)]'
+                          : 'border-[var(--pp-border)] text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]'
+                      }`}
+                    >
+                      <Search className="h-3 w-3" /> Find
+                    </button>
+                  </>
+                ) : null}
+              </div>
+            ) : null}
+        {res.contentType?.toLowerCase().includes('json') ? <button type="button" aria-label="Filter JSON" aria-pressed={filterOpen} onClick={() => setFilterOpen(value => !value)} className="shrink-0 rounded border border-[var(--pp-border)] px-2 py-1 text-[var(--pp-text-muted)]">Filter</button> : null}
+      </div> : null}
+      {generatedNote ? <p role="status" className="m-0 shrink-0 border-b border-[var(--pp-border)] px-4 py-2 text-xs text-[var(--pp-success)]">{generatedNote}</p> : null}
 
-      <div className="flex-1 overflow-auto bg-[var(--pp-bg)] p-3">
+      <div className="min-h-0 flex-1 overflow-auto bg-[var(--sk-code-surface)] p-4">
+        {!isSending && res && onDebug && (res.error || (res.statusCode ?? 0) >= 400 || res.assertions.some(assertion => !assertion.passed)) ? <div className="mb-3"><Button size="sm" variant="secondary" onClick={onDebug}><Sparkles size={14} /> Debug this request</Button></div> : null}
         {!isSending && res && !res.error && res.statusCode !== null && res.statusCode >= 400 ? <HttpResponseNotice status={res.statusCode} /> : null}
         {isSending ? (
           <StatusState kind="loading" title="Executing request…" />
@@ -726,14 +713,14 @@ export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
           ) : (
             <div className="space-y-2">
               {formatted.previewTruncated ? (
-                <div className="flex items-center justify-between rounded border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs text-amber-800 dark:text-amber-400">
+                <div className="flex items-center justify-between rounded border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs text-[var(--pp-warning)]">
                   <span>Large response truncated for UI responsiveness ({res.bodyText?.length ?? 0} chars).</span>
                   <Button size="sm" variant="ghost" onClick={() => setShowFullLargeBody(true)}>
                     Render full body
                   </Button>
                 </div>
               ) : null}
-              {res.contentType?.toLowerCase().includes('json') && res.bodyText ? (
+              {(filterOpen || jsonFilter) && res.contentType?.toLowerCase().includes('json') && res.bodyText ? (
                 <input
                   type="search"
                   aria-label="Filter JSON path"
@@ -817,7 +804,7 @@ export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
                       const extracted = extractJsonPathValue(parsed, jsonFilter.trim());
                       if (!extracted.found) {
                         return (
-                          <pre className="m-0 rounded-md border border-[var(--pp-border)] bg-[var(--pp-surface)] p-3 font-mono text-xs text-amber-500">
+                          <pre className="m-0 rounded-md border border-[var(--pp-border)] bg-[var(--pp-surface)] p-3 font-mono text-xs text-[var(--pp-warning)]">
                             {`// Path "${jsonFilter.trim()}" not found`}
                           </pre>
                         );
@@ -849,7 +836,7 @@ export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
                 const activeQueryLower = activeQuery.toLowerCase();
                 return (
                   <div
-                    className={`rounded-md border border-[var(--pp-border)] bg-[var(--pp-surface)] py-1.5 font-mono text-xs leading-5 text-[var(--pp-text)] ${
+                    className={`response-code rounded-lg bg-[var(--sk-code-surface)] py-1.5 font-mono text-[var(--pp-text)] ${
                       wrapLines ? 'overflow-x-hidden' : 'overflow-x-auto'
                     }`}
                   >
@@ -887,11 +874,11 @@ export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
                         rendered = parts;
                       }
                       return (
-                        <div key={idx} className="flex items-start px-2 hover:bg-[var(--pp-surface-elevated)]/60">
-                          <span className="mr-3 w-8 shrink-0 select-none text-right text-[10px] leading-5 text-[var(--pp-text-muted)]/70 tabular-nums">
+                        <div key={idx} className="response-line flex items-start px-2 hover:bg-[var(--pp-surface-elevated)]/60">
+                          <span className="mr-3 w-8 shrink-0 select-none text-right response-line-number tabular-nums">
                             {idx + 1}
                           </span>
-                          <span className={`min-w-0 flex-1 ${wrapLines ? 'whitespace-pre-wrap break-all' : 'whitespace-pre'}`}>
+                          <span className={`min-w-0 flex-1 ${wrapLines ? 'whitespace-pre-wrap [overflow-wrap:anywhere]' : 'whitespace-pre'}`}>
                             {rendered}
                           </span>
                         </div>
@@ -903,7 +890,7 @@ export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
             </div>
           )
         ) : tab === 'headers' ? (
-          <table className="w-full text-left font-mono text-xs">
+          <table className="response-table font-mono">
             <thead>
               <tr className="border-b border-[var(--pp-border)] text-[var(--pp-text-muted)]">
                 <th className="py-1 pr-4">Name</th>
@@ -920,7 +907,7 @@ export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
             </tbody>
           </table>
         ) : tab === 'cookies' ? (
-          <table className="w-full text-left font-mono text-xs">
+          <table className="response-table font-mono">
             <thead>
               <tr className="border-b border-[var(--pp-border)] text-[var(--pp-text-muted)]">
                 <th className="py-1 pr-4">Name</th>
@@ -951,7 +938,7 @@ export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
                 <div key={`${a.name}-${i}`} className="flex items-start justify-between rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] p-2">
                   <div>
                     <div className="font-medium text-[var(--pp-text)]">{a.name}</div>
-                    {a.error ? <div className="mt-0.5 font-mono text-[11px] text-rose-400">{a.error}</div> : null}
+                    {a.error ? <div className="mt-0.5 font-mono text-[11px] text-[var(--pp-danger)]">{a.error}</div> : null}
                   </div>
                   <Badge tone={a.passed ? 'success' : 'danger'}>{a.passed ? 'PASS' : 'FAIL'}</Badge>
                 </div>
@@ -1040,7 +1027,7 @@ export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
                     onClick={() => setTypeLang(lang)}
                     className={`rounded border px-2 py-0.5 capitalize ${
                       typeLang === lang
-                        ? 'border-[var(--pp-accent)] bg-[var(--pp-accent)] text-white'
+                        ? 'border-[var(--pp-accent)] bg-[var(--pp-accent)] text-[var(--pp-accent-contrast)]'
                         : 'border-[var(--pp-border)] text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]'
                     }`}
                   >
@@ -1051,7 +1038,7 @@ export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
               <Button
                 size="sm"
                 variant="ghost"
-                onClick={() => navigator.clipboard?.writeText(generateTypesFromJson(res.bodyText, typeLang))}
+                onClick={() => void copyText(generateTypesFromJson(res.bodyText, typeLang))}
               >
                 <Copy className="h-3 w-3" /> Copy Types
               </Button>
@@ -1117,10 +1104,10 @@ export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
                     <Badge tone={check.status === 'passed' ? 'success' : check.status === 'skipped' ? 'warning' : 'danger'}>
                       CONTRACT {check.status.toUpperCase()}
                     </Badge>
-                    {check.status === 'passed' ? <span className="text-emerald-700 dark:text-emerald-400">Response matches contract.</span> : null}
+                    {check.status === 'passed' ? <span className="text-[var(--pp-success)]">Response matches contract.</span> : null}
                   </div>
                   {check.issues.map((iss, i) => (
-                    <div key={i} className="font-mono text-[11px] text-rose-700 dark:text-rose-400">
+                    <div key={i} className="font-mono text-[11px] text-[var(--pp-danger)]">
                       {iss.path}: {iss.message}
                     </div>
                   ))}
@@ -1153,13 +1140,13 @@ export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
                           // non-JSON
                         }
                         if (drifts.length === 0) {
-                          return <div className="text-emerald-600 dark:text-emerald-400">No contract drift detected.</div>;
+                          return <div className="text-[var(--pp-success)]">No contract drift detected.</div>;
                         }
                         return drifts.map((d, i) => (
                           <div
                             key={i}
                             className={`font-mono text-[11px] ${
-                              d.kind === 'breaking' ? 'text-rose-600 dark:text-rose-400' : 'text-sky-600 dark:text-sky-400'
+                              d.kind === 'breaking' ? 'text-[var(--pp-danger)]' : 'text-sky-600 dark:text-sky-400'
                             }`}
                           >
                             [{d.kind.toUpperCase()}] {d.msg}
@@ -1213,7 +1200,7 @@ export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
                 if (/eyJ[a-zA-Z0-9_-]{10,}\.eyJ[a-zA-Z0-9_-]{10,}\./.test(body)) findings.push({ sev: 'medium', msg: 'JWT token detected in response body' });
                 if (/(?:SQLSTATE|syntax error at or near|ORA-\d{4,5})/i.test(body)) findings.push({ sev: 'high', msg: 'Database/SQL error message exposed in response body' });
                 if (findings.length === 0) {
-                  return <div className="text-emerald-600 dark:text-emerald-400">No OWASP header or PII leak issues detected.</div>;
+                  return <div className="text-[var(--pp-success)]">No OWASP header or PII leak issues detected.</div>;
                 }
                 return findings.map((f, idx) => (
                   <div key={idx} className="flex items-center gap-2">
@@ -1292,7 +1279,7 @@ export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] p-2">
                     <span className="font-mono">
                       Preview:{' '}
-                      {extracted.found ? (promoteSecret ? '••••••' : scalarStr) : <span className="text-amber-800 dark:text-amber-400">Path not found</span>}
+                      {extracted.found ? (promoteSecret ? '••••••' : scalarStr) : <span className="text-[var(--pp-warning)]">Path not found</span>}
                     </span>
                     <div className="flex items-center gap-3">
                       <label className="flex items-center gap-1.5">
@@ -1341,7 +1328,7 @@ export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
                       </Button>
                     </div>
                   </div>
-                  {promoteNote ? <p className="text-[11px] text-emerald-500">{promoteNote}</p> : null}
+                  {promoteNote ? <p className="text-[11px] text-[var(--pp-success)]">{promoteNote}</p> : null}
                 </>
               );
             })()}
@@ -1454,7 +1441,7 @@ export function ResponseInspector({ heightPx }: { heightPx?: number } = {}) {
                             }
                           }}
                         >
-                          <Trash2 className="h-3 w-3 text-rose-400" />
+                          <Trash2 className="h-3 w-3 text-[var(--pp-danger)]" />
                         </Button>
                       </div>
                     </div>

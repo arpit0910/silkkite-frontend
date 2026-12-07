@@ -130,7 +130,7 @@ function resolveTheme(pref: ThemePreference): 'light' | 'dark' {
   if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches) {
     return 'dark';
   }
-  return 'dark';
+  return 'light';
 }
 
 function loadThemePreference(): ThemePreference {
@@ -153,7 +153,12 @@ function applyThemeToDocument(resolved: 'light' | 'dark', pref: ThemePreference)
     // ignore storage errors
   }
   if (typeof document !== 'undefined') {
-    document.documentElement.setAttribute('data-theme', resolved);
+    const root = document.documentElement;
+    root.setAttribute('data-theme-changing', '');
+    root.setAttribute('data-theme', resolved);
+    // Commit the new colors together, without interpolating through low-contrast combinations.
+    void root.offsetHeight;
+    root.removeAttribute('data-theme-changing');
   }
 }
 

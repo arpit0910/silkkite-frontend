@@ -3,7 +3,7 @@ import { log } from 'node:console';
 import { join } from 'node:path';
 import { createServer } from 'vite';
 
-const server = await createServer({ server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom' });
+const server = await createServer({ server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: 'custom' });
 try {
   const { renderMarketingPage, publicPaths, renderSeoHead, sitemapXml, robotsTxt } = await server.ssrLoadModule('/src/marketing/prerender.tsx');
   const template = await readFile('dist/index.html', 'utf8');

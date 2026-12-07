@@ -28,6 +28,6 @@ export function RegressionTestBuilder({ observedStatus }: { observedStatus: numb
       store.updateActiveDraft((draft) => ({ ...draft, scripts: { ...draft.scripts, postResponse: { ...draft.scripts.postResponse, code: [draft.scripts.postResponse.code.trimEnd(), generated].filter(Boolean).join('\n\n') } } }));
       setError(''); setNote('Added to the request draft. Review the post-response script, approve it if needed, then save and run the request.');
     } catch (err) { setError(err instanceof Error ? err.message : 'Could not add test'); } }}>Add regression to request</Button>
-    {error && <p role="alert" className="text-rose-600 dark:text-rose-400">{error}</p>}{note && <p role="status" className="text-[var(--pp-text-muted)]">{note}</p>}
+    {error && <p role="alert" className="text-[var(--pp-danger)]">{error}</p>}{note && <p role="status" className="text-[var(--pp-text-muted)]">{note}</p>}
   </section>;
 }

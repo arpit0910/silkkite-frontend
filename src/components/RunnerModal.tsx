@@ -150,7 +150,7 @@ export function RunnerModal({ collections, requests, environments }: RunnerModal
             onClick={() => setMode('functional')}
             className={`rounded px-2.5 py-1 font-medium ${
               mode === 'functional'
-                ? 'bg-[var(--pp-accent)] text-white'
+                ? 'bg-[var(--pp-accent)] text-[var(--pp-accent-contrast)]'
                 : 'text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]'
             }`}
           >
@@ -162,14 +162,14 @@ export function RunnerModal({ collections, requests, environments }: RunnerModal
             onClick={() => setMode('load')}
             className={`rounded px-2.5 py-1 font-medium ${
               mode === 'load'
-                ? 'bg-[var(--pp-accent)] text-white'
+                ? 'bg-[var(--pp-accent)] text-[var(--pp-accent-contrast)]'
                 : 'text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]'
             }`}
           >
             Load Test
           </button>
           <button type="button" disabled={isRunning} onClick={() => { setMode('security'); setSummary(null); setLoadSummary(null); setError(null); }}
-            className={`rounded px-2.5 py-1 font-medium ${mode === 'security' ? 'bg-[var(--pp-accent)] text-white' : 'text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]'}`}>
+            className={`rounded px-2.5 py-1 font-medium ${mode === 'security' ? 'bg-[var(--pp-accent)] text-[var(--pp-accent-contrast)]' : 'text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]'}`}>
             Security
           </button>
         </div>
@@ -403,7 +403,7 @@ export function RunnerModal({ collections, requests, environments }: RunnerModal
         </div>
 
         {error ? (
-          <div role="alert" className="rounded bg-rose-500/15 p-2.5 text-xs text-rose-700 dark:text-rose-400">
+          <div role="alert" className="rounded bg-rose-500/15 p-2.5 text-xs text-[var(--pp-danger)]">
             {error}
           </div>
         ) : null}
@@ -462,7 +462,7 @@ export function RunnerModal({ collections, requests, environments }: RunnerModal
               </div>
             )}
             {(loadSummary.slaFailures?.length ?? 0) > 0 ? (
-              <div className="space-y-1 rounded bg-rose-500/15 p-2 text-rose-400">
+              <div className="space-y-1 rounded bg-rose-500/15 p-2 text-[var(--pp-danger)]">
                 {loadSummary.slaFailures!.map((f, i) => (
                   <div key={i}>{f}</div>
                 ))}

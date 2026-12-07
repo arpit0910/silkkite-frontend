@@ -155,8 +155,8 @@ export function TopBar({
           className="hidden rounded-lg border border-[var(--pp-border)] bg-[var(--pp-surface-elevated)] px-2 py-1 text-xs text-[var(--pp-text)] lg:block"
         >
           <option value="backend-runner">Backend Runner</option>
-          <option value="browser-direct">Browser Direct (CORS)</option>
-          <option value="local-agent">Paired Local Agent</option>
+          <option value="browser-direct">Browser Direct</option>
+          <option value="local-agent">Local Agent</option>
         </select>
 
         <button

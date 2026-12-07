@@ -290,7 +290,7 @@ export function AuthModal({ emailAction, onEmailActionConsumed }: { emailAction?
                 Enter your account email. We’ll send a password reset link that expires in 15 minutes.
               </p>
               {generatedResetToken ? (
-                <div className="space-y-1.5 rounded border border-emerald-500/30 bg-emerald-500/10 p-2.5 text-[11px] text-emerald-800 dark:text-emerald-300">
+                <div className="space-y-1.5 rounded border border-emerald-500/30 bg-emerald-500/10 p-2.5 text-[11px] text-[var(--pp-success)]">
                   <div>Reset token generated:</div>
                   <code className="block break-all rounded bg-[var(--pp-bg)] px-2 py-1 font-mono text-[var(--pp-text)]">
                     {generatedResetToken}
@@ -515,13 +515,13 @@ export function AuthModal({ emailAction, onEmailActionConsumed }: { emailAction?
         ) : null}
 
         {notice ? (
-          <div role="status" className="rounded bg-emerald-500/15 p-2 text-xs text-emerald-800 dark:text-emerald-300">
+          <div role="status" className="rounded bg-emerald-500/15 p-2 text-xs text-[var(--pp-success)]">
             {notice}
           </div>
         ) : null}
 
         {error ? (
-          <div role="alert" className="rounded bg-rose-500/15 p-2 text-xs text-rose-700 dark:text-rose-400">
+          <div role="alert" className="rounded bg-rose-500/15 p-2 text-xs text-[var(--pp-danger)]">
             {error}
           </div>
         ) : null}

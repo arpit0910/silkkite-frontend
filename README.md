@@ -15,6 +15,14 @@ corepack pnpm install
 corepack pnpm dev
 ```
 
+## Testing APIs on your computer
+
+For `http://localhost:PORT` or `https://127.0.0.1:PORT`, select **Local Agent** in the request editor’s **Send from** menu. In the backend folder on your computer, run `npm run agent:dev`, then copy its address and pairing token into **Connection details** and select **Pair agent**. Keep the terminal running. The agent calls your API without browser CORS restrictions; pairing lasts until the agent stops or you sign out.
+
+`LOCAL_AGENT_ALLOWED_ORIGINS` must include the exact SilkKite site origin. The default and updated `.env.example` include the production website, `http://localhost:5173`, and `http://127.0.0.1:5173`. If your existing `.env` overrides this list, update it and restart the agent. `LOCAL_AGENT_ALLOWED_TARGETS` defaults to `localhost,127.0.0.1,::1`; add explicit development hostnames as needed.
+
+For HTTPS, the API must speak TLS and its certificate must cover the URL’s hostname or IP. Prefer trusting your development certificate. For a self-signed API you control, Local Agent also respects **Verify TLS** in request settings. Browser Direct always uses browser certificate checks and requires API CORS configuration. A hosted Backend Runner cannot call localhost on your computer.
+
 ## Access-control testing
 
 Open a collection's **Run Collection** dialog, then select **Security**. Choose a saved HTTP GET request for a resource owned by one test user, supply valid bearer tokens for the owner and another user, and leave the guest token empty. Set expected access, confirm authorisation, and run the checks. The active environment and saved collection variables resolve the URL.
@@ -54,3 +62,13 @@ The frontend upload does not deploy the backend. Configure the host's `/api/` an
 
 
 Admin sign-in currently uses email and password only; the authenticator enrollment screen is disabled. `/admin` uses `noindex,nofollow,noarchive,nosnippet` metadata and HTTP `X-Robots-Tag` headers in Apache/Nginx, is excluded from the sitemap and remains crawlable so search engines can read its noindex directives. Deploy the rebuilt frontend and hosting rules together. Already indexed URLs may require a search-engine removal request or re-crawl; these rules do not instantly erase existing search results.
+
+## Specs, debugging assistance and reusable templates
+
+The workspace uses self-hosted Inter and JetBrains Mono fonts from `public/fonts`, with their bundled OFL licenses. Theme foundations are in `src/ui/tokens.css`; `npm test` includes 42 text contrast checks across light and dark modes. See `DESIGN.md` for workspace styling conventions.
+
+Specs supports file import/download, real YAML/JSON conversion and comparison against the currently saved specification. Review identifies added/removed endpoints, new required parameters, parameter type changes, request-body and response changes, and server changes. It is review guidance rather than a full compatibility validator: advanced schema semantics and security changes still need manual review. Saves include the loaded version to reject stale writes. **Create collection** makes a new copy each time; **Open as request** creates a collection and opens an editable request without sending traffic.
+
+Use **Debug this request** on a failed response, or open **AI** to analyze the active run. The optional diagnostic summary contains measurements, HTTP status, execution mode, error codes/categories and configuration booleans. It excludes URLs, request/response bodies, headers, cookies, error messages and tokens; preview the exact summary before sending. Built-in diagnostic rules work without a model. When a deployment model or supplied model key is available, the prompt and selected summary go to that model. Provider failure is disclosed before returning built-in guidance. Generated assertions append to the current draft and require script approval; they do not replace existing tests or automatically execute. Model keys are cleared when the panel closes.
+
+Catalog starts with editable local-health, CRUD and bearer-auth templates. Choose a base URL, preview operations and import a new collection. Templates include no credentials. Published team APIs support search, credential-free structure previews, independent-copy import and unpublishing. Published collection copies retain their saved authentication and variables; review them after import. Catalog publication metadata persists across backend restarts.

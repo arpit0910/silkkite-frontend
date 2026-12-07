@@ -119,12 +119,12 @@ export function RunReportModal({
             <div className="mt-0.5 text-lg font-bold text-[var(--pp-text)]">{stats.total}</div>
           </div>
           <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3">
-            <div className="text-[10px] uppercase text-emerald-700 dark:text-emerald-300">Passed</div>
-            <div className="mt-0.5 text-lg font-bold text-emerald-700 dark:text-emerald-300">{stats.passed}</div>
+            <div className="text-[10px] uppercase text-[var(--pp-success)]">Passed</div>
+            <div className="mt-0.5 text-lg font-bold text-[var(--pp-success)]">{stats.passed}</div>
           </div>
           <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3">
-            <div className="text-[10px] uppercase text-rose-700 dark:text-rose-300">Failed</div>
-            <div className="mt-0.5 text-lg font-bold text-rose-700 dark:text-rose-300">{stats.failed}</div>
+            <div className="text-[10px] uppercase text-[var(--pp-danger)]">Failed</div>
+            <div className="mt-0.5 text-lg font-bold text-[var(--pp-danger)]">{stats.failed}</div>
           </div>
           <div className="rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3">
             <div className="text-[10px] uppercase text-[var(--pp-text-muted)]">Pass Rate</div>
@@ -148,7 +148,7 @@ export function RunReportModal({
                 onClick={() => setFilter(f)}
                 className={`rounded-md px-2.5 py-1 capitalize ${
                   filter === f
-                    ? 'bg-[var(--pp-accent)] font-semibold text-white'
+                    ? 'bg-[var(--pp-accent)] font-semibold text-[var(--pp-accent-contrast)]'
                     : 'border border-[var(--pp-border)] text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]'
                 }`}
               >
@@ -191,7 +191,7 @@ export function RunReportModal({
                     <div className="font-medium text-[var(--pp-text)]">{item.name}</div>
                     {item.url ? <div className="truncate max-w-md font-mono text-[10px] text-[var(--pp-text-muted)]">{item.url}</div> : null}
                     {item.detail ? <div className="font-mono text-[10px] text-sky-600 dark:text-sky-400">{item.detail}</div> : null}
-                    {item.error ? <div className="text-[11px] text-rose-500">{item.error}</div> : null}
+                    {item.error ? <div className="text-[11px] text-[var(--pp-danger)]">{item.error}</div> : null}
                     {item.assertions && item.assertions.length > 0 ? (
                       <div className="mt-1 flex flex-wrap gap-1">
                         {item.assertions.map((a, aIdx) => (
@@ -199,8 +199,8 @@ export function RunReportModal({
                             key={aIdx}
                             className={`rounded px-1.5 py-0.5 text-[10px] ${
                               a.passed
-                                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                                : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                                ? 'bg-emerald-500/15 text-[var(--pp-success)]'
+                                : 'bg-rose-500/15 text-[var(--pp-danger)]'
                             }`}
                           >
                             {a.passed ? '✓' : '✗'} {a.name}
@@ -213,11 +213,11 @@ export function RunReportModal({
                   <td className="px-3 py-2 font-mono text-[var(--pp-text-muted)]">{item.durationMs} ms</td>
                   <td className="px-3 py-2">
                     {item.passed ? (
-                      <span className="inline-flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-400">
+                      <span className="inline-flex items-center gap-1 font-semibold text-[var(--pp-success)]">
                         <CheckCircle2 className="h-3.5 w-3.5" /> PASS
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 font-semibold text-rose-600 dark:text-rose-400">
+                      <span className="inline-flex items-center gap-1 font-semibold text-[var(--pp-danger)]">
                         <XCircle className="h-3.5 w-3.5" /> FAIL
                       </span>
                     )}

@@ -67,8 +67,8 @@ export function ConsoleDrawer() {
             const isOpen = expandedId === entry.id;
             const statusTone =
               entry.status === 'completed' && entry.statusCode && entry.statusCode < 400
-                ? 'text-emerald-600 dark:text-emerald-400'
-                : 'text-rose-600 dark:text-rose-400';
+                ? 'text-[var(--pp-success)]'
+                : 'text-[var(--pp-danger)]';
             return (
               <div key={entry.id} className="border-b border-[var(--pp-border)]/60">
                 <button
@@ -95,7 +95,7 @@ export function ConsoleDrawer() {
                 {isOpen ? (
                   <div className="space-y-2 bg-[var(--pp-bg)] px-6 py-2 text-[11px]">
                     {entry.errorMessage ? (
-                      <div className="rounded border border-rose-500/30 bg-rose-500/10 px-2 py-1 text-rose-500">
+                      <div className="rounded border border-rose-500/30 bg-rose-500/10 px-2 py-1 text-[var(--pp-danger)]">
                         Error: {entry.errorMessage}
                       </div>
                     ) : null}

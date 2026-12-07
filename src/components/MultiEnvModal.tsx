@@ -122,7 +122,7 @@ export function MultiEnvModal({ open, onClose, request, environments }: MultiEnv
           </div>
         </div>
 
-        {error ? <div className="rounded bg-rose-500/15 p-2 text-xs text-rose-500">{error}</div> : null}
+        {error ? <div className="rounded bg-rose-500/15 p-2 text-xs text-[var(--pp-danger)]">{error}</div> : null}
 
         {result ? (
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto">
@@ -156,7 +156,7 @@ export function MultiEnvModal({ open, onClose, request, environments }: MultiEnv
                     {r.totalMs} ms · {r.byteCount} B
                   </div>
                   {r.error ? (
-                    <div className="text-rose-500">{r.error}</div>
+                    <div className="text-[var(--pp-danger)]">{r.error}</div>
                   ) : (
                     <pre className="max-h-48 flex-1 overflow-auto rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] p-2 font-mono text-[11px] text-[var(--pp-text)]">
                       {r.bodyText ?? '(empty)'}

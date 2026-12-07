@@ -1,5 +1,5 @@
 import { DraftRecoveryPanel } from './components/DraftRecoveryPanel.js';
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
 import { io, type Socket } from 'socket.io-client';
 import { Activity, House, Clock, FileCode2, FolderKanban, Globe, Layers, Server, Sparkles, Terminal, Users, Webhook, Workflow } from 'lucide-react';
@@ -7,10 +7,8 @@ import { StatusState } from './ui/index.js';
 import { ApiClientError, getSessionToken, postpeckerApi } from './api/client.js';
 import { flushOfflineQueue, loadOfflineQueue } from './api/offlineQueue.js';
 import { AdminModal } from './components/AdminModal.js';
-import { AiAssistModal } from './components/AiAssistModal.js';
 import { readEmailAction } from './api/email-action.js';
 import { AuthModal } from './components/AuthModal.js';
-import { CatalogModal, WebhookModal } from './components/CatalogAndWebhooksModal.js';
 import { CollectionModal } from './components/CollectionModal.js';
 import { CommandPalette } from './components/CommandPalette.js';
 import { ConflictModal } from './components/ConflictModal.js';
@@ -18,7 +16,6 @@ import { ConsoleDrawer } from './components/ConsoleDrawer.js';
 import { CookieModal } from './components/CookieModal.js';
 import { DialogModal } from './components/DialogModal.js';
 import { DocsPortal } from './components/DocsPortal.js';
-import { FlowsModal } from './components/FlowsModal.js';
 import { FolderModal } from './components/FolderModal.js';
 import { GlobalVarsModal } from './components/GlobalVarsModal.js';
 import { ImportModal } from './components/ImportModal.js';
@@ -27,14 +24,22 @@ import { LandingPage, WebsiteChrome } from './components/LandingPage.js';
 import { ProfileModal } from './components/ProfileModal.js';
 import { RequestEditor } from './components/RequestEditor.js';
 import { ResponseInspector } from './components/ResponseInspector.js';
-import { RunnerModal } from './components/RunnerModal.js';
 import { Sidebar } from './components/Sidebar.js';
-import { SpecDesignerModal } from './components/SpecDesignerModal.js';
 import { TopBar } from './components/TopBar.js';
 import { WorkspaceModal } from './components/WorkspaceModal.js';
 import { queryClient } from './api/queryClient.js';
 import { WorkspaceDashboard } from './components/WorkspaceDashboard.js';
 import { useAppStore } from './store/useAppStore.js';
+
+const RunnerModal = lazy(() => import('./components/RunnerModal.js').then(module => ({ default: module.RunnerModal })));
+const FlowsModal = lazy(() => import('./components/FlowsModal.js').then(module => ({ default: module.FlowsModal })));
+const SpecDesignerModal = lazy(() => import('./components/SpecDesignerModal.js').then(module => ({ default: module.SpecDesignerModal })));
+
+const AiAssistModal = lazy(() => import('./components/AiAssistModal.js').then(module => ({ default: module.AiAssistModal })));
+const CatalogModal = lazy(() => import('./components/CatalogAndWebhooksModal.js').then(module => ({ default: module.CatalogModal })));
+const WebhookModal = lazy(() => import('./components/CatalogAndWebhooksModal.js').then(module => ({ default: module.WebhookModal })));
+
+function defaultResponseHeight() { return Math.max(260, Math.min(440, Math.round(window.innerHeight * 0.44))); }
 
 function WorkspaceShell() {
   const [emailAction, setEmailAction] = useState(() => readEmailAction(window.location.hash));
@@ -81,9 +86,9 @@ function WorkspaceShell() {
   const [responseHeight, setResponseHeight] = useState<number>(() => {
     try {
       const saved = Number(localStorage.getItem('sk_response_height'));
-      return Number.isFinite(saved) && saved >= 140 && saved <= 640 ? saved : 288;
+      return Number.isFinite(saved) && saved >= 140 && saved <= 640 ? saved : defaultResponseHeight();
     } catch {
-      return 288;
+      return defaultResponseHeight();
     }
   });
 
@@ -305,11 +310,11 @@ function WorkspaceShell() {
   const organisationId = meQuery.data?.user.organisationId ?? 'org-default';
 
   useEffect(() => {
-    if (!activeWorkspaceId) return;
+    if (!activeWorkspaceId || !sessionToken) return;
     const apiBase = import.meta.env.VITE_API_BASE_URL || '';
     const origin = apiBase.startsWith('http') ? new URL(apiBase).origin : window.location.origin;
     const socket = io(`${origin}/sync`, {
-      auth: { token: getSessionToken() ?? undefined },
+      auth: { token: sessionToken },
       transports: ['websocket', 'polling'],
     });
     syncSocketRef.current = socket;
@@ -330,7 +335,7 @@ function WorkspaceShell() {
       syncSocketRef.current = null;
       socket.disconnect();
     };
-  }, [activeWorkspaceId, rqClient]);
+  }, [activeWorkspaceId, rqClient, sessionToken]);
 
   const activeTabIdForPresence = useAppStore((s) => s.activeTabId);
   useEffect(() => {
@@ -475,20 +480,20 @@ function WorkspaceShell() {
               className="flex w-16 shrink-0 flex-col items-center gap-1 border-r border-[var(--pp-border)] bg-[var(--pp-surface)] py-2"
             >
               {([
-                ['overview', 'Home', House, 'text-indigo-500', 'Workspace overview & recent activity'],
-                ['collections', 'Collections', FolderKanban, 'text-indigo-500 dark:text-indigo-400', 'Collections, folders & requests'],
-                ['environments', 'Envs', Layers, 'text-emerald-500 dark:text-emerald-400', 'Environment variables & secrets'],
-                ['history', 'History', Clock, 'text-sky-500 dark:text-sky-400', 'Past request runs & diffs'],
-                ['monitors', 'Monitors', Activity, 'text-amber-500 dark:text-amber-400', 'Scheduled health checks & uptime'],
-                ['mocks', 'Mocks', Server, 'text-violet-500 dark:text-violet-400', 'Mock server routes & logs'],
+                ['overview', 'Home', House, 'text-[var(--pp-text-muted)]', 'Workspace overview & recent activity'],
+                ['collections', 'Collections', FolderKanban, 'text-[var(--pp-text-muted)]', 'Collections, folders & requests'],
+                ['environments', 'Envs', Layers, 'text-[var(--pp-text-muted)]', 'Environment variables & secrets'],
+                ['history', 'History', Clock, 'text-[var(--pp-text-muted)]', 'Past request runs & diffs'],
+                ['monitors', 'Monitors', Activity, 'text-[var(--pp-text-muted)]', 'Scheduled health checks & uptime'],
+                ['mocks', 'Mocks', Server, 'text-[var(--pp-text-muted)]', 'Mock server routes & logs'],
               ] as const).map(([key, label, Icon, colorClass, tooltip]) => (
                 <button
                   key={key}
                   type="button"
                   title={tooltip}
                   onClick={() => { setSidebarTab(key); setMobileNavOpen(false); }}
-                  className={`flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[10px] font-medium transition-colors ${sidebarTab === key
-                    ? 'bg-[var(--sk-selected)] text-[var(--sk-brand)] ring-1 ring-[var(--sk-brand)]/30'
+                  className={`flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[11px] font-medium transition-colors ${sidebarTab === key
+                    ? 'bg-[var(--sk-selected)] text-[var(--sk-brand)]'
                     : 'text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)]/60 hover:text-[var(--pp-text)]'
                     }`}
                 >
@@ -504,9 +509,9 @@ function WorkspaceShell() {
                   setMobileNavOpen(false);
                   setAdminModalOpen(true);
                 }}
-                className="flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[10px] font-medium text-[var(--pp-text-muted)] transition-colors hover:bg-[var(--pp-surface-elevated)]/60 hover:text-[var(--pp-text)]"
+                className="flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[11px] font-medium text-[var(--pp-text-muted)] transition-colors hover:bg-[var(--pp-surface-elevated)]/60 hover:text-[var(--pp-text)]"
               >
-                <Users className="h-4 w-4 text-rose-500 dark:text-rose-400" />
+                <Users className="h-4 w-4 text-[var(--pp-text-muted)]" />
                 <span>Team</span>
               </button>
               <button
@@ -516,9 +521,9 @@ function WorkspaceShell() {
                   setMobileNavOpen(false);
                   setFlowsOpen(true);
                 }}
-                className="flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[10px] font-medium text-[var(--pp-text-muted)] transition-colors hover:bg-[var(--pp-surface-elevated)]/60 hover:text-[var(--pp-text)]"
+                className="flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[11px] font-medium text-[var(--pp-text-muted)] transition-colors hover:bg-[var(--pp-surface-elevated)]/60 hover:text-[var(--pp-text)]"
               >
-                <Workflow className="h-4 w-4 text-cyan-500 dark:text-cyan-400" />
+                <Workflow className="h-4 w-4 text-[var(--pp-text-muted)]" />
                 <span>Tests</span>
               </button>
               <button
@@ -528,9 +533,9 @@ function WorkspaceShell() {
                   setMobileNavOpen(false);
                   setSpecsOpen(true);
                 }}
-                className="flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[10px] font-medium text-[var(--pp-text-muted)] transition-colors hover:bg-[var(--pp-surface-elevated)]/60 hover:text-[var(--pp-text)]"
+                className="flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[11px] font-medium text-[var(--pp-text-muted)] transition-colors hover:bg-[var(--pp-surface-elevated)]/60 hover:text-[var(--pp-text)]"
               >
-                <FileCode2 className="h-4 w-4 text-teal-500 dark:text-teal-400" />
+                <FileCode2 className="h-4 w-4 text-[var(--pp-text-muted)]" />
                 <span>Specs</span>
               </button>
               <button
@@ -540,9 +545,9 @@ function WorkspaceShell() {
                   setMobileNavOpen(false);
                   setAiOpen(true);
                 }}
-                className="flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[10px] font-medium text-[var(--pp-text-muted)] transition-colors hover:bg-[var(--pp-surface-elevated)]/60 hover:text-[var(--pp-text)]"
+                className="flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[11px] font-medium text-[var(--pp-text-muted)] transition-colors hover:bg-[var(--pp-surface-elevated)]/60 hover:text-[var(--pp-text)]"
               >
-                <Sparkles className="h-4 w-4 text-fuchsia-500 dark:text-fuchsia-400" />
+                <Sparkles className="h-4 w-4 text-[var(--pp-text-muted)]" />
                 <span>AI</span>
               </button>
               <button
@@ -552,9 +557,9 @@ function WorkspaceShell() {
                   setMobileNavOpen(false);
                   setWebhooksOpen(true);
                 }}
-                className="flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[10px] font-medium text-[var(--pp-text-muted)] transition-colors hover:bg-[var(--pp-surface-elevated)]/60 hover:text-[var(--pp-text)]"
+                className="flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[11px] font-medium text-[var(--pp-text-muted)] transition-colors hover:bg-[var(--pp-surface-elevated)]/60 hover:text-[var(--pp-text)]"
               >
-                <Webhook className="h-4 w-4 text-orange-500 dark:text-orange-400" />
+                <Webhook className="h-4 w-4 text-[var(--pp-text-muted)]" />
                 <span>Hooks</span>
               </button>
               <button
@@ -564,9 +569,9 @@ function WorkspaceShell() {
                   setMobileNavOpen(false);
                   setCatalogOpen(true);
                 }}
-                className="flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[10px] font-medium text-[var(--pp-text-muted)] transition-colors hover:bg-[var(--pp-surface-elevated)]/60 hover:text-[var(--pp-text)]"
+                className="flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[11px] font-medium text-[var(--pp-text-muted)] transition-colors hover:bg-[var(--pp-surface-elevated)]/60 hover:text-[var(--pp-text)]"
               >
-                <Globe className="h-4 w-4 text-blue-500 dark:text-blue-400" />
+                <Globe className="h-4 w-4 text-[var(--pp-text-muted)]" />
                 <span>Catalog</span>
               </button>
             </nav>
@@ -621,16 +626,16 @@ function WorkspaceShell() {
               title="Drag to resize response panel (double-click to reset)"
               onMouseDown={startResponseResize}
               onDoubleClick={() => {
-                setResponseHeight(288);
+                setResponseHeight(defaultResponseHeight());
                 try {
-                  localStorage.setItem('sk_response_height', '288');
+                  localStorage.setItem('sk_response_height', String(defaultResponseHeight()));
                 } catch {
                   // ignore
                 }
               }}
               className="h-1.5 shrink-0 cursor-row-resize bg-transparent transition-colors hover:bg-[var(--pp-accent)]/40 active:bg-[var(--pp-accent)]"
             />
-            <ResponseInspector heightPx={responseHeight} />
+            <ResponseInspector heightPx={responseHeight} onDebug={() => setAiOpen(true)} />
           </div>
         </main>
       )}
@@ -675,7 +680,7 @@ function WorkspaceShell() {
             <span className="hidden sm:inline">Team: {meQuery.data?.organisation?.name ?? organisationId}</span>
           </div>
           <div className="flex items-center gap-3">
-            <span className="hidden lg:inline">Mode: {executionMode === 'backend-runner' ? 'Backend Runner' : 'Browser Direct'}</span>
+            <span className="hidden lg:inline">Mode: {executionMode === 'local-agent' ? 'Local Agent' : executionMode === 'backend-runner' ? 'Backend Runner' : 'Browser Direct'}</span>
             <span className="hidden md:inline">SilkKite Web</span>
             <nav aria-label="Footer links" className="hidden sm:flex items-center gap-3 border-l border-[var(--pp-border)] pl-3">
               {(['features', 'help', 'faq'] as const).map((page) => (
@@ -707,28 +712,34 @@ function WorkspaceShell() {
       <AuthModal emailAction={emailAction} onEmailActionConsumed={() => setEmailAction(null)} />
       <ProfileModal user={meQuery.data?.user} organisation={meQuery.data?.organisation} />
       <AdminModal organisationId={organisationId} invitationToken={emailAction?.kind === 'invite' ? emailAction.token : undefined} onInvitationConsumed={() => setEmailAction(null)} />
-      <RunnerModal
-        collections={treeQuery.data?.items ?? []}
-        requests={treeQuery.data?.requests ?? []}
-        environments={envQuery.data?.items ?? []}
-      />
-      <FlowsModal
-        open={flowsOpen}
-        onClose={() => setFlowsOpen(false)}
-        requests={treeQuery.data?.requests ?? []}
-        environments={envQuery.data?.items ?? []}
-      />
+      <Suspense fallback={<span role="status" className="p-3 text-xs text-[var(--pp-text-muted)]">Loading workspace tools…</span>}>
+        <RunnerModal
+          collections={treeQuery.data?.items ?? []}
+          requests={treeQuery.data?.requests ?? []}
+          environments={envQuery.data?.items ?? []}
+        />
+        <FlowsModal
+          open={flowsOpen}
+          onClose={() => setFlowsOpen(false)}
+          requests={treeQuery.data?.requests ?? []}
+          environments={envQuery.data?.items ?? []}
+        />
+      </Suspense>
+      <Suspense fallback={<span role="status" className="p-3 text-xs text-[var(--pp-text-muted)]">Loading workspace tools…</span>}>
       <WebhookModal open={webhooksOpen} onClose={() => setWebhooksOpen(false)} />
       <CatalogModal open={catalogOpen} onClose={() => setCatalogOpen(false)} />
       <AiAssistModal open={aiOpen} onClose={() => setAiOpen(false)} />
-      <SpecDesignerModal
-        open={specsOpen}
-        workspaceId={activeWorkspaceId}
-        onClose={() => setSpecsOpen(false)}
-        onCollectionSynced={() => {
-          rqClient.invalidateQueries({ queryKey: ['workspace-tree', activeWorkspaceId] });
-        }}
-      />
+      </Suspense>
+      <Suspense fallback={<span role="status" className="p-3 text-xs text-[var(--pp-text-muted)]">Loading API designer…</span>}>
+        <SpecDesignerModal
+          open={specsOpen}
+          workspaceId={activeWorkspaceId}
+          onClose={() => setSpecsOpen(false)}
+          onCollectionSynced={() => {
+            rqClient.invalidateQueries({ queryKey: ['workspace-tree', activeWorkspaceId] });
+          }}
+        />
+      </Suspense>
       <CommandPalette
         collections={treeQuery.data?.items ?? []}
         requests={treeQuery.data?.requests ?? []}

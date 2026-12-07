@@ -20,6 +20,6 @@ export function CollectionCiStarter({ collectionId }: { collectionId: string }) 
       download('collection.json', JSON.stringify(exported.document, null, 2));
       setNote('Collection downloaded. Review headers, URLs, bodies and scripts for embedded credentials before committing. Scripts must be reviewed and approved; this starter does not approve them automatically.');
     } catch (err) { setError(err instanceof Error ? err.message : 'Could not prepare collection.'); } finally { setBusy(false); } }}>{busy ? 'Preparing…' : 'Download CI collection'}</Button><Button size="sm" variant="secondary" onClick={() => download('silkkite-api.yml', buildCiWorkflow())}>Download GitHub Actions workflow</Button><Button size="sm" variant="secondary" onClick={() => download('run-api-tests.sh', RUNNER_SCRIPT)}>Download runner script</Button></div>
-    {error && <p role="alert" className="text-rose-600 dark:text-rose-400">{error}</p>}{note && <p role="status" className="text-[var(--pp-text-muted)]">{note}</p>}
+    {error && <p role="alert" className="text-[var(--pp-danger)]">{error}</p>}{note && <p role="status" className="text-[var(--pp-text-muted)]">{note}</p>}
   </section>;
 }

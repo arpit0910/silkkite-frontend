@@ -340,7 +340,7 @@ export function WorkspaceModal({ workspaces }: WorkspaceModalProps) {
                 Sync Vault Secrets
               </Button>
             </div>
-            {vaultNote ? <p className="m-0 text-[11px] text-emerald-700 dark:text-emerald-400">{vaultNote}</p> : null}
+            {vaultNote ? <p className="m-0 text-[11px] text-[var(--pp-success)]">{vaultNote}</p> : null}
           </div>
 
           <div className="space-y-2 rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3">
@@ -404,7 +404,7 @@ export function WorkspaceModal({ workspaces }: WorkspaceModalProps) {
                     await postpeckerApi.deleteCertificate(c.id, workspace.id);
                     setCerts((prev) => prev.filter((item) => item.id !== c.id));
                   })}
-                  className="text-rose-500 hover:underline"
+                  className="text-[var(--pp-danger)] hover:underline"
                 >
                   Remove
                 </button>
@@ -419,7 +419,7 @@ export function WorkspaceModal({ workspaces }: WorkspaceModalProps) {
           </section>
 
           {error ? (
-            <div role="alert" className="rounded border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-rose-400">
+            <div role="alert" className="rounded border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-[var(--pp-danger)]">
               {error}
             </div>
           ) : null}

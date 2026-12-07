@@ -21,7 +21,7 @@ describe('request error recovery', () => {
   it.each(['http://127.0.0.1:3000', 'http://localhost:3000', 'http://[::1]:3000'])('explains loopback targets and offers an explicit mode switch for %s', (url) => {
     useAppStore.setState({ executionMode: 'backend-runner' });
     const html = renderToStaticMarkup(<RequestErrorState result={result} targetUrl={url} />);
-    expect(html).toContain('Your local API needs Browser Direct');
+    expect(html).toContain('Choose a connection to your local API');
     expect(html).toContain('Use Browser Direct');
     expect(html).toContain('CORS');
     expect(html).toContain('Technical details');
@@ -30,7 +30,7 @@ describe('request error recovery', () => {
   });
   it('uses the resolved URL when the request template contains variables', () => {
     const html = renderToStaticMarkup(<RequestErrorState result={{ ...result, redactedRequest: { method: 'GET', url: 'http://localhost:3000', headers: [] } }} targetUrl="{{baseUrl}}" />);
-    expect(html).toContain('Your local API needs Browser Direct');
+    expect(html).toContain('Choose a connection to your local API');
   });
   it('keeps policy restrictions clear for other targets', () => {
     const guidance = getRequestErrorGuidance(result.error!, 'http://169.254.169.254/latest/meta-data', 'https://silkkite.arogio.com');
@@ -38,6 +38,9 @@ describe('request error recovery', () => {
     expect(guidance.title).toContain('network policy');
   });
   it.each([
+    ['transport', 'LOCAL_AGENT_UNAVAILABLE', 'local agent'],
+    ['policy_blocked', 'LOCAL_AGENT_TARGET_BLOCKED', 'not allowed'],
+    ['transport', 'BACKEND_UNREACHABLE', 'backend'],
     ['transport', 'BROWSER_FETCH_CORS_OR_NETWORK', 'Your browser could not reach'],
     ['timeout', 'TIMEOUT', 'timed out'], ['dns', 'ENOTFOUND', 'hostname'],
     ['tls', 'CERT_HAS_EXPIRED', 'secure connection'], ['variable', 'VARIABLE_UNRESOLVED', 'variable'],

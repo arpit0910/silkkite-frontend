@@ -303,7 +303,7 @@ export function ImportModal() {
         ) : null}
 
         {error ? (
-          <div role="alert" className="rounded bg-rose-500/15 p-2 text-xs text-rose-700 dark:text-rose-400">
+          <div role="alert" className="rounded bg-rose-500/15 p-2 text-xs text-[var(--pp-danger)]">
             {error}
           </div>
         ) : null}
@@ -407,7 +407,7 @@ export function ImportModal() {
               ) : null}
             </div>
           </div>
-          {captureNote ? <div className="font-mono text-[11px] text-emerald-600 dark:text-emerald-400">{captureNote}</div> : null}
+          {captureNote ? <div className="font-mono text-[11px] text-[var(--pp-success)]">{captureNote}</div> : null}
         </div>
           </fieldset>
         )}

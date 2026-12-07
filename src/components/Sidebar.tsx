@@ -532,12 +532,12 @@ export function Sidebar({
                     <ChevronRight className="h-3 w-3 shrink-0 text-[var(--pp-text-muted)]" />
                   )}
                   {isOpen ? (
-                    <FolderOpen className="h-3.5 w-3.5 shrink-0 text-amber-500" />
+                    <FolderOpen className="h-3.5 w-3.5 shrink-0 text-[var(--pp-text-muted)]" />
                   ) : (
-                    <FolderIcon className="h-3.5 w-3.5 shrink-0 text-amber-500/80" />
+                    <FolderIcon className="h-3.5 w-3.5 shrink-0 text-[var(--pp-text-muted)]" />
                   )}
                   <span className="truncate">{folder.name}</span>
-                  <span className="shrink-0 rounded bg-[var(--pp-surface-elevated)] px-1 text-[10px] font-normal text-[var(--pp-text-muted)]">
+                  <span className="shrink-0 rounded bg-[var(--pp-surface-elevated)] px-1 text-[11px] font-normal text-[var(--pp-text-muted)]">
                     {folderItemCount}
                   </span>
                 </button>
@@ -555,7 +555,7 @@ export function Sidebar({
                         });
                       }
                     }}
-                    className="rounded p-0.5 text-amber-500 hover:bg-amber-500/15 dark:text-amber-400"
+                    className="rounded p-0.5 text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)]"
                   >
                     <FolderPlus className="h-3 w-3" />
                   </button>
@@ -563,7 +563,7 @@ export function Sidebar({
                     type="button"
                     title="New request in folder"
                     onClick={() => openNewRequestDialog(collectionId, folder.id)}
-                    className="rounded p-0.5 text-indigo-500 hover:bg-indigo-500/15 dark:text-indigo-400"
+                    className="rounded p-0.5 text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)]"
                   >
                     <Plus className="h-3 w-3" />
                   </button>
@@ -571,7 +571,7 @@ export function Sidebar({
                     type="button"
                     title="Folder auth & scripts"
                     onClick={() => setEditingFolderId(folder.id)}
-                    className="rounded p-0.5 text-cyan-600 hover:bg-cyan-500/15 dark:text-cyan-400"
+                    className="rounded p-0.5 text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)]"
                   >
                     <SlidersHorizontal className="h-3 w-3" />
                   </button>
@@ -582,7 +582,7 @@ export function Sidebar({
                       const name = await uiPrompt('Rename folder', { defaultValue: folder.name });
                       if (name?.trim()) renameFolderMutation.mutate({ id: folder.id, name: name.trim() });
                     }}
-                    className="rounded p-0.5 text-sky-600 hover:bg-sky-500/15 dark:text-sky-400"
+                    className="rounded p-0.5 text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)]"
                   >
                     <Pencil className="h-3 w-3" />
                   </button>
@@ -594,7 +594,7 @@ export function Sidebar({
                         deleteFolderMutation.mutate(folder.id);
                       }
                     }}
-                    className="rounded p-0.5 text-rose-600 hover:bg-rose-500/15 dark:text-rose-400"
+                    className="rounded p-0.5 text-[var(--pp-danger)] hover:bg-rose-500/15"
                   >
                     <Trash2 className="h-3 w-3" />
                   </button>
@@ -653,7 +653,7 @@ export function Sidebar({
                   onClick={() => openRequestTab(req)}
                   className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
                 >
-                  <Badge tone={methodTone(req.method)} className="w-11 shrink-0 justify-center font-mono text-[10px]">
+                  <Badge tone={methodTone(req.method)} className="w-11 shrink-0 justify-center font-mono text-[11px]">
                     {req.method}
                   </Badge>
                   <span className="truncate text-[var(--pp-text)]">{req.name}</span>
@@ -666,7 +666,7 @@ export function Sidebar({
                       const name = await uiPrompt('Rename request', { defaultValue: req.name });
                       if (name?.trim()) updateRequestMetaMutation.mutate({ id: req.id, patch: { name: name.trim() } });
                     }}
-                    className="rounded p-0.5 text-sky-600 hover:bg-sky-500/15 dark:text-sky-400"
+                    className="rounded p-0.5 text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)]"
                   >
                     <Pencil className="h-3 w-3" />
                   </button>
@@ -674,7 +674,7 @@ export function Sidebar({
                     type="button"
                     title="Duplicate request"
                     onClick={() => duplicateRequestMutation.mutate(req)}
-                    className="rounded p-0.5 text-indigo-500 hover:bg-indigo-500/15 dark:text-indigo-400"
+                    className="rounded p-0.5 text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)]"
                   >
                     <Copy className="h-3 w-3" />
                   </button>
@@ -693,7 +693,7 @@ export function Sidebar({
                         });
                       }
                     }}
-                    className="rounded p-0.5 text-amber-500 hover:bg-amber-500/15 dark:text-amber-400"
+                    className="rounded p-0.5 text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)]"
                   >
                     <ArrowRightLeft className="h-3 w-3" />
                   </button>
@@ -701,7 +701,7 @@ export function Sidebar({
                     type="button"
                     aria-label={`Delete request ${req.name}`}
                     onClick={() => deleteRequestMutation.mutate(req.id)}
-                    className="rounded p-0.5 text-rose-600 hover:bg-rose-500/15 dark:text-rose-400"
+                    className="rounded p-0.5 text-[var(--pp-danger)] hover:bg-rose-500/15"
                   >
                     <Trash2 className="h-3 w-3" />
                   </button>
@@ -778,7 +778,7 @@ export function Sidebar({
       {sidebarTab === 'collections' ? (
         <div className="flex items-center justify-between gap-2 border-b border-[var(--pp-border)] px-3 py-2">
           <div className="flex min-w-0 items-center gap-1.5">
-            <Layers className="h-3.5 w-3.5 shrink-0 text-indigo-500 dark:text-indigo-400" />
+            <Layers className="h-3.5 w-3.5 shrink-0 text-[var(--pp-text-muted)]" />
             <span className="truncate text-xs font-semibold text-[var(--pp-text)]">{workspaceName}</span>
           </div>
           <div className="flex items-center gap-1">
@@ -967,7 +967,7 @@ export function Sidebar({
                                 <ChevronRight className="h-3.5 w-3.5" />
                               )}
                             </button>
-                            <FolderKanban className="h-3.5 w-3.5 shrink-0 text-indigo-500 dark:text-indigo-400" />
+                            <FolderKanban className="h-3.5 w-3.5 shrink-0 text-[var(--pp-text-muted)]" />
                             <button
                               type="button"
                               title="Open collection overview, authorization & scripts tab"
@@ -981,7 +981,7 @@ export function Sidebar({
                                 </Badge>
                               ) : null}
                             </button>
-                            <span className="shrink-0 rounded-full bg-[var(--pp-surface-elevated)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--pp-text-muted)]">
+                            <span className="shrink-0 rounded-full bg-[var(--pp-surface-elevated)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--pp-text-muted)]">
                               {requests.filter((r) => r.collectionId === col.id).length}
                             </span>
                           </div>
@@ -1005,7 +1005,7 @@ export function Sidebar({
                                       });
                                     }
                                   }}
-                                  className="rounded p-1 text-amber-500 hover:bg-amber-500/15 dark:text-amber-400"
+                                  className="rounded p-1 text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)]"
                                 >
                                   <FolderPlus className="h-3.5 w-3.5" />
                                 </button>
@@ -1013,7 +1013,7 @@ export function Sidebar({
                                   type="button"
                                   title="Add request"
                                   onClick={() => openNewRequestDialog(col.id, null)}
-                                  className="rounded p-1 text-indigo-500 hover:bg-indigo-500/15 dark:text-indigo-400"
+                                  className="rounded p-1 text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)]"
                                 >
                                   <Plus className="h-3.5 w-3.5" />
                                 </button>
@@ -1023,7 +1023,7 @@ export function Sidebar({
                               type="button"
                               title="Run collection"
                               onClick={() => setRunnerCollectionId(col.id)}
-                              className="rounded p-1 text-emerald-600 hover:bg-emerald-500/15 dark:text-emerald-400"
+                              className="rounded p-1 text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)]"
                             >
                               <Play className="h-3.5 w-3.5" />
                             </button>
@@ -1033,7 +1033,7 @@ export function Sidebar({
                                   type="button"
                                   title="Collection variables & auth"
                                   onClick={() => openCollectionTab(col.id)}
-                                  className="rounded p-1 text-cyan-600 hover:bg-cyan-500/15 dark:text-cyan-400"
+                                  className="rounded p-1 text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)]"
                                 >
                                   <SlidersHorizontal className="h-3.5 w-3.5" />
                                 </button>
@@ -1044,7 +1044,7 @@ export function Sidebar({
                                     const name = await uiPrompt('Rename collection', { defaultValue: col.name });
                                     if (name?.trim()) renameColMutation.mutate({ id: col.id, name: name.trim() });
                                   }}
-                                  className="rounded p-1 text-sky-600 hover:bg-sky-500/15 dark:text-sky-400"
+                                  className="rounded p-1 text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)]"
                                 >
                                   <Pencil className="h-3.5 w-3.5" />
                                 </button>
@@ -1054,7 +1054,7 @@ export function Sidebar({
                               type="button"
                               title="Export deterministic JSON (secrets masked)"
                               onClick={() => handleExportCollection(col.id, col.name)}
-                              className="rounded p-1 text-violet-600 hover:bg-violet-500/15 dark:text-violet-400"
+                              className="rounded p-1 text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)]"
                             >
                               <Download className="h-3.5 w-3.5" />
                             </button>
@@ -1075,7 +1075,7 @@ export function Sidebar({
                                     leaveColMutation.mutate(col.id);
                                   }
                                 }}
-                                className="rounded px-1.5 py-0.5 text-[10px] font-medium text-rose-700 hover:bg-rose-500/15 dark:text-rose-400"
+                                className="rounded px-1.5 py-0.5 text-[11px] font-medium text-[var(--pp-danger)] hover:bg-rose-500/15 dark:text-[var(--pp-danger)]"
                               >
                                 Remove
                               </button>
@@ -1094,7 +1094,7 @@ export function Sidebar({
                                     deleteColMutation.mutate(col.id);
                                   }
                                 }}
-                                className="rounded p-1 text-rose-600 hover:bg-rose-500/15 dark:text-rose-400"
+                                className="rounded p-1 text-[var(--pp-danger)] hover:bg-rose-500/15"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </button>
@@ -1338,7 +1338,7 @@ export function Sidebar({
                     Size: {a.byteCount} B → {b.byteCount} B
                   </div>
                   {(a.bodyText || b.bodyText) ? (
-                    <div className="max-h-32 overflow-auto rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] p-1.5 font-mono text-[10px]">
+                    <div className="max-h-32 overflow-auto rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] p-1.5 font-mono text-[11px]">
                       {(() => {
                         const linesA = (a.bodyText ?? '').split('\n');
                         const linesB = (b.bodyText ?? '').split('\n');
@@ -1348,8 +1348,8 @@ export function Sidebar({
                           if (linesA[i] === linesB[i]) {
                             if (linesA[i] !== undefined) rows.push({ key: `eq-${i}`, prefix: '  ', text: linesA[i]!, cls: 'text-[var(--pp-text-muted)]' });
                           } else {
-                            if (linesA[i] !== undefined) rows.push({ key: `a-${i}`, prefix: '- ', text: linesA[i]!, cls: 'text-rose-400' });
-                            if (linesB[i] !== undefined) rows.push({ key: `b-${i}`, prefix: '+ ', text: linesB[i]!, cls: 'text-emerald-400' });
+                            if (linesA[i] !== undefined) rows.push({ key: `a-${i}`, prefix: '- ', text: linesA[i]!, cls: 'text-[var(--pp-danger)]' });
+                            if (linesB[i] !== undefined) rows.push({ key: `b-${i}`, prefix: '+ ', text: linesB[i]!, cls: 'text-[var(--pp-success)]' });
                           }
                         }
                         return rows.map((r) => (
@@ -1394,7 +1394,7 @@ export function Sidebar({
                         <Badge tone={methodTone(item.redactedRequest?.method ?? 'GET')}>
                           {item.redactedRequest?.method ?? 'GET'}
                         </Badge>
-                        <span className="font-mono text-[10px] text-[var(--pp-text-muted)]">
+                        <span className="font-mono text-[11px] text-[var(--pp-text-muted)]">
                           {Math.round(item.timings.totalMs)}ms
                         </span>
                         <Badge
@@ -1418,7 +1418,7 @@ export function Sidebar({
                               : [...prev.slice(-1), item.runId],
                           )
                         }
-                        className="rounded border border-[var(--pp-border)] px-1.5 py-0.5 text-[10px] text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]"
+                        className="rounded border border-[var(--pp-border)] px-1.5 py-0.5 text-[11px] text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]"
                       >
                         {isSelected ? '✓' : 'Diff'}
                       </button>
@@ -1490,17 +1490,17 @@ export function Sidebar({
                 .join(' ');
               return (
                 <div className="space-y-2 rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] p-2.5">
-                  <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">
                     Uptime &amp; Latency Trend
                   </div>
                   <div className="grid grid-cols-2 gap-1.5 font-mono text-[11px]">
                     <div className="rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1">
                       <div className="text-[9px] text-[var(--pp-text-muted)]">Uptime</div>
-                      <div className="font-semibold text-emerald-600 dark:text-emerald-400">{uptimePct}%</div>
+                      <div className="font-semibold text-[var(--pp-success)]">{uptimePct}%</div>
                     </div>
                     <div className="rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1">
                       <div className="text-[9px] text-[var(--pp-text-muted)]">Error Rate</div>
-                      <div className={`font-semibold ${errRate > 0 ? 'text-rose-500' : 'text-[var(--pp-text)]'}`}>{errRate}%</div>
+                      <div className={`font-semibold ${errRate > 0 ? 'text-[var(--pp-danger)]' : 'text-[var(--pp-text)]'}`}>{errRate}%</div>
                     </div>
                     <div className="rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1">
                       <div className="text-[9px] text-[var(--pp-text-muted)]">Avg Latency</div>
@@ -1508,7 +1508,7 @@ export function Sidebar({
                     </div>
                     <div className="rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1">
                       <div className="text-[9px] text-[var(--pp-text-muted)]">p95 Latency</div>
-                      <div className="font-semibold text-amber-600 dark:text-amber-400">{p95Ms.toFixed(0)} ms</div>
+                      <div className="font-semibold text-[var(--pp-warning)]">{p95Ms.toFixed(0)} ms</div>
                     </div>
                   </div>
                   {latencies.length > 1 ? (
@@ -1575,7 +1575,7 @@ export function Sidebar({
             {(mockLogsQuery.data?.items ?? []).length > 0 ? (
               <div className="max-h-28 space-y-1 overflow-y-auto rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] p-2">
                 {mockLogsQuery.data?.items.slice(0, 8).map((log) => (
-                  <div key={log.id} className="flex items-center justify-between font-mono text-[10px]">
+                  <div key={log.id} className="flex items-center justify-between font-mono text-[11px]">
                     <span className="truncate text-[var(--pp-text)]">
                       {log.method} {log.path} {log.stateful ? '(stateful)' : ''}
                     </span>
@@ -1612,7 +1612,7 @@ export function Sidebar({
                       </Button>
                     </div>
                     <div className="truncate font-medium text-[var(--pp-text)]">{r.name}</div>
-                    <div className="truncate font-mono text-[10px] text-[var(--pp-text-muted)]">{mockUrl}</div>
+                    <div className="truncate font-mono text-[11px] text-[var(--pp-text-muted)]">{mockUrl}</div>
                   </div>
                 );
               })
@@ -1816,7 +1816,7 @@ export function Sidebar({
             />
 
             {bulkEnvError ? (
-              <div role="alert" className="rounded bg-rose-500/15 p-2 text-xs text-rose-700 dark:text-rose-400">
+              <div role="alert" className="rounded bg-rose-500/15 p-2 text-xs text-[var(--pp-danger)]">
                 {bulkEnvError}
               </div>
             ) : null}
@@ -1990,7 +1990,7 @@ export function Sidebar({
             </div>
 
             {mergeError ? (
-              <div role="alert" className="rounded bg-rose-500/15 p-2 text-xs text-rose-700 dark:text-rose-400">
+              <div role="alert" className="rounded bg-rose-500/15 p-2 text-xs text-[var(--pp-danger)]">
                 {mergeError}
               </div>
             ) : null}

@@ -235,7 +235,7 @@ export function FolderModal({ folders }: FolderModalProps) {
           ) : null}
 
           {error ? (
-            <div role="alert" className="rounded border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-rose-400">
+            <div role="alert" className="rounded border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-[var(--pp-danger)]">
               {error}
             </div>
           ) : null}

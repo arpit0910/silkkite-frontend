@@ -215,7 +215,7 @@ export function CollectionEditor({
                 >
                   Code: {codeQuery.data.code}
                   <Copy className="h-3 w-3" />
-                  {copiedCode ? <span className="text-emerald-500">Copied</span> : null}
+                  {copiedCode ? <span className="text-[var(--pp-success)]">Copied</span> : null}
                 </button>
               ) : null}
             </div>
@@ -684,7 +684,7 @@ export function CollectionEditor({
                           onClick={() => setSdkActiveFile(idx)}
                           className={`rounded px-2.5 py-1 font-mono text-[11px] ${
                             sdkActiveFile === idx
-                              ? 'bg-[var(--pp-accent)] text-white'
+                              ? 'bg-[var(--pp-accent)] text-[var(--pp-accent-contrast)]'
                               : 'border border-[var(--pp-border)] text-[var(--pp-text-muted)]'
                           }`}
                         >
@@ -998,14 +998,14 @@ export function CollectionEditor({
                 <div className="space-y-3">
                   {depGraph.orphanedConsumers.length > 0 && (
                     <div className="rounded border border-amber-500/40 bg-amber-500/10 p-2.5 text-xs">
-                      <div className="font-semibold text-amber-700 dark:text-amber-300">
+                      <div className="font-semibold text-[var(--pp-warning)]">
                         Orphaned Variables (consumed without a producer in collection):
                       </div>
                       <div className="mt-1 flex flex-wrap gap-1.5">
                         {depGraph.orphanedConsumers.map((o) => (
                           <span
                             key={o.variable}
-                            className="rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[11px] text-amber-800 dark:text-amber-300"
+                            className="rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[11px] text-[var(--pp-warning)]"
                           >
                             {`{{${o.variable}}}`} ({o.requestIds.length} req)
                           </span>
@@ -1023,7 +1023,7 @@ export function CollectionEditor({
                           className="flex flex-wrap items-center gap-2 rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2 text-xs"
                         >
                           <span className="font-semibold text-[var(--pp-text)]">{from?.name ?? e.fromRequestId}</span>
-                          <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[11px] text-emerald-700 dark:text-emerald-300">
+                          <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[11px] text-[var(--pp-success)]">
                             sets {`{{${e.variable}}}`}
                           </span>
                           <span className="text-[var(--pp-text-muted)]">→</span>
@@ -1325,9 +1325,9 @@ export function CollectionEditor({
                 ) : null}
                 {scanFindings !== null ? (
                   scanFindings.length === 0 ? (
-                    <p className="text-[11px] text-emerald-500">No secret leaks detected.</p>
+                    <p className="text-[11px] text-[var(--pp-success)]">No secret leaks detected.</p>
                   ) : (
-                    <div className="space-y-1 rounded border border-amber-500/40 bg-amber-500/10 p-2 text-[11px] text-amber-800 dark:text-amber-300">
+                    <div className="space-y-1 rounded border border-amber-500/40 bg-amber-500/10 p-2 text-[11px] text-[var(--pp-warning)]">
                       <div className="font-semibold">
                         {scanFindings.length} potential secret{scanFindings.length === 1 ? '' : 's'} detected:
                       </div>
@@ -1372,7 +1372,7 @@ export function CollectionEditor({
                               )
                             );
                           } catch {
-                            return <p className="text-rose-400">Invalid JSON in spec editor</p>;
+                            return <p className="text-[var(--pp-danger)]">Invalid JSON in spec editor</p>;
                           }
                         })()}
                       </div>
@@ -1392,14 +1392,14 @@ export function CollectionEditor({
           ) : null}
 
           {bulkNote ? (
-            <div role="status" className="rounded border border-emerald-500/35 bg-emerald-500/10 px-3 py-1.5 text-emerald-700 dark:text-emerald-300">
+            <div role="status" className="rounded border border-emerald-500/35 bg-emerald-500/10 px-3 py-1.5 text-[var(--pp-success)]">
               {bulkNote}
             </div>
           ) : null}
 
           {remoteAction.isPending ? <p role="status" className="text-sm text-[var(--pp-text-muted)]">Completing action…</p> : null}
           {error ? (
-            <div role="alert" className="rounded border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-rose-700 dark:text-rose-400">
+            <div role="alert" className="rounded border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-[var(--pp-danger)]">
               {error}
             </div>
           ) : null}

@@ -74,7 +74,13 @@ async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
     headers.set('Authorization', `Bearer ${sessionToken}`);
   }
 
-  const res = await fetch(`${API_BASE}${path}`, { ...init, headers });
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, { ...init, headers });
+  } catch (error) {
+    if (init.signal?.aborted) throw error;
+    throw new ApiClientError(0, 'Cannot connect to SilkKite. Check that the backend is running and the API address or development proxy is configured correctly.');
+  }
 
   if (sessionToken !== requestToken) throw new ApiClientError(401, 'Session changed while the request was in progress');
 
@@ -98,7 +104,13 @@ async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
     }
     throw new ApiClientError(res.status, parsed?.message ?? `HTTP ${res.status}`, parsed);
   }
-  const data = await res.json() as T;
+  if (res.status === 204) return undefined as T;
+  let data: T;
+  try {
+    data = await res.json() as T;
+  } catch {
+    throw new ApiClientError(502, 'SilkKite received an invalid API response. Check that the API address or proxy points to the backend service.');
+  }
   if (sessionToken !== requestToken) throw new ApiClientError(401, 'Session changed while the request was in progress');
   return data;
 }
@@ -618,6 +630,8 @@ export const postpeckerApi = {
         publishedAt: string;
       }>;
     }>('/catalog'),
+  previewCatalog: (id: string) => apiFetch<{ collectionId: string; name: string; description: string; requests: Array<{ name: string; method: string; protocol: string; bodyMode: string; authType: string }>; variables: Array<{ key: string; isSecret: boolean }> }>(`/catalog/${encodeURIComponent(id)}`),
+  unpublishCatalog: (id: string) => apiFetch<{ deleted: boolean }>(`/catalog/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   publishToCatalog: (collectionId: string) =>
     apiFetch<{ collectionId: string; name: string }>(`/collections/${encodeURIComponent(collectionId)}/publish-catalog`, {
       method: 'POST',
@@ -797,7 +811,7 @@ export const postpeckerApi = {
       '/specs',
       { method: 'POST', body: JSON.stringify(payload) },
     ),
-  updateSpec: (id: string, payload: { name?: string; format?: 'yaml' | 'json'; content?: string }) =>
+  updateSpec: (id: string, payload: { name?: string; format?: 'yaml' | 'json'; content?: string; expectedVersion?: number }) =>
     apiFetch<{ id: string; version: number }>(`/specs/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
@@ -823,6 +837,8 @@ export const postpeckerApi = {
       }>;
       issues: Array<{ path: string; severity: 'error' | 'warning'; message: string }>;
     }>('/specs/validate', { method: 'POST', body: JSON.stringify({ content }) }),
+  formatSpec: (content: string, format: 'yaml' | 'json') => apiFetch<{ content: string; format: 'yaml' | 'json' }>('/specs/format', { method: 'POST', body: JSON.stringify({ content, format }) }),
+  reviewSpec: (id: string, content: string) => apiFetch<{ comparable: boolean; message: string; changes: Array<{ endpoint: string; kind: 'added' | 'removed' | 'changed'; attention: boolean; details: string[] }> }>(`/specs/${encodeURIComponent(id)}/review`, { method: 'POST', body: JSON.stringify({ content }) }),
   syncSpecToCollection: (id: string) =>
     apiFetch<{ collection: { id: string; name: string }; folderCount: number; requestCount: number }>(
       `/specs/${encodeURIComponent(id)}/sync-collection`,
@@ -1075,17 +1091,19 @@ export const postpeckerApi = {
 
   // --- P9-04: AI Assistant ---
   aiGenerate: (payload: {
-    mode: 'request' | 'tests' | 'openapi';
+    mode: 'request' | 'tests' | 'openapi' | 'debug';
     prompt: string;
     apiKey?: string;
     model?: string;
-  }) =>
+    diagnostics?: { method: string; executionMode: RunResult['executionMode']; statusCode: number | null; errorCode?: string; errorCategory?: string; localTarget: boolean; hasAuth: boolean; verifyTls: boolean; timeoutMs: number; totalMs: number; failedAssertions: number };
+  }, signal?: AbortSignal) =>
     apiFetch<{
-      mode: 'request' | 'tests' | 'openapi';
+      mode: 'request' | 'tests' | 'openapi' | 'debug';
       provider: string;
+      warning?: string;
       output: string;
       requestDraft?: { name: string; method: string; urlTemplate: string; bodyRaw?: string };
-    }>('/ai/generate', { method: 'POST', body: JSON.stringify(payload) }),
+    }>('/ai/generate', { method: 'POST', body: JSON.stringify(payload), signal }),
 
   // --- P9-05: Runner HTML & JUnit Reports ---
   exportRunReport: (payload: { format: 'html' | 'junit'; suiteName: string; summary: unknown }) =>
@@ -1180,7 +1198,7 @@ export function validateRequestTarget(method: string, urlTemplate: string): stri
 
 export async function executeBrowserDirect(
   req: RequestDefinition,
-  envVars: Array<{ key: string; value: string; enabled: boolean }>,
+  envVars: Array<{ key: string; value: string; enabled: boolean; localOverride?: string }>,
   signal: AbortSignal,
 ): Promise<RunResult> {
   const startedAt = new Date().toISOString();
@@ -1188,7 +1206,7 @@ export async function executeBrowserDirect(
   const timeoutController = new AbortController();
   const timeout = setTimeout(() => timeoutController.abort(), req.settings.timeoutMs);
   const requestSignal = AbortSignal.any([signal, timeoutController.signal]);
-  const varMap = new Map(envVars.filter((v) => v.enabled).map((v) => [v.key, v.value]));
+  const varMap = new Map(envVars.filter((v) => v.enabled).map((v) => [v.key, v.localOverride || v.value]));
   const resolveDynamic = (key: string): string | null => {
     if (key === '$timestamp') return Math.floor(Date.now() / 1000).toString();
     if (key === '$isoTimestamp') return new Date().toISOString();
@@ -1305,6 +1323,8 @@ export async function executeBrowserDirect(
       headers,
       body: ['GET', 'HEAD'].includes(req.method.toUpperCase()) ? undefined : body,
       signal: requestSignal,
+      redirect: req.settings.followRedirects ? 'follow' : 'error',
+      credentials: req.settings.sendCookies ? 'same-origin' : 'omit',
     });
     const contentType = res.headers.get('content-type');
     const isText =

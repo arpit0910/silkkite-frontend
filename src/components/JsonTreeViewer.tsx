@@ -34,15 +34,16 @@ export function JsonTreeViewer({
   // Sync Expand All / Collapse All trigger from toolbar
   const allCollapsiblePaths = useMemo(() => {
     const paths: string[] = [];
-    const walk = (val: unknown, path: string) => {
+    const walk = (val: unknown, path: string, depth = 0) => {
+      if (depth >= 80) return;
       if (Array.isArray(val) && val.length > 0) {
         paths.push(path);
-        val.forEach((item, idx) => walk(item, `${path}[${idx}]`));
+        val.forEach((item, idx) => walk(item, `${path}/${idx}`, depth + 1));
       } else if (val && typeof val === 'object') {
         const entries = Object.entries(val as Record<string, unknown>);
         if (entries.length > 0) {
           paths.push(path);
-          entries.forEach(([k, v]) => walk(v, `${path}.${k}`));
+          entries.forEach(([k, v]) => walk(v, `${path}/${k.replace(/~/g, '~0').replace(/\//g, '~1')}`, depth + 1));
         }
       }
     };
@@ -82,6 +83,10 @@ export function JsonTreeViewer({
       trailingComma: boolean,
     ) => {
       const indent = unit.repeat(depth);
+      if (depth >= 80 && val !== null && typeof val === 'object') {
+        out.push({ keyPath: path, depth, indent, keyName, valueType: 'null', valueText: '[Nested structure — use Raw view to inspect]', trailingComma });
+        return;
+      }
 
       if (Array.isArray(val)) {
         if (val.length === 0) {
@@ -124,7 +129,7 @@ export function JsonTreeViewer({
           trailingComma: false,
         });
         val.forEach((item, idx) => {
-          build(item, `${path}[${idx}]`, depth + 1, undefined, idx < val.length - 1);
+          build(item, `${path}/${idx}`, depth + 1, undefined, idx < val.length - 1);
         });
         out.push({
           keyPath: `${path}:close`,
@@ -179,7 +184,7 @@ export function JsonTreeViewer({
           trailingComma: false,
         });
         entries.forEach(([k, v], idx) => {
-          build(v, `${path}.${k}`, depth + 1, k, idx < entries.length - 1);
+          build(v, `${path}/${k.replace(/~/g, '~0').replace(/\//g, '~1')}`, depth + 1, k, idx < entries.length - 1);
         });
         out.push({
           keyPath: `${path}:close`,
@@ -242,13 +247,13 @@ export function JsonTreeViewer({
   const valueColorClass = (type: FlatLine['valueType']) => {
     switch (type) {
       case 'string':
-        return 'text-emerald-600 dark:text-emerald-400';
+        return 'text-[var(--pp-code-string)]';
       case 'number':
-        return 'text-amber-600 dark:text-amber-400';
+        return 'text-[var(--pp-code-number)]';
       case 'boolean':
-        return 'text-violet-600 dark:text-violet-400';
+        return 'text-[var(--pp-code-boolean)]';
       case 'null':
-        return 'text-rose-500 dark:text-rose-400 italic';
+        return 'text-[var(--pp-code-null)]';
       default:
         return 'text-[var(--pp-text-muted)]';
     }
@@ -259,7 +264,7 @@ export function JsonTreeViewer({
 
   return (
     <div
-      className={`rounded-md border border-[var(--pp-border)] bg-[var(--pp-surface)] font-mono text-xs leading-5 ${
+      className={`response-code rounded-lg bg-[var(--sk-code-surface)] font-mono ${
         wrapLines ? 'overflow-x-hidden' : 'overflow-x-auto'
       }`}
     >
@@ -267,10 +272,10 @@ export function JsonTreeViewer({
         {visibleLines.map((line, index) => (
           <div
             key={`${line.keyPath}-${index}`}
-            className="group flex items-start px-2 hover:bg-[var(--pp-surface-elevated)]/60"
+            className="response-line group flex items-start px-2 hover:bg-[var(--pp-surface-elevated)]/60"
           >
             {/* Line Number Gutter */}
-            <span className="mr-2 w-8 shrink-0 select-none text-right text-[10px] leading-5 text-[var(--pp-text-muted)]/70 tabular-nums">
+            <span className="mr-2 w-8 shrink-0 select-none text-right response-line-number tabular-nums">
               {index + 1}
             </span>
 
@@ -281,7 +286,8 @@ export function JsonTreeViewer({
                   type="button"
                   onClick={() => togglePath(line.keyPath)}
                   title={line.isCollapsed ? 'Expand object/array' : 'Collapse object/array'}
-                  aria-label={line.isCollapsed ? 'Expand object/array' : 'Collapse object/array'}
+                  aria-label={`${line.isCollapsed ? 'Expand' : 'Collapse'} ${line.keyName ?? 'object/array'}`}
+                  aria-expanded={!line.isCollapsed}
                   className="rounded p-0.5 text-[var(--pp-text-muted)] hover:bg-[var(--pp-border)] hover:text-[var(--pp-text)]"
                 >
                   {line.isCollapsed ? <ChevronRight className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
@@ -292,13 +298,13 @@ export function JsonTreeViewer({
             {/* Indented Code Line */}
             <div
               className={`min-w-0 flex-1 ${
-                wrapLines ? 'whitespace-pre-wrap break-all' : 'whitespace-pre'
+                wrapLines ? 'whitespace-pre-wrap [overflow-wrap:anywhere]' : 'whitespace-pre'
               }`}
             >
               <span>{line.indent}</span>
               {line.keyName !== undefined ? (
                 <>
-                  <span className="text-sky-700 dark:text-sky-300">{JSON.stringify(line.keyName)}</span>
+                  <span className="text-[var(--pp-code-key)]">{JSON.stringify(line.keyName)}</span>
                   <span className="text-[var(--pp-text-muted)]">: </span>
                 </>
               ) : null}

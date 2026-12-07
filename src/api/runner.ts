@@ -73,9 +73,9 @@ export async function executeRequestRun(options: RunRequestOptions): Promise<Run
   try {
     let collectionAuth: AuthConfig | undefined;
     let workspaceAuth: AuthConfig | undefined;
-    // Resolve inheritance only when pairing needs it or a managed token may apply.
+    // Browser and agent execution need inherited credentials resolved locally.
     // Ordinary backend sends still dispatch synchronously before their first await.
-    if (executionMode === 'local-agent' || (requestWithCookies.auth.type === 'inherit' && hasManagedOAuthSession())) {
+    if (executionMode === 'local-agent' || (requestWithCookies.auth.type === 'inherit' && (executionMode === 'browser-direct' || hasManagedOAuthSession()))) {
       const [tree, workspaces] = await Promise.all([
         postpeckerApi.listWorkspaceTree(request.workspaceId),
         postpeckerApi.listWorkspaces(),
@@ -84,7 +84,7 @@ export async function executeRequestRun(options: RunRequestOptions): Promise<Run
       collectionAuth = tree.items.find(col => col.id === request.collectionId)?.auth;
       workspaceAuth = workspaces.items.find(ws => ws.id === request.workspaceId)?.defaultAuth;
       const inheritedAuth = collectionAuth && collectionAuth.type !== 'inherit' ? collectionAuth : workspaceAuth;
-      if (requestWithCookies.auth.type === 'inherit' && inheritedAuth && hasManagedOAuthSession(inheritedAuth)) {
+      if (requestWithCookies.auth.type === 'inherit' && inheritedAuth && (executionMode === 'browser-direct' || hasManagedOAuthSession(inheritedAuth))) {
         requestWithCookies = { ...requestWithCookies, auth: inheritedAuth };
       }
     }
@@ -159,7 +159,7 @@ export async function executeRequestRun(options: RunRequestOptions): Promise<Run
       consoleOutput: [],
       error: {
         category: aborted ? 'cancelled' : 'transport',
-        code: aborted ? 'REQUEST_CANCELLED' : err instanceof ApiClientError ? `BACKEND_HTTP_${err.status}` : 'EXECUTION_FAILED',
+        code: aborted ? 'REQUEST_CANCELLED' : err instanceof ApiClientError ? err.status === 0 ? 'BACKEND_UNREACHABLE' : `BACKEND_HTTP_${err.status}` : executionMode === 'local-agent' ? 'LOCAL_AGENT_UNAVAILABLE' : 'EXECUTION_FAILED',
         message: aborted ? 'Request cancelled' : err instanceof Error ? err.message : 'Execution failed',
       },
       startedAt: new Date().toISOString(),

@@ -275,7 +275,7 @@ export function FlowsModal({ open, onClose, requests, environments }: FlowsModal
                   setTraces([]);
                 }}
               >
-                <Trash2 className="h-3 w-3 text-rose-700 dark:text-rose-400" /> Delete Suite
+                <Trash2 className="h-3 w-3 text-[var(--pp-danger)]" /> Delete Suite
               </Button>
             ) : null}
           </div>
@@ -392,7 +392,7 @@ export function FlowsModal({ open, onClose, requests, environments }: FlowsModal
                         initialVariables: s.initialVariables.filter((_, i) => i !== vIdx),
                       }))
                     }
-                    className="col-span-1 flex justify-end text-[var(--pp-text-muted)] hover:text-rose-600 dark:hover:text-rose-400"
+                    className="col-span-1 flex justify-end text-[var(--pp-text-muted)] hover:text-[var(--pp-danger)] dark:hover:text-[var(--pp-danger)]"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -523,7 +523,7 @@ export function FlowsModal({ open, onClose, requests, environments }: FlowsModal
                     steps: s.steps.filter((_, i) => i !== idx),
                   }))
                 }
-                className="flex justify-end text-[var(--pp-text-muted)] hover:text-rose-600 dark:hover:text-rose-400 md:col-span-1"
+                className="flex justify-end text-[var(--pp-text-muted)] hover:text-[var(--pp-danger)] dark:hover:text-[var(--pp-danger)] md:col-span-1"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>

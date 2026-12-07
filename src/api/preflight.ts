@@ -23,8 +23,9 @@ export function inspectRequestPreflight(request: RequestDefinition, scopes: Reco
     if (!['http:', 'https:'].includes(url.protocol)) add('unsupported-protocol', 'error', 'Use an HTTP or HTTPS URL.');
     if (url.username || url.password) add('url-credentials', 'error', 'Remove credentials from the URL and use request authentication.');
     const local = url.hostname === 'localhost' || url.hostname.endsWith('.localhost') || /^127\./.test(url.hostname) || url.hostname === '[::1]' || url.hostname === '0.0.0.0';
-    if (local && mode === 'backend-runner') add('localhost-backend', 'warning', 'A hosted runner cannot reach your computer’s localhost. Use Browser Direct or a paired local agent.');
+    if (local && mode === 'backend-runner') add('localhost-backend', 'warning', 'A hosted runner cannot reach your computer’s localhost. Select Local Agent and pair it with this site, or use Browser Direct with CORS configured.');
   } catch { if (!actual.includes('{{')) add('invalid-url', 'error', 'Enter a valid absolute HTTP or HTTPS URL.'); }
-  if (mode === 'browser-direct') add('browser-network', 'warning', 'Your API must allow this site through CORS. Allow local-network access if your browser requests it.');
+  if (mode === 'browser-direct' && !request.settings.verifyTls) add('browser-tls', 'warning', 'Browser Direct always checks HTTPS certificates. Use Local Agent to apply the request’s TLS verification setting.');
+  if (mode === 'browser-direct' && (request.scripts.preRequest.code.trim() || request.scripts.postResponse.code.trim())) add('browser-scripts', 'warning', 'Browser Direct does not run request scripts. Use Local Agent or Backend Runner to run scripts and their assertions.');
   return { resolvedUrl, issues };
 }

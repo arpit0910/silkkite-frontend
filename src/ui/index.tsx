@@ -15,20 +15,20 @@ export function Button({
 }: ButtonProps) {
   const variantStyles: Record<NonNullable<ButtonProps['variant']>, string> = {
     primary: 'bg-[var(--sk-brand)] text-[var(--pp-accent-contrast)] hover:bg-[var(--sk-brand-hover)] border-transparent',
-    secondary: 'bg-[var(--sk-btn-secondary-bg)] text-[var(--sk-btn-secondary-text)] border-transparent hover:bg-[var(--sk-btn-secondary-hover)]',
+    secondary: 'bg-[var(--sk-btn-secondary-bg)] text-[var(--sk-btn-secondary-text)] border-[var(--pp-border)] hover:bg-[var(--sk-btn-secondary-hover)]',
     ghost: 'bg-transparent text-[var(--pp-text)] border-transparent hover:bg-[var(--pp-surface-elevated)]',
-    danger: 'bg-[var(--pp-danger)] text-[var(--pp-accent-contrast)] border-transparent hover:opacity-90',
+    danger: 'bg-[var(--pp-danger)] text-[var(--pp-danger-contrast)] border-transparent hover:opacity-90',
   };
   const sizeStyles: Record<NonNullable<ButtonProps['size']>, string> = {
-    sm: 'px-2.5 py-1 text-xs',
-    md: 'px-3.5 py-1.5 text-sm',
+    sm: 'min-h-8 px-2.5 py-1 text-[13px]',
+    md: 'min-h-9 px-3.5 py-1.5 text-sm',
   };
 
   return (
     <button
       type={type}
       className={clsx(
-        'inline-flex items-center justify-center gap-1.5 rounded-lg border font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer',
+        'inline-flex items-center justify-center gap-1.5 rounded-md border font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer',
         variantStyles[variant],
         sizeStyles[size],
         className,
@@ -47,10 +47,10 @@ export interface BadgeProps {
 export function Badge({ tone = 'neutral', children, className }: BadgeProps) {
   const toneStyles: Record<NonNullable<BadgeProps['tone']>, string> = {
     neutral: 'bg-[var(--pp-surface-elevated)] text-[var(--pp-text-muted)] border-[var(--pp-border)]',
-    info: 'bg-[#EEECFF] text-[#4034B3] border-[#5145CD]/25 dark:bg-[#302A52] dark:text-[#C1BBFF] dark:border-[#A49BFF]/35',
-    success: 'bg-[#13734A]/12 text-[#13734A] border-[#13734A]/30 dark:bg-[#6EE7A0]/15 dark:text-[#6EE7A0] dark:border-[#6EE7A0]/30',
-    warning: 'bg-[#92400E]/12 text-[#92400E] border-[#92400E]/30 dark:bg-[#FCD34D]/15 dark:text-[#FCD34D] dark:border-[#FCD34D]/30',
-    danger: 'bg-[#B42318]/12 text-[#B42318] border-[#B42318]/30 dark:bg-[#FF9C93]/15 dark:text-[#FF9C93] dark:border-[#FF9C93]/30',
+    info: 'bg-[var(--pp-info-bg)] text-[var(--pp-info)] border-transparent',
+    success: 'bg-[var(--pp-success-bg)] text-[var(--pp-success)] border-transparent',
+    warning: 'bg-[var(--pp-warning-bg)] text-[var(--pp-warning)] border-transparent',
+    danger: 'bg-[var(--pp-danger-bg)] text-[var(--pp-danger)] border-transparent',
   };
   return (
     <span

@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { RequestDefinitionSchema } from '../contracts/index.js';
 import type { Collection, Environment, KeyValueEntry, RequestDefinition, VariableEntry } from '../contracts/index.js';
 import { Badge, Button, StatusState } from '../ui/index.js';
-import { AlertTriangle, Code2, Folder, GitCompare, Play, Plus, Save, Share2, Square, Trash2, X } from 'lucide-react';
+import { Code2, Folder, GitCompare, Play, Plus, Save, Share2, Square, Trash2, X } from 'lucide-react';
 import { ApiClientError, postpeckerApi, safeUuid, validateRequestTarget } from '../api/client.js';
 import { cancelAllRequestRuns, cancelRequestRun, executeRequestRun } from '../api/runner.js';
 import { useAppStore } from '../store/useAppStore.js';
@@ -757,26 +757,38 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
   };
 
   return (
-    <section aria-label="Request editor" className="flex min-w-0 flex-1 flex-col">
+    <section aria-label="Request editor" className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
       {renderWorkspaceTabBar()}
-      <div role="status" className="border-b border-[var(--pp-border)] px-3 py-2 text-xs text-[var(--pp-text-muted)]">{saveLabel}</div>
-      <details className="border-b border-[var(--pp-border)] bg-[var(--pp-surface)] px-3 py-2 text-sm" open={preflight.issues.some(issue => issue.level === 'error')}>
-        <summary className="cursor-pointer font-medium">Connection preflight{preflight.issues.length ? ` · ${preflight.issues.length} checks to review` : ' · Configuration ready'}</summary>
-        <p className="my-2 break-all font-mono text-xs">{preflight.resolvedUrl}</p>
-        <p className="text-xs text-[var(--pp-text-muted)]">Configuration checks only; this does not probe the API. Secret variables and recognised credential query parameters are masked.</p>
-        <ul className="my-2 list-disc space-y-1 pl-5">{preflight.issues.map((issue, index) => <li key={index} className={issue.level === 'error' ? 'text-[var(--pp-danger)]' : 'text-[var(--pp-text-muted)]'}>{issue.message}</li>)}</ul>
-        <label className="flex flex-wrap items-center gap-2 pb-2">Send from<select aria-label="Request execution mode" className="rounded border border-[var(--pp-border)] p-1" value={executionMode} onChange={event => useAppStore.getState().setExecutionMode(event.target.value as typeof executionMode)}><option value="backend-runner">Backend Runner</option><option value="browser-direct">Browser Direct</option><option value="local-agent">Paired Local Agent</option></select></label>
-        {executionMode === 'local-agent' ? <LocalAgentPairing /> : null}
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--pp-border)] bg-[var(--pp-surface)] px-3 py-2 text-xs">
+        <span role="status" className="text-[var(--pp-text-muted)]">{saveLabel}</span>
+        <label className="flex items-center gap-2 text-[var(--pp-text-muted)]">
+          Send from
+          <select aria-label="Request execution mode" className="rounded-md border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1.5 text-[var(--pp-text)]" value={executionMode} onChange={event => useAppStore.getState().setExecutionMode(event.target.value as typeof executionMode)}>
+            <option value="backend-runner">Backend Runner</option>
+            <option value="browser-direct">Browser Direct</option>
+            <option value="local-agent">Local Agent</option>
+          </select>
+        </label>
+      </div>
+      <details key={`${req.id}-${executionMode}`} className="shrink-0 border-b border-[var(--pp-border)] bg-[var(--pp-surface)] px-3 py-2 text-xs" open={executionMode === 'local-agent' || preflight.issues.some(issue => issue.level === 'error')}>
+        <summary className="cursor-pointer text-[var(--pp-text-muted)]">Connection details{preflight.issues.length ? ` · ${preflight.issues.length} ${preflight.issues.length === 1 ? 'item' : 'items'} to review` : ''}</summary>
+        <div className="max-h-64 space-y-3 overflow-y-auto pt-3 leading-relaxed">
+          <p className="break-all font-mono text-[var(--pp-text)]">{preflight.resolvedUrl}</p>
+          <p className="text-[var(--pp-text-muted)]">{executionMode === 'local-agent' ? 'Calls your API from this computer through a paired agent, without browser CORS restrictions.' : executionMode === 'browser-direct' ? 'Calls your API from this browser. Your API must allow this site through CORS; local-network permission may also be required. Use Local Agent if you cannot change the API’s CORS settings.' : 'Calls your API from the SilkKite backend. A hosted backend cannot reach localhost on your computer; use Local Agent for development APIs.'}</p>
+          {preflight.issues.length > 0 ? <ul className="list-disc space-y-2 pl-5">{preflight.issues.map((issue) => <li key={`${issue.code}-${issue.message}`} className={issue.level === 'error' ? 'text-[var(--pp-danger)]' : 'text-[var(--pp-warning)]'}>{issue.message}</li>)}</ul> : null}
+          {executionMode === 'local-agent' ? <LocalAgentPairing /> : null}
+          <p className="text-[var(--pp-text-muted)]">Configuration checks do not test connectivity. Secret values are masked.</p>
+        </div>
       </details>
 
-      <div className="flex items-center justify-between border-b border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-1.5 text-xs">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2 text-xs">
         <div className="truncate text-[var(--pp-text-muted)]">
           <span>{collectionName}</span>
           <span className="mx-1.5">/</span>
           <span className="font-semibold text-[var(--pp-text)]">{req.name}</span>
         </div>
         <div className="flex items-center gap-2">
-          {shareNote ? <span className="text-[11px] text-emerald-500">{shareNote}</span> : null}
+          {shareNote ? <span className="text-[11px] text-[var(--pp-success)]">{shareNote}</span> : null}
           <Button
             size="sm"
             variant="ghost"
@@ -839,7 +851,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
               <span
                 key={m.socketId}
                 title={`${m.displayName} (${m.email}) is viewing this request`}
-                className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-emerald-500/40 bg-emerald-500/15 text-[10px] font-bold text-emerald-700 dark:text-emerald-300"
+                className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-emerald-500/40 bg-emerald-500/15 text-[10px] font-bold text-[var(--pp-success)]"
               >
                 {(m.displayName || m.email).slice(0, 2).toUpperCase()}
               </span>
@@ -867,16 +879,8 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
         </div>
       </div>
 
-      {executionMode === 'browser-direct' ? (
-        <div className="flex items-center gap-2 border-b border-amber-500/30 bg-amber-500/10 px-4 py-1.5 text-xs text-amber-700 dark:text-amber-300">
-          <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-          <span>
-            Browser Direct sends from your browser. Your API must allow this site through CORS; local APIs may also need browser local-network permission. Backend Runner sends from the server and cannot reach your computer’s localhost.
-          </span>
-        </div>
-      ) : null}
 
-      <div className="flex flex-wrap items-center gap-2 border-b border-[var(--pp-border)] bg-[var(--pp-surface)] p-3">
+      <div className="flex flex-wrap items-center justify-end gap-2 border-b border-[var(--pp-border)] bg-[var(--pp-surface)] p-3">
         <select
           aria-label="HTTP Method"
           value={STANDARD_METHODS.includes(req.method) ? req.method : 'CUSTOM'}
@@ -889,7 +893,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
               updateActiveDraft((p) => ({ ...p, method: val }));
             }
           }}
-          className="rounded-md border border-[var(--pp-border)] bg-[var(--pp-surface-elevated)] px-2.5 py-1.5 font-mono text-xs font-bold text-[var(--pp-text)]"
+          className="w-20 shrink-0 rounded-md border border-[var(--pp-border)] bg-[var(--pp-surface-elevated)] px-2.5 py-1.5 font-mono text-xs font-bold text-[var(--pp-text)]"
         >
           {STANDARD_METHODS.map((m) => (
             <option key={m} value={m}>
@@ -903,7 +907,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
         </select>
 
         <div
-          className="relative min-w-0 flex-1 rounded-md border border-[var(--pp-border)] bg-[var(--pp-bg)] focus-within:border-[var(--pp-accent)] sm:min-w-64"
+          className="relative min-w-0 flex-1 basis-[calc(100%-5.5rem)] rounded-md border border-[var(--pp-border)] bg-[var(--pp-bg)] focus-within:border-[var(--pp-accent)] sm:basis-auto sm:min-w-64"
           onMouseEnter={() => setUrlHovered(true)}
           onMouseLeave={() => setUrlHovered(false)}
         >
@@ -1040,13 +1044,13 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
                             <span className="font-mono text-[var(--pp-text-muted)]">{`{{${item.key}}}`}</span>
                             <span className="truncate font-mono">
                               {item.value === null ? (
-                                <span className="font-semibold text-rose-600 dark:text-rose-400">Unresolved</span>
+                                <span className="font-semibold text-[var(--pp-danger)]">Unresolved</span>
                               ) : item.value === '' ? (
-                                <span className="font-semibold text-rose-600 dark:text-rose-400">(not set)</span>
+                                <span className="font-semibold text-[var(--pp-danger)]">(not set)</span>
                               ) : item.isSecret ? (
-                                <span className="text-emerald-600 dark:text-emerald-400">••••••</span>
+                                <span className="text-[var(--pp-success)]">••••••</span>
                               ) : (
-                                <span className="text-emerald-600 dark:text-emerald-400">{item.value}</span>
+                                <span className="text-[var(--pp-success)]">{item.value}</span>
                               )}
                             </span>
                             <span className="shrink-0 text-[10px] text-[var(--pp-text-muted)]">{item.scope}</span>
@@ -1335,13 +1339,13 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
       })()}
 
       {targetValidationError ? (
-        <div role="alert" className="bg-amber-500/15 px-4 py-1.5 text-xs text-amber-600 dark:text-amber-300">
+        <div role="alert" className="bg-amber-500/15 px-4 py-1.5 text-xs text-[var(--pp-warning)]">
           {targetValidationError}
         </div>
       ) : null}
 
       {saveError ? (
-        <div role="alert" className="bg-rose-500/15 px-4 py-1.5 text-xs text-rose-700 dark:text-rose-400">
+        <div role="alert" className="bg-rose-500/15 px-4 py-1.5 text-xs text-[var(--pp-danger)]">
           {saveError}
         </div>
       ) : null}
@@ -1365,7 +1369,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
         ))}
       </div>
 
-      <div className="flex-1 overflow-y-auto bg-[var(--pp-bg)] p-4">
+      <div className="min-h-32 flex-1 overflow-y-auto bg-[var(--pp-bg)] p-4">
         {panel === 'docs' ? (
           <div className="grid gap-4 text-xs md:grid-cols-2">
             <div className="space-y-3">
@@ -2272,7 +2276,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
             </div>
 
             {bodyError ? (
-              <div role="alert" className="rounded border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-rose-400">
+              <div role="alert" className="rounded border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-[var(--pp-danger)]">
                 {bodyError}
               </div>
             ) : null}
@@ -3067,7 +3071,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
               ) : null}
             </div>
             {streamError ? (
-              <div role="alert" className="rounded border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-rose-400">
+              <div role="alert" className="rounded border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-[var(--pp-danger)]">
                 {streamError}
               </div>
             ) : null}
