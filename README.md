@@ -42,3 +42,12 @@ The homepage and `/features` share the full feature directory. All currently ava
 Browser crash reporting sends limited code-location diagnostics to this deployment's `/api/v1/crash-reports` endpoint; error messages, request bodies, URL queries and session tokens are excluded. An error boundary provides a reload action for render failures. Browser reports are best effort; backend/API outages can prevent delivery.
 
 Developer workflow additions include request preflight, paired local-agent execution, visible local draft persistence/recovery, revision restoration and downloadable collection CI workflows. The platform admin portal includes authenticator enrollment, grouped incidents, deployment health, verified backups and audit history. See the backend's `OPERATIONS.md` for setup and operational limits; set `VITE_RELEASE_ID` at build time to identify browser crash reports.
+
+
+## cPanel / Apache deployment
+
+Build with `npm run build`, then upload **all contents of `dist/`**, including the hidden `.htaccess`, into the domain's document root. Replace `index.html`, `app.html`, `admin/`, `home/` and `assets/` together so the HTML and JavaScript come from the same release. Keep hosting-generated Node/Passenger or API proxy directives when updating an existing `.htaccess`.
+
+The build provides physical `admin/index.html` and `home/index.html` entry points. The supplied Apache rules route `/admin`, `/home` and `/docs/*` to the app shell; unknown routes return 404. Open `/admin/` after deployment and refresh it to verify direct navigation. Clear any hosting/CDN cache that still serves the previous build.
+
+The frontend upload does not deploy the backend. Configure the host's `/api/` and `/socket.io/` routes to reach the Node backend, or build with `VITE_API_BASE_URL` set to the backend's public API URL and configure backend CORS. Vite's development proxy is not part of a production build. Seed `admin@silkkite.com` against that backend's production database separately.

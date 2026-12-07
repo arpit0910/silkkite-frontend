@@ -12,6 +12,12 @@ try {
     .replace('<div id="root"></div>', `<div id="root"${markup ? ' data-prerendered="true"' : ''}>${markup}</div>`);
   // Keep the authenticated app shell separate from indexable public content.
   await writeFile('dist/app.html', document('/home', ''));
+  // Physical entry points also work on shared hosts without SPA rewrites.
+  for (const path of ['/home', '/admin']) {
+    const directory = join('dist', path.slice(1));
+    await mkdir(directory, { recursive: true });
+    await writeFile(join(directory, 'index.html'), document(path, ''));
+  }
   await writeFile('dist/404.html', document('/404', renderMarketingPage('/404')));
   for (const path of publicPaths) {
     const directory = path === '/' ? 'dist' : join('dist', path.slice(1));

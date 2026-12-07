@@ -1,10 +1,21 @@
+DirectoryIndex index.html
+ErrorDocument 404 /404.html
+
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /
-  RewriteRule ^index\.html$ - [L]
-  RewriteCond %{REQUEST_FILENAME} !-f
-  RewriteCond %{REQUEST_FILENAME} !-d
-  RewriteRule . /index.html [L]
+
+  # App routes must load the app shell, never the pre-rendered marketing page.
+  RewriteRule ^(?:home|admin)/?$ app.html [L]
+  RewriteRule ^docs(?:/.*)?$ app.html [L]
+
+  # Leave API/socket routing to the backend proxy configured by the host.
+  RewriteRule ^(?:api|socket\.io)(?:/|$) - [L]
+
+  # Public pages and assets exist on disk. Unknown paths retain their HTTP 404.
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
 </IfModule>
 
 <IfModule mod_headers.c>
