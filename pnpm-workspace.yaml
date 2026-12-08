@@ -2,3 +2,7 @@ allowBuilds:
   esbuild: true
   "@tailwindcss/oxide": true
   "@scarf/scarf": false
+
+# Security backstop for engine.io-client's Node transport.
+overrides:
+  ws: ^8.23.0

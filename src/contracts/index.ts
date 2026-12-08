@@ -183,7 +183,7 @@ export const RequestDefinitionSchema = z.object({
     preRequest: { code: '', approved: true },
     postResponse: { code: '', approved: true },
   }),
-  settings: RequestSettingsSchema.default({}),
+  settings: RequestSettingsSchema.prefault({}),
   documentation: z.string().default(''),
   sortOrder: z.number().int().default(0),
   version: z.number().int().min(1).default(1),

@@ -10,7 +10,7 @@ function loadStoredGlobals(): Record<string, VariableEntry[]> {
   try {
     if (typeof localStorage === 'undefined') return {};
     const raw = localStorage.getItem('postpecker:globals');
-    const parsed = z.record(z.array(KeyValueEntrySchema.extend({ isSecret: z.boolean(), secretRef: z.string().optional(), localOverride: z.string().optional() }))).safeParse(raw ? JSON.parse(raw) : {});
+    const parsed = z.record(z.string(), z.array(KeyValueEntrySchema.extend({ isSecret: z.boolean(), secretRef: z.string().optional(), localOverride: z.string().optional() }))).safeParse(raw ? JSON.parse(raw) : {});
     return parsed.success ? parsed.data : {};
   } catch {
     return {};

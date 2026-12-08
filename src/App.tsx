@@ -465,6 +465,10 @@ function WorkspaceShell() {
             </div>
           </div>
         </main>
+      ) : !hasValidWorkspace ? (
+        <main className="flex min-h-0 flex-1 items-center justify-center p-6">
+          {workspacesQuery.isError ? null : workspacesQuery.isPending ? <StatusState kind="loading" title="Loading your workspaces…" /> : <StatusState kind="empty" title="No workspace available" description="Create a workspace from the workspace menu, or ask your team administrator for access." action={<button type="button" className="rounded border border-[var(--pp-border)] px-3 py-2 text-sm" onClick={() => void workspacesQuery.refetch()}>Refresh workspaces</button>} />}
+        </main>
       ) : (
         <main className="relative flex min-h-0 flex-1 overflow-hidden">
           {mobileNavOpen ? (
@@ -718,7 +722,7 @@ function WorkspaceShell() {
       <ConflictModal />
       <AuthModal emailAction={emailAction} onEmailActionConsumed={() => setEmailAction(null)} />
       <ProfileModal user={meQuery.data?.user} organisation={meQuery.data?.organisation} />
-      <Suspense fallback={<span role="status" className="p-3 text-xs text-[var(--pp-text-muted)]">Loading team settings…</span>}>{adminModalOpen ? <AdminModal organisationId={organisationId} invitationToken={emailAction?.kind === 'invite' ? emailAction.token : undefined} onInvitationConsumed={() => setEmailAction(null)} /> : null}</Suspense>
+      <Suspense fallback={<span role="status" className="p-3 text-xs text-[var(--pp-text-muted)]">Loading team settings…</span>}>{adminModalOpen ? <AdminModal key={`${sessionToken}:${organisationId}`} organisationId={organisationId} invitationToken={emailAction?.kind === 'invite' ? emailAction.token : undefined} onInvitationConsumed={() => setEmailAction(null)} /> : null}</Suspense>
       <Suspense fallback={<span role="status" className="p-3 text-xs text-[var(--pp-text-muted)]">Loading workspace tools…</span>}>
         <RunnerModal
           collections={treeQuery.data?.items ?? []}

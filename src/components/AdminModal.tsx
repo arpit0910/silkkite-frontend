@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Role } from '../contracts/index.js';
 import { Badge, Button, StatusState } from '../ui/index.js';
 import { Copy, Plus, UserPlus } from 'lucide-react';
-import { ApiClientError, postpeckerApi, setSessionToken } from '../api/client.js';
+import { ApiClientError, postpeckerApi } from '../api/client.js';
 import { useAppStore } from '../store/useAppStore.js';
 
 interface AdminModalProps {
@@ -14,7 +14,7 @@ interface AdminModalProps {
 
 export function AdminModal({ organisationId, invitationToken, onInvitationConsumed }: AdminModalProps) {
   const queryClient = useQueryClient();
-  const { adminModalOpen, setAdminModalOpen, setActiveWorkspaceId } = useAppStore();
+  const { adminModalOpen, setAdminModalOpen, setActiveWorkspaceId, setAuthToken } = useAppStore();
   const [tab, setTab] = useState<'invite' | 'teams' | 'members' | 'sso' | 'analytics' | 'audit'>('invite');
   const [samlEnabled, setSamlEnabled] = useState(false);
   const [idpEntityId, setIdpEntityId] = useState('');
@@ -39,6 +39,11 @@ export function AdminModal({ organisationId, invitationToken, onInvitationConsum
   const [displayName, setDisplayName] = useState('');
   const [role, setRole] = useState<Role>('EDITOR');
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [reloadVersion, setReloadVersion] = useState(0);
+  const [settingsReady, setSettingsReady] = useState(false);
+  const [ssoPolicy, setSsoPolicy] = useState<{ defaultRole: Role; groupRoleMap: Record<string, string> }>({ defaultRole: 'VIEWER', groupRoleMap: {} });
+  const settingsAction = useMutation({ onMutate: () => { setActionError(null); setFeedback(null); }, mutationFn: (task: () => Promise<void>) => task(), onError: error => setActionError(error instanceof Error ? error.message : 'Could not save settings. Check the connection and try again.') });
   useEffect(() => {
     if (!adminModalOpen || !invitationToken) return;
     setJoinToken(invitationToken);
@@ -79,10 +84,11 @@ export function AdminModal({ organisationId, invitationToken, onInvitationConsum
       setFeedback(inv.emailSent ? `Invitation emailed to ${inv.email}.` : `Invite created, but the email could not be sent. Share this token with ${inv.email}: ${inv.token}`);
       queryClient.invalidateQueries({ queryKey: ['invitations', organisationId] });
     },
-    onError: (err) => setFeedback(err instanceof Error ? err.message : 'Failed to create invite'),
+    onError: (err) => setActionError(err instanceof Error ? err.message : 'Failed to create invite'),
   });
 
   const revokeInviteMutation = useMutation({
+    onError: error => setActionError(error instanceof Error ? error.message : 'Could not revoke invitation.'),
     mutationFn: (inviteId: string) => postpeckerApi.revokeInvitation(organisationId, inviteId),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['invitations', organisationId] }),
   });
@@ -95,25 +101,26 @@ export function AdminModal({ organisationId, invitationToken, onInvitationConsum
       setFeedback(`Joined team "${res.organisation.name}" as ${res.role}`);
       queryClient.invalidateQueries();
     },
-    onError: (err) => setFeedback(err instanceof Error ? err.message : 'Failed to accept invitation'),
+    onError: (err) => setActionError(err instanceof Error ? err.message : 'Failed to accept invitation'),
   });
 
   const createTeamMutation = useMutation({
     mutationFn: () => postpeckerApi.createOrganisation(newTeamName.trim()),
     onSuccess: (res) => {
-      setSessionToken(res.accessToken);
+      setAuthToken(res.accessToken);
       setNewTeamName('');
       setActiveWorkspaceId(res.workspace.id);
       setFeedback(`Created team "${res.name}" and switched to it.`);
       queryClient.invalidateQueries();
     },
-    onError: (err) => setFeedback(err instanceof Error ? err.message : 'Failed to create team'),
+    onError: (err) => setActionError(err instanceof Error ? err.message : 'Failed to create team'),
   });
 
   const switchTeamMutation = useMutation({
+    onError: error => setActionError(error instanceof Error ? error.message : 'Could not switch team.'),
     mutationFn: (orgId: string) => postpeckerApi.switchOrganisation(orgId),
     onSuccess: (res) => {
-      setSessionToken(res.accessToken);
+      setAuthToken(res.accessToken);
       setFeedback(`Switched to team ${res.user.organisationId}`);
       queryClient.invalidateQueries();
     },
@@ -130,6 +137,8 @@ export function AdminModal({ organisationId, invitationToken, onInvitationConsum
   });
 
   const removeMutation = useMutation({
+    onMutate: () => setActionError(null),
+    onError: error => setActionError(error instanceof Error ? error.message : 'Could not remove member.'),
     mutationFn: (memberId: string) => postpeckerApi.removeOrgMember(organisationId, memberId),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['org-members', organisationId] }),
   });
@@ -137,8 +146,9 @@ export function AdminModal({ organisationId, invitationToken, onInvitationConsum
   useEffect(() => {
     if (!adminModalOpen || !organisationId) return;
     if (tab === 'sso') {
+      setSettingsReady(false);
       void postpeckerApi.getSsoScimConfig(organisationId).then((cfg) => {
-        setSamlEnabled(false);
+        setSamlEnabled(false); setSettingsReady(true); setSsoPolicy({ defaultRole: cfg.defaultRole as Role, groupRoleMap: cfg.groupRoleMap });
         setIdpEntityId(cfg.idpEntityId);
         setIdpSsoUrl(cfg.idpSsoUrl);
         setIdpCertPem(cfg.idpCertPem);
@@ -150,17 +160,18 @@ export function AdminModal({ organisationId, invitationToken, onInvitationConsum
           metadataUrl: cfg.metadataUrl,
           scimBaseUrl: cfg.scimBaseUrl,
         });
-      }).catch(() => {});
+      }).catch(error => setActionError(error instanceof Error ? error.message : 'Could not load settings. Try again.'));
     } else if (tab === 'analytics') {
+      setSettingsReady(false);
       void Promise.all([
         postpeckerApi.getOrgAnalytics(organisationId),
         postpeckerApi.getOrgGovernancePolicy(organisationId),
       ]).then(([a, p]) => {
-        setAnalytics(a);
+        setSettingsReady(true); setAnalytics(a);
         setGovPolicy(p);
-      }).catch(() => {});
+      }).catch(error => setActionError(error instanceof Error ? error.message : 'Could not load settings. Try again.'));
     }
-  }, [adminModalOpen, organisationId, tab]);
+  }, [adminModalOpen, organisationId, tab, reloadVersion]);
 
   if (!adminModalOpen) return null;
 
@@ -197,7 +208,7 @@ export function AdminModal({ organisationId, invitationToken, onInvitationConsum
               key={key}
               type="button"
               onClick={() => {
-                setFeedback(null);
+                setFeedback(null); setActionError(null);
                 setTab(key);
               }}
               className={`py-1.5 ${
@@ -210,6 +221,9 @@ export function AdminModal({ organisationId, invitationToken, onInvitationConsum
             </button>
           ))}
         </div>
+
+        {(tab === 'sso' || tab === 'analytics') && !settingsReady && !actionError ? <p role="status" className="p-3 text-xs text-[var(--pp-text-muted)]">Loading team settings…</p> : null}
+        {actionError ? <div role="alert" className="space-y-2 rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3 text-xs text-[var(--pp-danger)]"><p>{actionError}</p>{tab === 'sso' || tab === 'analytics' ? <Button size="sm" variant="ghost" onClick={() => { setActionError(null); setReloadVersion(version => version + 1); }}>Retry loading settings</Button> : null}</div> : null}
 
         {feedback ? (
           <div role="status" className="break-words rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] p-2 text-xs text-[var(--pp-text)]">
@@ -347,6 +361,7 @@ export function AdminModal({ organisationId, invitationToken, onInvitationConsum
                     <Button
                       size="sm"
                       variant="secondary"
+                      disabled={switchTeamMutation.isPending}
                       onClick={() => switchTeamMutation.mutate(org.id)}
                     >
                       Switch
@@ -415,6 +430,7 @@ export function AdminModal({ organisationId, invitationToken, onInvitationConsum
                     <Button
                       size="sm"
                       variant="danger"
+                      disabled={removeMutation.isPending}
                       onClick={() => removeMutation.mutate(m.id)}
                     >
                       Remove
@@ -502,40 +518,42 @@ export function AdminModal({ organisationId, invitationToken, onInvitationConsum
                 <Button
                   size="sm"
                   variant="secondary"
-                  onClick={async () => {
+                  disabled={settingsAction.isPending || !settingsReady}
+                  onClick={() => settingsAction.mutate(async () => {
                     const res = await postpeckerApi.updateSsoScimConfig(organisationId, {
                       samlEnabled,
                       idpEntityId,
                       idpSsoUrl,
                       idpCertPem,
-                      defaultRole: 'VIEWER',
-                      groupRoleMap: {},
+                      defaultRole: ssoPolicy.defaultRole,
+                      groupRoleMap: ssoPolicy.groupRoleMap,
                       scimEnabled: true,
                       rotateScimToken: true,
                     });
                     setScimEnabled(res.scimEnabled);
                     setScimToken(res.scimBearerToken);
                     setFeedback('Rotated SCIM 2.0 Bearer token.');
-                  }}
+                  })}
                 >
                   Rotate SCIM Token
                 </Button>
                 <Button
                   size="sm"
                   variant="primary"
-                  onClick={async () => {
+                  disabled={settingsAction.isPending || !settingsReady}
+                  onClick={() => settingsAction.mutate(async () => {
                     const res = await postpeckerApi.updateSsoScimConfig(organisationId, {
                       samlEnabled,
                       idpEntityId,
                       idpSsoUrl,
                       idpCertPem,
-                      defaultRole: 'VIEWER',
-                      groupRoleMap: {},
+                      defaultRole: ssoPolicy.defaultRole,
+                      groupRoleMap: ssoPolicy.groupRoleMap,
                       scimEnabled,
                     });
                     setScimToken(res.scimBearerToken);
-                    setFeedback('Saved Enterprise SSO & SCIM settings.');
-                  }}
+                    setFeedback('Saved SCIM settings. SAML sign-in remains unavailable.');
+                  })}
                 >
                   Save SSO & SCIM
                 </Button>
@@ -549,21 +567,21 @@ export function AdminModal({ organisationId, invitationToken, onInvitationConsum
             {analytics && (
               <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
                 <div className="rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] p-2.5">
-                  <div className="text-[10px] text-[var(--pp-text-muted)]">Gov Score</div>
+                  <div className="text-[11px] text-[var(--pp-text-muted)]">Gov Score</div>
                   <div className="text-lg font-bold text-[var(--pp-text)]">{analytics.totals.avgGovernanceScore}/100</div>
                 </div>
                 <div className="rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] p-2.5">
-                  <div className="text-[10px] text-[var(--pp-text-muted)]">API Requests</div>
+                  <div className="text-[11px] text-[var(--pp-text-muted)]">API Requests</div>
                   <div className="text-lg font-bold text-[var(--pp-text)]">{analytics.totals.requests}</div>
                 </div>
                 <div className="rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] p-2.5">
-                  <div className="text-[10px] text-[var(--pp-text-muted)]">Total Runs</div>
+                  <div className="text-[11px] text-[var(--pp-text-muted)]">Total Runs</div>
                   <div className="text-lg font-bold text-[var(--pp-text)]">
                     {analytics.totals.passedRuns}/{analytics.totals.runs} pass
                   </div>
                 </div>
                 <div className="rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] p-2.5">
-                  <div className="text-[10px] text-[var(--pp-text-muted)]">Avg Latency</div>
+                  <div className="text-[11px] text-[var(--pp-text-muted)]">Avg Latency</div>
                   <div className="text-lg font-bold text-[var(--pp-text)]">{analytics.totals.avgLatencyMs} ms</div>
                 </div>
               </div>
@@ -610,12 +628,13 @@ export function AdminModal({ organisationId, invitationToken, onInvitationConsum
                 <Button
                   size="sm"
                   variant="primary"
-                  onClick={async () => {
+                  disabled={settingsAction.isPending || !settingsReady}
+                  onClick={() => settingsAction.mutate(async () => {
                     await postpeckerApi.updateOrgGovernancePolicy(organisationId, govPolicy);
                     const refreshed = await postpeckerApi.getOrgAnalytics(organisationId);
                     setAnalytics(refreshed);
                     setFeedback('Org governance policy updated.');
-                  }}
+                  })}
                 >
                   Save Policy
                 </Button>
