@@ -1,3 +1,4 @@
+import { uiPrompt } from './DialogModal.js';
 import { CollectionCiStarter } from './CollectionCiStarter.js';
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -1300,14 +1301,27 @@ export function CollectionEditor({
                       <div className="text-[var(--pp-text-muted)]">No pull requests for this collection.</div>
                     ) : (
                       prs.map((pr) => (
-                        <div key={pr.id} className="flex items-center justify-between gap-2 rounded bg-[var(--pp-surface)] px-2 py-1">
+                        <div key={pr.id} className="space-y-2 rounded bg-[var(--pp-surface)] p-3">
                           <span className="truncate text-[var(--pp-text)]">
                             {pr.title} ({pr.status}) · +{pr.diff.added.length} ~{pr.diff.modified.length} -{pr.diff.removed.length}
                           </span>
+                          <div className="space-y-2 text-xs text-[var(--pp-text-muted)]">
+                            <p>{pr.approvals.length} independent approvals · Reported CI: {pr.ci.status}</p>
+                            {pr.ci.url ? <a href={pr.ci.url} target="_blank" rel="noreferrer" className="text-[var(--pp-accent)] underline">Open CI report</a> : null}
+                            <p>Target-only requests are retained during merge.</p>
+                            {pr.diff.modified.map((item, index) => <p key={index}>{item.method} {item.name}: {item.changes?.join(', ') || 'Request changed'}</p>)}
+                            {pr.comments.map(comment => <p key={comment.id} className="break-words">{comment.email}: {comment.text}</p>)}
+                          </div>
+                          {pr.status === 'open' ? <div className="flex flex-wrap gap-2">
+                            <Button size="sm" variant="ghost" onClick={() => { if (!remoteAction.isPending) remoteAction.mutate(async () => { await postpeckerApi.approveCollectionPr(pr.id); setPrs((await postpeckerApi.listCollectionPrs(collection.id)).items); }); }}>Approve review</Button>
+                            <Button size="sm" variant="ghost" onClick={() => { if (!remoteAction.isPending) remoteAction.mutate(async () => { const text = await uiPrompt('Review comment'); if (!text?.trim()) return; await postpeckerApi.commentCollectionPr(pr.id, text); setPrs((await postpeckerApi.listCollectionPrs(collection.id)).items); }); }}>Add comment</Button>
+                            <Button size="sm" variant="ghost" onClick={() => { if (!remoteAction.isPending) remoteAction.mutate(async () => { const status = await uiPrompt('Record CI status: pending, passed or failed'); if (!['pending', 'passed', 'failed'].includes(status || '')) return; const url = await uiPrompt('HTTPS CI report URL (optional)'); if (url === null) return; await postpeckerApi.recordCollectionPrCi(pr.id, { status: status as 'pending' | 'passed' | 'failed', url: url.trim() || undefined }); setPrs((await postpeckerApi.listCollectionPrs(collection.id)).items); }); }}>Record CI result</Button>
+                          </div> : null}
                           {pr.status === 'open' ? (
                             <Button
                               size="sm"
                               variant="primary"
+                              disabled={!pr.approvals.length || pr.ci.status === 'pending' || pr.ci.status === 'failed'}
                               onClick={() => { if (!remoteAction.isPending) remoteAction.mutate(async () => {
                                 await postpeckerApi.mergeCollectionPr(pr.id);
                                 const next = await postpeckerApi.listCollectionPrs(collection.id);
@@ -1315,7 +1329,7 @@ export function CollectionEditor({
                                 queryClient.invalidateQueries({ queryKey: ['workspace-tree', activeWorkspaceId] });
                               }); }}
                             >
-                              Approve &amp; Merge
+                              Merge reviewed changes
                             </Button>
                           ) : null}
                         </div>

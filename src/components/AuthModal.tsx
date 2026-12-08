@@ -13,8 +13,6 @@ export function AuthModal({ emailAction, onEmailActionConsumed }: { emailAction?
   const { authModalOpen, authModalMode, setAuthModalOpen, setAuthToken } = useAppStore();
   const [mode, setMode] = useState<'login' | 'register' | 'sso' | 'dev' | 'forgot' | 'reset' | 'verify'>(authModalMode);
   const [ssoToken, setSsoToken] = useState('');
-  const [samlOrgId, setSamlOrgId] = useState('org-default');
-  const [samlResponseInput, setSamlResponseInput] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
@@ -30,6 +28,7 @@ export function AuthModal({ emailAction, onEmailActionConsumed }: { emailAction?
   const [confirmPassword, setConfirmPassword] = useState('');
   const [resetToken, setResetToken] = useState('');
   const [resetFromLink, setResetFromLink] = useState(false);
+  useEffect(() => { if (!authModalOpen) { setPassword(''); setConfirmPassword(''); setSsoToken(''); } }, [authModalOpen]);
   const [generatedResetToken, setGeneratedResetToken] = useState<string | null>(null);
   const [organisationId, setOrganisationId] = useState('org-default');
   const [role, setRole] = useState<Role>('OWNER');
@@ -385,58 +384,8 @@ export function AuthModal({ emailAction, onEmailActionConsumed }: { emailAction?
                   className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] p-2 font-mono text-[11px] text-[var(--pp-text)]"
                 />
               </label>
-              <div className="space-y-2 rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] p-2.5">
-                <div className="font-semibold text-[var(--pp-text)]">SAML 2.0 Enterprise SSO</div>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    placeholder="Organisation ID (e.g. org-default)"
-                    value={samlOrgId}
-                    onChange={(e) => setSamlOrgId(e.target.value)}
-                    className="flex-1 rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1 text-xs text-[var(--pp-text)]"
-                  />
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    onClick={async () => {
-                      const info = await postpeckerApi.lookupSamlOrg(samlOrgId.trim() || 'org-default');
-                      if (info.samlEnabled && info.idpSsoUrl) {
-                        window.open(info.idpSsoUrl, '_blank');
-                      } else {
-                        setNotice(info.samlEnabled ? `SAML enabled (ACS: ${info.acsUrl})` : 'SAML 2.0 is not enabled for this organisation');
-                      }
-                    }}
-                  >
-                    Launch IdP SSO
-                  </Button>
-                </div>
-                <textarea
-                  rows={2}
-                  placeholder="Or paste Base64 SAMLResponse assertion"
-                  value={samlResponseInput}
-                  onChange={(e) => setSamlResponseInput(e.target.value)}
-                  className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] p-2 font-mono text-[11px] text-[var(--pp-text)]"
-                />
-                {samlResponseInput.trim() ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="primary"
-                    onClick={async () => {
-                      try {
-                        setError(null);
-                        const res = await postpeckerApi.loginSamlAcs(samlOrgId.trim() || 'org-default', samlResponseInput.trim());
-                        authSuccess(res.token);
-                      } catch (err) {
-                        setError(err instanceof Error ? err.message : 'SAML SSO login failed');
-                      }
-                    }}
-                  >
-                    Verify SAMLResponse & Sign In
-                  </Button>
-                ) : null}
-              </div>
+              <p role="status" className="text-xs leading-relaxed text-[var(--pp-text-muted)]">SAML sign-in is currently unavailable. Use a token from your deployment’s configured OIDC provider, or sign in with email and password.</p>
+              <Button size="sm" variant="ghost" onClick={() => { setMode('login'); setError(null); }}>Use email and password</Button>
             </div>
           ) : mode !== 'dev' ? (
             <label className="block space-y-1">

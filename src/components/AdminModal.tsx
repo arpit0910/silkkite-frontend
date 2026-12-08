@@ -138,7 +138,7 @@ export function AdminModal({ organisationId, invitationToken, onInvitationConsum
     if (!adminModalOpen || !organisationId) return;
     if (tab === 'sso') {
       void postpeckerApi.getSsoScimConfig(organisationId).then((cfg) => {
-        setSamlEnabled(cfg.samlEnabled);
+        setSamlEnabled(false);
         setIdpEntityId(cfg.idpEntityId);
         setIdpSsoUrl(cfg.idpSsoUrl);
         setIdpCertPem(cfg.idpCertPem);
@@ -432,10 +432,11 @@ export function AdminModal({ organisationId, invitationToken, onInvitationConsum
               <div className="flex items-center justify-between">
                 <span className="font-semibold text-[var(--pp-text)]">SAML 2.0 Single Sign-On</span>
                 <label className="flex items-center gap-1.5">
-                  <input type="checkbox" checked={samlEnabled} onChange={(e) => setSamlEnabled(e.target.checked)} />
-                  <span>Enabled</span>
+                  <input type="checkbox" checked={false} disabled />
+                  <span>Unavailable</span>
                 </label>
               </div>
+              <p className="leading-relaxed text-[var(--pp-text-muted)]">SAML authentication is disabled until full assertion validation is available. Email/password and configured OIDC sign-in remain available. Saved IdP settings are retained.</p>
               {ssoMeta && (
                 <div className="grid gap-1 font-mono text-[11px] text-[var(--pp-text-muted)]">
                   <div>SP Entity ID: {ssoMeta.spEntityId}</div>

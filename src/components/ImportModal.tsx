@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Badge, Button } from '../ui/index.js';
 import { Upload, Braces, KeyRound, ShieldCheck } from 'lucide-react';
@@ -49,6 +49,9 @@ export function ImportModal() {
   const [showPaste, setShowPaste] = useState(false);
   const [captureSession, setCaptureSession] = useState<{ id: string; port: number; running: boolean; exchanges: Array<{ id: string; method: string; url: string; statusCode: number }> } | null>(null);
   const [captureNote, setCaptureNote] = useState<string | null>(null);
+  const captureRef = useRef<string | null>(null);
+  const mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; const id = captureRef.current; captureRef.current = null; if (id) void postpeckerApi.stopCaptureSession(id).catch(() => {}); }; }, [sessionToken, activeWorkspaceId]);
   const [preview, setPreview] = useState<Awaited<ReturnType<typeof postpeckerApi.previewImport>> | null>(
     null,
   );
@@ -126,7 +129,9 @@ export function ImportModal() {
     onError: (err, _source, context) => { if (contextMatches(context)) setError(err instanceof Error ? err.message : 'Import failed'); },
   });
 
-  const busy = previewMutation.isPending || urlPreviewMutation.isPending || commitMutation.isPending;
+  const captureAction = useMutation({ onMutate: () => setError(null), mutationFn: (task: () => Promise<void>) => task(), onError: error => { if (mounted.current) setError(error instanceof Error ? error.message : 'Capture failed. Check the backend and try again.'); } });
+
+  const busy = previewMutation.isPending || urlPreviewMutation.isPending || commitMutation.isPending || captureAction.isPending;
   const readiness = preview ? getImportReadiness(preview) : null;
 
   if (!importModalOpen) return null;
@@ -134,6 +139,7 @@ export function ImportModal() {
   const handleFileImport = async (file: File) => {
     try {
       setError(null);
+      if (file.size > 20 * 1024 * 1024) throw new Error('Choose an import file smaller than 20 MB. Split larger collections into smaller files.');
       const text = await file.text();
       const detected = detectFormatFromText(text, file.name, format);
       setPreview(null);
@@ -328,6 +334,7 @@ export function ImportModal() {
               {preview.quarantinedScriptCount > 0 && <div className="flex gap-3"><ShieldCheck size={19} className="shrink-0 text-[var(--pp-accent)]" aria-hidden="true" /><p>Imported scripts stay quarantined. Review and approve scripts you trust before running them.</p></div>}
               <p className="text-xs text-[var(--pp-text-muted)]">This review inspects the import. It does not call your API or verify credentials.</p>
             </div>}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--pp-border)] pt-3"><p className="text-xs text-[var(--pp-text-muted)]">Migration review: {preview.requests.length} requests · {preview.warnings.length} warnings · {preview.quarantinedScriptCount} scripts require approval.</p><Button size="sm" variant="ghost" onClick={() => { const report = { format: preview.format, requestCount: preview.requests.length, folderCount: preview.folders.length, quarantinedScriptCount: preview.quarantinedScriptCount, unsupportedFeatures: preview.unsupportedFeatures, warnings: preview.warnings }; const url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' })); const link = document.createElement('a'); link.href = url; link.download = 'silkkite-migration-report.json'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }}>Download migration report</Button></div>
             {preview.unsupportedFeatures.length > 0 ? (
               <div className="text-[var(--pp-text-muted)]">
                 Unsupported constructs: {preview.unsupportedFeatures.join(', ')}
@@ -349,7 +356,7 @@ export function ImportModal() {
             <div>
               <div className="font-semibold text-[var(--pp-text)]">HTTP Traffic Capture Proxy</div>
               <div className="text-[11px] text-[var(--pp-text-muted)]">
-                Start a local capture proxy to record live HTTP traffic and import it as a collection.
+                Record HTTP traffic on the backend machine using a native HTTP client. Its loopback address belongs to that machine. Requests are limited to 64 KB and responses to 10 MB; sessions expire after 30 minutes. Keep the window open while recording.
               </div>
             </div>
             <div className="flex gap-1.5">
@@ -357,11 +364,12 @@ export function ImportModal() {
                 <Button
                   size="sm"
                   variant="secondary"
-                  onClick={async () => {
+                  onClick={() => captureAction.mutate(async () => {
                     const s = await postpeckerApi.startCaptureSession(activeWorkspaceId, 0);
-                    setCaptureSession({ ...s, exchanges: [] });
-                    setCaptureNote(`Proxy listening on http://127.0.0.1:${s.port}`);
-                  }}
+                    if (!mounted.current) { await postpeckerApi.stopCaptureSession(s.id); return; }
+                    captureRef.current = s.id; setCaptureSession({ ...s, exchanges: [] });
+                    setCaptureNote(`Backend capture proxy: http://127.0.0.1:${s.port}. Closing this window stops recording.`);
+                  })}
                 >
                   Start Proxy
                 </Button>
@@ -370,23 +378,23 @@ export function ImportModal() {
                   <Button
                     size="sm"
                     variant="ghost"
-                    onClick={async () => {
+                    onClick={() => captureAction.mutate(async () => {
                       const list = await postpeckerApi.listCaptureSessions(activeWorkspaceId);
                       const found = list.items.find((i) => i.id === captureSession.id);
                       if (found) setCaptureSession(found);
-                    }}
+                    })}
                   >
                     Refresh ({captureSession.exchanges.length})
                   </Button>
                   <Button
                     size="sm"
                     variant="secondary"
-                    onClick={async () => {
-                      await postpeckerApi.stopCaptureSession(captureSession.id);
+                    onClick={() => captureAction.mutate(async () => {
+                      await postpeckerApi.stopCaptureSession(captureSession.id); captureRef.current = null;
                       const list = await postpeckerApi.listCaptureSessions(activeWorkspaceId);
                       const found = list.items.find((i) => i.id === captureSession.id);
                       if (found) setCaptureSession(found);
-                    }}
+                    })}
                   >
                     Stop
                   </Button>
@@ -396,11 +404,11 @@ export function ImportModal() {
                 <Button
                   size="sm"
                   variant="primary"
-                  onClick={async () => {
+                  onClick={() => captureAction.mutate(async () => {
                     const res = await postpeckerApi.importCaptureSession(captureSession.id);
                     queryClient.invalidateQueries({ queryKey: ['workspace-tree', activeWorkspaceId] });
                     setCaptureNote(`Imported ${res.importedCount} request(s) into "${res.collection.name}".`);
-                  }}
+                  })}
                 >
                   Import ({captureSession.exchanges.length})
                 </Button>

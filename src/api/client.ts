@@ -49,15 +49,14 @@ export interface AccessControlReport {
   }>;
 }
 
-let sessionToken: string | null =
-  typeof window !== 'undefined' ? window.localStorage.getItem('pp_session_token') : null;
+let sessionToken: string | null = (() => { try { return typeof window !== 'undefined' ? window.localStorage.getItem('pp_session_token') : null; } catch { return null; } })();
 
 export function setSessionToken(token: string | null): void {
   sessionToken = token;
-  if (typeof window !== 'undefined') {
+  try { if (typeof window !== 'undefined') {
     if (token) window.localStorage.setItem('pp_session_token', token);
     else window.localStorage.removeItem('pp_session_token');
-  }
+  } } catch { /* Restricted storage: this sign-in remains in memory until the page closes. */ }
 }
 
 export function getSessionToken(): string | null {
@@ -66,6 +65,9 @@ export function getSessionToken(): string | null {
 
 async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const requestToken = sessionToken;
+  const longRunning = /\/(?:runs|protocols)\/|\/(?:run|load-test|security\/access-control|security\/negative-tests)$/.test(path);
+  const deadline = AbortSignal.timeout(longRunning ? 660000 : 30000);
+  const signal = init.signal ? AbortSignal.any([init.signal, deadline]) : deadline;
   const headers = new Headers(init.headers);
   if (init.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
@@ -76,9 +78,10 @@ async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
 
   let res: Response;
   try {
-    res = await fetch(`${API_BASE}${path}`, { ...init, headers });
+    res = await fetch(`${API_BASE}${path}`, { ...init, headers, signal });
   } catch (error) {
     if (init.signal?.aborted) throw error;
+    if (deadline.aborted) throw new ApiClientError(408, 'SilkKite took too long to respond. Check the connection and refresh before retrying a save, import or run; the server may have completed it.');
     throw new ApiClientError(0, 'Cannot connect to SilkKite. Check that the backend is running and the API address or development proxy is configured correctly.');
   }
 
@@ -102,13 +105,16 @@ async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
         );
       }
     }
-    throw new ApiClientError(res.status, parsed?.message ?? `HTTP ${res.status}`, parsed);
+    const fields = parsed?.fieldErrors?.slice(0, 3).map(item => `${item.field}: ${item.message}`).join('; ');
+    throw new ApiClientError(res.status, fields ? `${parsed?.message ?? 'Check your input'}. ${fields}` : parsed?.message ?? (res.status === 429 ? 'Too many requests. Wait a moment, then try again.' : `HTTP ${res.status}`), parsed);
   }
   if (res.status === 204) return undefined as T;
   let data: T;
   try {
     data = await res.json() as T;
   } catch {
+    if (init.signal?.aborted) throw new DOMException('Request cancelled', 'AbortError');
+    if (deadline.aborted) throw new ApiClientError(408, 'The API response timed out. Refresh to check whether your action completed before retrying.');
     throw new ApiClientError(502, 'SilkKite received an invalid API response. Check that the API address or proxy points to the backend service.');
   }
   if (sessionToken !== requestToken) throw new ApiClientError(401, 'Session changed while the request was in progress');
@@ -446,13 +452,14 @@ export const postpeckerApi = {
 
   executeViaBackend: (payload: ExecuteRequestPayload, signal?: AbortSignal) =>
     apiFetch<RunResult>('/runs/execute', { method: 'POST', body: JSON.stringify(payload), signal }),
+  testNegativeValidation: (collectionId: string, payload: { requestId: string; specId: string; environmentId?: string; authorized: true }, signal?: AbortSignal) => apiFetch<{ baselinePassed: boolean; baselineStatusCode: number | null; generatedCases: number; message: string; results: Array<{ name: string; statusCode: number | null; outcome: 'passed' | 'failed' | 'inconclusive'; message: string }> }>(`/collections/${encodeURIComponent(collectionId)}/security/negative-tests`, { method: 'POST', body: JSON.stringify(payload), signal }),
   testAccessControl: (
     collectionId: string,
     payload: {
       requestId: string;
       environmentId?: string;
       authorized: true;
-      identities: Array<{ name: string; token: string; tokenVariable?: string; expected: 'allow' | 'deny' }>;
+      identities: Array<{ name: string; token: string; tokenVariable?: string; expected: 'allow' | 'deny'; pathVariables?: Record<string, string>; expectedJson?: { path: string; equals: string | number | boolean | null } }>;
     },
     signal?: AbortSignal,
   ) => apiFetch<AccessControlReport>(`/collections/${encodeURIComponent(collectionId)}/security/access-control`, {
@@ -620,6 +627,7 @@ export const postpeckerApi = {
     ),
   listCatalog: () =>
     apiFetch<{
+      imports: Array<{ collectionId: string; collectionName: string; sourceId: string; importedVersion: string; currentVersion: string; updateAvailable: boolean }>;
       items: Array<{
         collectionId: string;
         organisationId: string;
@@ -628,13 +636,15 @@ export const postpeckerApi = {
         requestCount: number;
         publishedBy: string;
         publishedAt: string;
+        owner: string; lifecycle: 'draft' | 'active' | 'deprecated'; version: string; tags: string[];
       }>;
     }>('/catalog'),
   previewCatalog: (id: string) => apiFetch<{ collectionId: string; name: string; description: string; requests: Array<{ name: string; method: string; protocol: string; bodyMode: string; authType: string }>; variables: Array<{ key: string; isSecret: boolean }> }>(`/catalog/${encodeURIComponent(id)}`),
+  importCatalog: (id: string, workspaceId: string) => apiFetch<Collection>(`/catalog/${encodeURIComponent(id)}/import`, { method: 'POST', body: JSON.stringify({ workspaceId }) }),
   unpublishCatalog: (id: string) => apiFetch<{ deleted: boolean }>(`/catalog/${encodeURIComponent(id)}`, { method: 'DELETE' }),
-  publishToCatalog: (collectionId: string) =>
+  publishToCatalog: (collectionId: string, metadata?: { owner: string; lifecycle: string; version: string; tags: string[] }) =>
     apiFetch<{ collectionId: string; name: string }>(`/collections/${encodeURIComponent(collectionId)}/publish-catalog`, {
-      method: 'POST',
+      method: 'POST', body: metadata ? JSON.stringify(metadata) : undefined,
     }),
   lintCollectionGovernance: (collectionId: string) =>
     apiFetch<{
@@ -651,9 +661,12 @@ export const postpeckerApi = {
         status: 'open' | 'merged';
         createdBy: string;
         createdAt: string;
+        approvals: Array<{ userId: string; email: string; approvedAt: string }>;
+        comments: Array<{ id: string; email: string; text: string; createdAt: string }>;
+        ci: { status: string; url?: string; recordedBy?: string };
         diff: {
           added: Array<{ name: string; method: string; urlTemplate: string }>;
-          modified: Array<{ name: string; method: string; urlTemplate: string }>;
+          modified: Array<{ name: string; method: string; urlTemplate: string; changes?: string[] }>;
           removed: Array<{ name: string; method: string; urlTemplate: string }>;
         };
       }>;
@@ -663,6 +676,9 @@ export const postpeckerApi = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+  approveCollectionPr: (id: string) => apiFetch(`/pull-requests/${encodeURIComponent(id)}/approve`, { method: 'POST' }),
+  commentCollectionPr: (id: string, text: string) => apiFetch(`/pull-requests/${encodeURIComponent(id)}/comments`, { method: 'POST', body: JSON.stringify({ text }) }),
+  recordCollectionPrCi: (id: string, payload: { status: 'pending' | 'passed' | 'failed'; url?: string }) => apiFetch(`/pull-requests/${encodeURIComponent(id)}/ci`, { method: 'POST', body: JSON.stringify(payload) }),
   mergeCollectionPr: (prId: string) =>
     apiFetch<{ id: string; status: string }>(`/pull-requests/${encodeURIComponent(prId)}/merge`, { method: 'POST' }),
   syncExternalVault: (
@@ -678,7 +694,7 @@ export const postpeckerApi = {
       sessionToken?: string;
       vaultName?: string;
       projectId?: string;
-      targetEnvironmentId?: string;
+      targetEnvironmentId?: string; storeAsReferences?: boolean; targetOrigins?: string[];
     },
   ) =>
     apiFetch<{ provider: string; environmentId: string; syncedKeys: string[] }>(
@@ -716,6 +732,8 @@ export const postpeckerApi = {
       `/sync/pull?workspaceId=${encodeURIComponent(workspaceId)}&since=${since}`,
     ),
 
+  monitorHistory: (id: string, workspaceId: string) => apiFetch<{ policy: { runnerId: string | null; runnerTokenRef: string | null; failureThreshold: number; cooldownMinutes: number; notifyRecovery: boolean; maintenanceUntil: string | null }; failures: number; incidentOpen: boolean; lastNotifiedAt: string | null; items: Array<{ id: number; status: string; totalMs: number; failedRequests: number; failedAssertions: number; createdAt: string }> }>(`/monitors/${encodeURIComponent(id)}/history?workspaceId=${encodeURIComponent(workspaceId)}`),
+  updateMonitorPolicy: (id: string, workspaceId: string, policy: { runnerId: string | null; runnerTokenRef: string | null; failureThreshold: number; cooldownMinutes: number; notifyRecovery: boolean; maintenanceUntil: string | null }) => apiFetch<{ policy: unknown }>(`/monitors/${encodeURIComponent(id)}/policy?workspaceId=${encodeURIComponent(workspaceId)}`, { method: 'PATCH', body: JSON.stringify(policy) }),
   listMonitors: (workspaceId: string) =>
     apiFetch<{
       items: Array<{
@@ -793,6 +811,12 @@ export const postpeckerApi = {
     ),
 
   // --- P8-01: OpenAPI Spec Designer ---
+  listManagedSecrets: (workspaceId: string) => apiFetch<{ configured: boolean; items: Array<{ id: string; name: string; scope: 'personal' | 'team'; reference: string; origins: string[]; version: number; updatedAt: string }> }>(`/workspaces/${encodeURIComponent(workspaceId)}/vault`),
+  saveManagedSecret: (workspaceId: string, payload: { name: string; scope: 'personal' | 'team'; value: string; origins: string[] }) => apiFetch<{ saved: boolean }>(`/workspaces/${encodeURIComponent(workspaceId)}/vault`, { method: 'POST', body: JSON.stringify(payload) }),
+  deleteManagedSecret: (workspaceId: string, id: string) => apiFetch<{ deleted: boolean }>(`/workspaces/${encodeURIComponent(workspaceId)}/vault/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  resolveManagedSecrets: (workspaceId: string, references: string[], targetUrl: string, signal?: AbortSignal) => apiFetch<{ values: Array<{ reference: string; value: string }> }>(`/workspaces/${encodeURIComponent(workspaceId)}/vault/resolve`, { method: 'POST', body: JSON.stringify({ references, targetUrl }), signal }),
+  getDesignRules: (workspaceId: string) => apiFetch<{ rules: { summarySeverity: 'off' | 'warning' | 'error'; operationIdSeverity: 'off' | 'warning' | 'error'; requireAuthentication: boolean; requireTags: boolean; requireHttps: boolean; requiredResponses: string[] } }>(`/workspaces/${encodeURIComponent(workspaceId)}/design-rules`),
+  saveDesignRules: (workspaceId: string, rules: { summarySeverity: 'off' | 'warning' | 'error'; operationIdSeverity: 'off' | 'warning' | 'error'; requireAuthentication: boolean; requireTags: boolean; requireHttps: boolean; requiredResponses: string[] }) => apiFetch(`/workspaces/${encodeURIComponent(workspaceId)}/design-rules`, { method: 'PUT', body: JSON.stringify(rules) }),
   listSpecs: (workspaceId: string) =>
     apiFetch<{
       items: Array<{
@@ -838,7 +862,9 @@ export const postpeckerApi = {
       issues: Array<{ path: string; severity: 'error' | 'warning'; message: string }>;
     }>('/specs/validate', { method: 'POST', body: JSON.stringify({ content }) }),
   formatSpec: (content: string, format: 'yaml' | 'json') => apiFetch<{ content: string; format: 'yaml' | 'json' }>('/specs/format', { method: 'POST', body: JSON.stringify({ content, format }) }),
-  reviewSpec: (id: string, content: string) => apiFetch<{ comparable: boolean; message: string; changes: Array<{ endpoint: string; kind: 'added' | 'removed' | 'changed'; attention: boolean; details: string[] }> }>(`/specs/${encodeURIComponent(id)}/review`, { method: 'POST', body: JSON.stringify({ content }) }),
+  getSpecBaseline: (id: string) => apiFetch<{ baseline: { version: number; content: string; approvedBy: string; approvedAt: string } | null }>(`/specs/${encodeURIComponent(id)}/baseline`),
+  approveSpecBaseline: (id: string, expectedVersion: number) => apiFetch<{ version: number; content: string; approvedBy: string }>(`/specs/${encodeURIComponent(id)}/baseline`, { method: 'POST', body: JSON.stringify({ expectedVersion }) }),
+  reviewSpec: (id: string, content: string) => apiFetch<{ comparable: boolean; message: string; gate?: { passed: boolean; attentionCount: number; errorCount: number }; baseline?: { kind: string; version: number; approvedBy?: string }; governance?: Array<{ path: string; rule: string; severity: string; message: string }>; affectedRequests?: Array<{ id: string; name: string; method: string; collectionId: string; hasAssertions: boolean }>; changes: Array<{ endpoint: string; kind: 'added' | 'removed' | 'changed'; attention: boolean; details: string[] }> }>(`/specs/${encodeURIComponent(id)}/review`, { method: 'POST', body: JSON.stringify({ content }) }),
   syncSpecToCollection: (id: string) =>
     apiFetch<{ collection: { id: string; name: string }; folderCount: number; requestCount: number }>(
       `/specs/${encodeURIComponent(id)}/sync-collection`,
@@ -1095,7 +1121,7 @@ export const postpeckerApi = {
     prompt: string;
     apiKey?: string;
     model?: string;
-    diagnostics?: { method: string; executionMode: RunResult['executionMode']; statusCode: number | null; errorCode?: string; errorCategory?: string; localTarget: boolean; hasAuth: boolean; verifyTls: boolean; timeoutMs: number; totalMs: number; failedAssertions: number };
+    diagnostics?: { previousSuccess?: { statusCode: number; totalMs: number; byteCount: number; executionMode: RunResult['executionMode'] }; method: string; executionMode: RunResult['executionMode']; statusCode: number | null; errorCode?: string; errorCategory?: string; localTarget: boolean; hasAuth: boolean; verifyTls: boolean; timeoutMs: number; totalMs: number; failedAssertions: number };
   }, signal?: AbortSignal) =>
     apiFetch<{
       mode: 'request' | 'tests' | 'openapi' | 'debug';

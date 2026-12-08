@@ -66,6 +66,8 @@ export async function executeRequestRun(options: RunRequestOptions): Promise<Run
     }
   }
 
+  const runtimeSecretValues = new Set<string>();
+  const redactRuntime = (value: string) => { for (const secret of runtimeSecretValues) if (secret) value = value.split(secret).join('***REDACTED***'); return value; };
   const controller = new AbortController();
   activeControllers.set(request.id, controller);
   useAppStore.getState().setSending(request.id, true);
@@ -92,13 +94,33 @@ export async function executeRequestRun(options: RunRequestOptions): Promise<Run
       requestWithCookies = { ...requestWithCookies, auth: await freshOAuthAuth(requestWithCookies.auth, controller.signal) };
       if (controller.signal.aborted || useAppStore.getState().sessionToken !== sessionAtStart) return null;
     }
+    let runtimeEnvironment = environmentVariables, runtimeCollection = collectionVariables, runtimeGlobals = resolvedGlobals;
+    if (executionMode !== 'backend-runner') {
+      const combined = [...resolvedGlobals, ...collectionVariables, ...environmentVariables];
+      const references = combined.filter(variable => variable.enabled && variable.isSecret && variable.secretRef?.startsWith('vault://')).map(variable => variable.secretRef!);
+      if (references.length) {
+        const publicValues = new Map(combined.filter(variable => variable.enabled && !variable.isSecret).map(variable => [variable.key, variable.localOverride || variable.value]));
+        let target = requestWithCookies.urlTemplate;
+        for (let depth = 0; depth < 20 && target.includes('{{'); depth++) { const next = target.replace(/\{\{\s*([^{}]+?)\s*\}\}/g, (match, key: string) => publicValues.get(key.trim()) ?? match); if (next === target) break; target = next; }
+        const origin = new URL(target).origin;
+        const resolved = await postpeckerApi.resolveManagedSecrets(request.workspaceId, [...new Set(references)], origin, controller.signal);
+        if (controller.signal.aborted || useAppStore.getState().sessionToken !== sessionAtStart) return null;
+        const values = new Map(resolved.values.map(secret => [secret.reference, secret.value]));
+        if (references.some(reference => !values.has(reference))) throw new Error('A runtime secret could not be resolved. Check the workspace vault.');
+        for (const value of values.values()) runtimeSecretValues.add(value);
+        const apply = (variables: Environment['variables']) => variables.map(variable => variable.enabled && variable.isSecret && variable.secretRef?.startsWith('vault://') ? { ...variable, value: values.get(variable.secretRef) ?? '', secretRef: undefined, localOverride: undefined } : variable);
+        runtimeEnvironment = apply(environmentVariables); runtimeCollection = apply(collectionVariables); runtimeGlobals = apply(resolvedGlobals);
+        // Runtime values remain ephemeral and must not follow a redirect to an unapproved origin.
+        requestWithCookies = { ...requestWithCookies, settings: { ...requestWithCookies.settings, followRedirects: false } };
+      }
+    }
     const result =
       executionMode === 'local-agent'
-        ? await executeLocalAgent({ request: requestWithCookies, executionMode: 'local-agent', environmentId, environmentVariables, collectionVariables, globalVariables: resolvedGlobals, iterationData: {}, collectionAuth, workspaceAuth }, controller.signal)
+        ? await executeLocalAgent({ request: requestWithCookies, executionMode: 'local-agent', environmentId, environmentVariables: runtimeEnvironment, collectionVariables: runtimeCollection, globalVariables: runtimeGlobals, iterationData: {}, collectionAuth, workspaceAuth }, controller.signal)
         : executionMode === 'browser-direct'
         ? await executeBrowserDirect(
             requestWithCookies,
-            [...resolvedGlobals, ...collectionVariables, ...environmentVariables],
+            [...runtimeGlobals, ...runtimeCollection, ...runtimeEnvironment],
             controller.signal,
           )
         : await postpeckerApi.executeViaBackend(
@@ -131,9 +153,9 @@ export async function executeRequestRun(options: RunRequestOptions): Promise<Run
       byteCount: result.byteCount,
       requestHeaders: result.redactedRequest?.headers?.map((h) => ({ key: h.key, value: h.value })) ??
         requestWithCookies.headers.filter((h) => h.enabled).map((h) => ({ key: h.key, value: h.value })),
-      responseHeaders: result.headers ?? [],
-      consoleOutput: result.consoleOutput ?? [],
-      errorMessage: result.error?.message ?? null,
+      responseHeaders: (result.headers ?? []).map(header => ({ ...header, value: redactRuntime(header.value) })),
+      consoleOutput: (result.consoleOutput ?? []).map(redactRuntime),
+      errorMessage: result.error?.message ? redactRuntime(result.error.message) : null,
     });
     onComplete?.();
     return result;
@@ -160,7 +182,7 @@ export async function executeRequestRun(options: RunRequestOptions): Promise<Run
       error: {
         category: aborted ? 'cancelled' : 'transport',
         code: aborted ? 'REQUEST_CANCELLED' : err instanceof ApiClientError ? err.status === 0 ? 'BACKEND_UNREACHABLE' : `BACKEND_HTTP_${err.status}` : executionMode === 'local-agent' ? 'LOCAL_AGENT_UNAVAILABLE' : 'EXECUTION_FAILED',
-        message: aborted ? 'Request cancelled' : err instanceof Error ? err.message : 'Execution failed',
+        message: aborted ? 'Request cancelled' : err instanceof Error ? redactRuntime(err.message) : 'Execution failed',
       },
       startedAt: new Date().toISOString(),
       finishedAt: new Date().toISOString(),

@@ -195,6 +195,7 @@ interface AppState {
   activeTabId: string | null;
   openCollectionTabs: string[];
   activeCollectionTabId: string | null;
+  successfulBaselinesByRequestId: Record<string, { statusCode: number; totalMs: number; byteCount: number; executionMode: RunResult['executionMode'] }>;
   responsesByRequestId: Record<string, RunResult>;
   isSendingByRequestId: Record<string, boolean>;
   importModalOpen: boolean;
@@ -296,7 +297,7 @@ export const useAppStore = create<AppState>((set) => {
       persistStoredTabs([], null, [], null);
       set({ sessionToken: token, userRole: null, openTabs: [], activeTabId: null,
         openCollectionTabs: [], activeCollectionTabId: null, activeEnvironmentId: null,
-        responsesByRequestId: {}, isSendingByRequestId: {}, consoleEntries: [],
+        successfulBaselinesByRequestId: {}, responsesByRequestId: {}, isSendingByRequestId: {}, consoleEntries: [],
         globalVariablesByWorkspace: {}, cookies: [], presenceMembers: [], activeConflict: null,
         sidebarTab: 'overview', sidebarSearch: '',
       });
@@ -312,7 +313,7 @@ export const useAppStore = create<AppState>((set) => {
     activeTabId: initialTabs.activeTabId,
     openCollectionTabs: initialTabs.openCollectionTabs,
     activeCollectionTabId: initialTabs.activeCollectionTabId,
-    responsesByRequestId: {},
+    successfulBaselinesByRequestId: {}, responsesByRequestId: {},
     isSendingByRequestId: {},
     importModalOpen: false,
     authModalOpen: false,
@@ -494,6 +495,8 @@ export const useAppStore = create<AppState>((set) => {
     setResponse: (requestId, result) =>
       set((state) => ({
         responsesByRequestId: { ...state.responsesByRequestId, [requestId]: result },
+        successfulBaselinesByRequestId: result.status === 'completed' && result.statusCode !== null && result.statusCode >= 200 && result.statusCode < 300 && result.assertions.every(assertion => assertion.passed)
+          ? Object.fromEntries([...Object.entries(state.successfulBaselinesByRequestId).filter(([id]) => id !== requestId).slice(-99), [requestId, { statusCode: result.statusCode, totalMs: Math.max(0, Math.min(86400000, result.timings.totalMs)), byteCount: Math.max(0, Math.min(1000000000, result.byteCount)), executionMode: result.executionMode }]]) : state.successfulBaselinesByRequestId,
       })),
 
     setSending: (requestId, sending) =>

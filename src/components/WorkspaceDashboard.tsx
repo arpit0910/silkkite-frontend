@@ -9,9 +9,9 @@ export function isFailedRun(run: RunResult): boolean {
   return run.status === 'failed' || (run.statusCode !== null && run.statusCode >= 400) || run.assertions.some((assertion) => !assertion.passed);
 }
 
-export function WorkspaceDashboard({ name, collections, requests, history, loading, error, onRefresh }: {
+export function WorkspaceDashboard({ name, collections, requests, history, loading, error, onRefresh, onOpenCatalog }: {
   name: string; collections: Collection[]; requests: RequestDefinition[]; history: RunResult[];
-  loading: boolean; error: Error | null; onRefresh: () => void;
+  loading: boolean; error: Error | null; onRefresh: () => void; onOpenCatalog: () => void;
 }) {
   const { activeWorkspaceId, sessionToken, openTabs, openRequestTab, setSidebarTab, setImportModalOpen } = useAppStore();
   const monitors = useQuery({ queryKey: ['monitors', activeWorkspaceId, sessionToken], queryFn: () => postpeckerApi.listMonitors(activeWorkspaceId), enabled: Boolean(activeWorkspaceId && sessionToken) });
@@ -28,6 +28,11 @@ export function WorkspaceDashboard({ name, collections, requests, history, loadi
     <div className="mx-auto max-w-6xl space-y-8 px-4 py-6 sm:px-8 sm:py-10">
       <header className="flex flex-wrap items-start justify-between gap-4"><div><h1 className="text-2xl font-semibold tracking-tight">{name}</h1><p className="mt-2 text-sm text-[var(--pp-text-muted)]">Pick up your work and see which APIs need attention.</p></div><div className="flex gap-2"><Button variant="ghost" size="sm" onClick={() => { onRefresh(); void monitors.refetch(); }}><RefreshCw className="h-3.5 w-3.5" /> Refresh</Button><Button variant="primary" size="sm" onClick={() => setImportModalOpen(true)}>Import API</Button></div></header>
       {loading ? <p role="status" className="text-sm text-[var(--pp-text-muted)]">Loading workspace activity…</p> : error ? <div role="alert" className="text-sm text-[var(--pp-danger)]"><p>Could not load workspace activity: {error.message}</p><button type="button" className="mt-2 underline" onClick={onRefresh}>Try again</button></div> : <>
+        {(!requests.length || !recent.some(run => !isFailedRun(run))) ? <section className="space-y-3 border-y border-[var(--pp-border)] py-5" aria-label="First API workflow">
+          <h2 className="text-base font-semibold">Get your first successful request</h2>
+          <ol className="list-decimal space-y-2 pl-5 text-sm text-[var(--pp-text-muted)]"><li>{requests.length ? 'A request is available. Open it and review the URL and variables.' : 'Import your collection or choose a free Catalog starter.'}</li><li>Choose Local Agent for localhost APIs, Browser Direct for APIs with browser access, or Backend Runner for server-accessible APIs.</li><li>Send one request and inspect its response before running a full collection.</li><li>Add a regression assertion, then connect the collection to CI and a monitor.</li></ol>
+          <div className="flex flex-wrap gap-2"><Button size="sm" onClick={onOpenCatalog}>Browse free templates</Button><Button size="sm" variant="ghost" onClick={() => setImportModalOpen(true)}>Import existing collection</Button>{requests[0] ? <Button size="sm" variant="ghost" onClick={() => openRequestTab(requests[0]!)}>Open first request</Button> : null}</div>
+        </section> : null}
         <dl className="flex flex-wrap gap-x-8 gap-y-3 border-y border-[var(--pp-border)] py-4 text-sm">{[['Collections', collections.length], ['Requests', requests.length], ['Recent runs needing attention', failed.length], ['Unsaved drafts', drafts.length]].map(([label, value]) => <div key={label}><dt className="text-[var(--pp-text-muted)]">{label}</dt><dd className="mt-1 font-semibold tabular-nums">{value}</dd></div>)}</dl>
         {drafts.length > 0 && <section><h2 className="text-base font-semibold">Continue editing</h2><div className="mt-3 flex flex-wrap gap-2">{drafts.map((tab) => <button type="button" key={tab.id} onClick={() => openRequestTab(tab.draft)} className="rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-3 py-2 text-sm hover:border-[var(--pp-accent)]">{tab.draft.name}<span className="ml-2 text-[var(--pp-warning)]">Unsaved</span></button>)}</div></section>}
         <div className="grid gap-8 xl:grid-cols-[minmax(0,2fr)_minmax(240px,1fr)]">

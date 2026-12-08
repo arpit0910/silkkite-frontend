@@ -1,3 +1,5 @@
+import { buildSpecCiWorkflow } from '../api/ci-workflow.js';
+import { DesignRulesSettings } from './DesignRulesSettings.js';
 import { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -250,31 +252,40 @@ export function SpecDesignerModal({
               </Badge>
             )}
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button size="sm" variant="secondary" onClick={() => void handleNew()} disabled={busy}>
-              <Plus size={13} /> New Spec
-            </Button>
+          <button
+              type="button"
+              onClick={() => void handleClose()}
+              className="ml-auto rounded p-2 text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)] hover:text-[var(--pp-text)] sm:order-last sm:ml-0"
+              aria-label="Close Spec Designer"
+            >
+              <X size={16} />
+            </button>
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-1 sm:justify-end">
             <Button size="sm" variant="secondary" disabled={busy || !selectedId || !validation?.valid} onClick={() => void handleReview()}>Review changes</Button>
-            <Button size="sm" variant="ghost" onClick={() => fileRef.current?.click()}><Upload size={13} /> Import file</Button>
-            <input ref={fileRef} type="file" accept=".yaml,.yml,.json" className="hidden" aria-label="Import specification file" onChange={async event => { const file = event.target.files?.[0]; if (!file) return; event.target.value = ''; if (file.size > 2_000_000) { setError('Choose a specification smaller than 2 MB.'); return; } if (dirty && !await uiConfirm('Replace unsaved specification changes with this file?')) return; try { const text = await file.text(); setSelectedId(null); setName(file.name.replace(/\.(ya?ml|json)$/i, '')); setFormat(file.name.endsWith('.json') ? 'json' : 'yaml'); setContent(text); setStatusMsg('File loaded as an unsaved draft.'); setError(null); } catch { setError('Could not read the selected file.'); } }} />
-            <Button size="sm" variant="ghost" onClick={() => { const url = URL.createObjectURL(new Blob([content], { type: format === 'json' ? 'application/json' : 'text/yaml' })); const link = document.createElement('a'); link.href = url; link.download = `${name.replace(/[^a-zA-Z0-9_-]/g, '-') || 'api'}.${format}`; link.click(); URL.revokeObjectURL(url); }}><Download size={13} /> Download</Button>
             <Button size="sm" variant="secondary" onClick={() => void handleSave()} disabled={busy || !name.trim()}>
               <Save size={13} /> Save
             </Button>
             <Button size="sm" variant="primary" onClick={() => void handleSyncToCollection()} disabled={busy || !validation?.valid}>
               <RefreshCw size={13} /> Create collection
             </Button>
-            <button
-              type="button"
-              onClick={() => void handleClose()}
-              className="rounded p-1 text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)] hover:text-[var(--pp-text)]"
-              aria-label="Close Spec Designer"
-            >
-              <X size={16} />
-            </button>
+            <details className="relative">
+              <summary className="cursor-pointer rounded-md border border-[var(--pp-border)] px-3 py-2 text-xs font-medium text-[var(--pp-text)] hover:bg-[var(--pp-surface-elevated)]">More actions</summary>
+              <div onClick={event => { if ((event.target as HTMLElement).closest('button')) event.currentTarget.closest('details')?.removeAttribute('open'); }} className="absolute right-0 top-full z-20 mt-2 grid max-h-[55dvh] w-60 gap-1 overflow-y-auto rounded-lg border border-[var(--pp-border)] bg-[var(--pp-surface)] p-2 shadow-xl">
+            <Button size="sm" variant="secondary" onClick={() => void handleNew()} disabled={busy}>
+              <Plus size={13} /> New Spec
+            </Button>
+            {['OWNER', 'ADMIN'].includes(useAppStore.getState().userRole || '') ? <Button size="sm" variant="ghost" disabled={busy || !selectedId || dirty || !validation?.valid} onClick={async () => { if (!selectedId || !saved || !await uiConfirm(`Approve saved version ${saved.version} as the release baseline? Future changes will be compared against this version.`)) return; setBusy(true); try { await postpeckerApi.approveSpecBaseline(selectedId, saved.version); setReview(await postpeckerApi.reviewSpec(selectedId, content)); setStatusMsg('Release baseline approved.'); } catch (err) { setError(err instanceof Error ? err.message : 'Could not approve the baseline.'); } finally { setBusy(false); } }}>Approve baseline</Button> : null}
+            <Button size="sm" variant="ghost" onClick={() => { const url = URL.createObjectURL(new Blob([buildSpecCiWorkflow()], { type: 'text/yaml' })); const link = document.createElement('a'); link.href = url; link.download = 'silkkite-release-review.yml'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); setStatusMsg('Commit the draft at specs/openapi.yaml, approved baseline at specs/baseline.yaml and downloaded design rules at design-rules.json. Configure SILKKITE_RUNNER_IMAGE, then save this workflow under .github/workflows/.'); }}>Download CI workflow</Button>
+            <Button size="sm" variant="ghost" disabled={busy || !selectedId} onClick={async () => { if (!selectedId) return; try { const { baseline } = await postpeckerApi.getSpecBaseline(selectedId); if (!baseline) { setError('Approve a saved baseline before downloading it for CI.'); return; } const url = URL.createObjectURL(new Blob([baseline.content], { type: 'text/plain' })); const link = document.createElement('a'); link.href = url; link.download = `baseline-v${baseline.version}.yaml`; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); } catch (err) { setError(err instanceof Error ? err.message : 'Could not download baseline.'); } }}>Download baseline</Button>
+            <Button size="sm" variant="ghost" onClick={() => fileRef.current?.click()}><Upload size={13} /> Import file</Button>
+            <input ref={fileRef} type="file" accept=".yaml,.yml,.json" className="hidden" aria-label="Import specification file" onChange={async event => { const file = event.target.files?.[0]; if (!file) return; event.target.value = ''; if (file.size > 2_000_000) { setError('Choose a specification smaller than 2 MB.'); return; } if (dirty && !await uiConfirm('Replace unsaved specification changes with this file?')) return; try { const text = await file.text(); setSelectedId(null); setName(file.name.replace(/\.(ya?ml|json)$/i, '')); setFormat(file.name.endsWith('.json') ? 'json' : 'yaml'); setContent(text); setStatusMsg('File loaded as an unsaved draft.'); setError(null); } catch { setError('Could not read the selected file.'); } }} />
+            <Button size="sm" variant="ghost" onClick={() => { const url = URL.createObjectURL(new Blob([content], { type: format === 'json' ? 'application/json' : 'text/yaml' })); const link = document.createElement('a'); link.href = url; link.download = `${name.replace(/[^a-zA-Z0-9_-]/g, '-') || 'api'}.${format}`; link.click(); URL.revokeObjectURL(url); }}><Download size={13} /> Download</Button>
+              </div>
+            </details>
           </div>
         </div>
 
+        <DesignRulesSettings key={`${workspaceId}:${sessionToken ? 'signed-in' : 'guest'}`} workspaceId={workspaceId} onSaved={() => setReview(null)} />
         {(error || validationError || statusMsg) && (
           <div
             className={`border-b border-[var(--pp-border)] px-4 py-1.5 text-xs ${
@@ -428,8 +439,8 @@ export function SpecDesignerModal({
           <div className="lg:col-span-4 flex min-h-0 flex-col overflow-y-auto bg-[var(--pp-surface)] p-4 space-y-4">
             <div className="space-y-2 border-b border-[var(--pp-border)] pb-3 text-xs">
               <h3 className="m-0 font-semibold text-[var(--pp-text)]">Design review</h3>
-              <p className="text-[var(--pp-text-muted)]">{selectedId ? `${dirty ? 'Unsaved changes' : `Saved v${saved?.version ?? 1}`} · Compare this draft with the saved specification before saving.` : 'Save this specification to establish a baseline for change review.'}</p>
-              {review ? <div role="status" className="space-y-3"><p>{review.message}</p>{review.comparable && !review.changes.length ? <p>No endpoint changes detected.</p> : null}{review.changes.map(change => <div key={change.endpoint} className="border-t border-[var(--pp-border)] pt-2"><div className="flex flex-wrap items-center gap-2"><Badge tone={change.attention ? 'warning' : 'neutral'}>{change.kind}</Badge><code>{change.endpoint}</code></div><ul className="mt-2 list-disc space-y-1 pl-4">{change.details.map(detail => <li key={detail}>{detail}</li>)}</ul></div>)}</div> : null}
+              <p className="text-[var(--pp-text-muted)]">{selectedId ? `${dirty ? 'Unsaved changes' : `Saved v${saved?.version ?? 1}`} · Compare this draft with the approved baseline, or the saved design when no baseline exists.` : 'Save this specification to establish a baseline for change review.'}</p>
+              {review ? <div role="status" className="space-y-3"><p>{review.message}</p>{review.baseline ? <p>Compared with {review.baseline.kind} v{review.baseline.version}.</p> : null}{review.gate ? <Badge tone={review.gate.passed ? 'success' : 'warning'}>{review.gate.passed ? 'Release checks passed' : 'Review required before release'}</Badge> : null}{review.governance?.length ? <div className="space-y-2"><h4 className="font-medium">Design rules</h4>{review.governance.map((issue, index) => <p key={index}><code>{issue.path}</code> · {issue.message}</p>)}</div> : null}{review.affectedRequests?.length ? <div className="space-y-2"><h4 className="font-medium">Affected requests</h4>{review.affectedRequests.map(request => <p key={request.id}>{request.method} {request.name} · {request.hasAssertions ? 'Assertions available' : 'Add regression assertions'}</p>)}</div> : null}<p className="break-all font-mono text-xs">postpecker check-spec draft.yaml --baseline baseline.yaml --out-json review.json</p>{review.comparable && !review.changes.length ? <p>No endpoint changes detected.</p> : null}{review.changes.map(change => <div key={change.endpoint} className="border-t border-[var(--pp-border)] pt-2"><div className="flex flex-wrap items-center gap-2"><Badge tone={change.attention ? 'warning' : 'neutral'}>{change.kind}</Badge><code>{change.endpoint}</code></div><ul className="mt-2 list-disc space-y-1 pl-4">{change.details.map(detail => <li key={detail}>{detail}</li>)}</ul></div>)}</div> : null}
               <p className="text-[var(--pp-text-muted)]">Creating a collection makes a new copy. Open as request also creates a collection, then opens the endpoint for editing; it does not send traffic.</p>
             </div>
             {validation ? (

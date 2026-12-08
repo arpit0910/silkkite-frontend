@@ -777,7 +777,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
           <p className="break-all font-mono text-[var(--pp-text)]">{preflight.resolvedUrl}</p>
           <p className="text-[var(--pp-text-muted)]">{executionMode === 'local-agent' ? 'Calls your API from this computer through a paired agent, without browser CORS restrictions.' : executionMode === 'browser-direct' ? 'Calls your API from this browser. Your API must allow this site through CORS; local-network permission may also be required. Use Local Agent if you cannot change the API’s CORS settings.' : 'Calls your API from the SilkKite backend. A hosted backend cannot reach localhost on your computer; use Local Agent for development APIs.'}</p>
           {preflight.issues.length > 0 ? <ul className="list-disc space-y-2 pl-5">{preflight.issues.map((issue) => <li key={`${issue.code}-${issue.message}`} className={issue.level === 'error' ? 'text-[var(--pp-danger)]' : 'text-[var(--pp-warning)]'}>{issue.message}</li>)}</ul> : null}
-          {executionMode === 'local-agent' ? <LocalAgentPairing /> : null}
+          {executionMode === 'local-agent' ? <LocalAgentPairing targetUrl={preflight.resolvedUrl} /> : null}
           <p className="text-[var(--pp-text-muted)]">Configuration checks do not test connectivity. Secret values are masked.</p>
         </div>
       </details>

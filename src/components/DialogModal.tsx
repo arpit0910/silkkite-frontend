@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { create } from 'zustand';
 import { AlertTriangle, X } from 'lucide-react';
+import { useAppStore } from '../store/useAppStore.js';
 import { Button } from '../ui/index.js';
 
 export type DialogRequest =
@@ -43,14 +44,25 @@ export type DialogRequest =
 
 interface DialogStoreState {
   active: DialogRequest | null;
+  pending: DialogRequest[];
+  cancelAll: () => void;
   open: (req: DialogRequest) => void;
   close: () => void;
 }
 
-export const useDialogStore = create<DialogStoreState>((set) => ({
+export const useDialogStore = create<DialogStoreState>((set, get) => ({
   active: null,
-  open: (active) => set({ active }),
-  close: () => set({ active: null }),
+  pending: [],
+  open: (request) => set(state => state.active ? { pending: [...state.pending, request] } : { active: request }),
+  close: () => set(state => ({ active: state.pending[0] ?? null, pending: state.pending.slice(1) })),
+  cancelAll: () => {
+    const { active, pending } = get(); set({ active: null, pending: [] });
+    for (const request of active ? [active, ...pending] : pending) {
+      if (request.kind === 'alert') request.resolve();
+      else if (request.kind === 'prompt') request.resolve(null);
+      else request.resolve(false);
+    }
+  },
 }));
 
 export function uiAlert(message: string, title = 'Notice'): Promise<void> {
@@ -125,11 +137,22 @@ export function uiConfirmWithTypedName(opts: {
 export function DialogModal() {
   const { active, close } = useDialogStore();
   const [inputValue, setInputValue] = useState('');
+  const formRef = useRef<HTMLFormElement>(null);
+  const sessionToken = useAppStore(state => state.sessionToken);
+  useEffect(() => () => useDialogStore.getState().cancelAll(), [sessionToken]);
 
   useEffect(() => {
     if (!active) return;
     setInputValue(active.kind === 'prompt' ? (active.defaultValue ?? '') : '');
+    const previousFocus = document.activeElement as HTMLElement | null;
+    const frame = requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>(active.kind === 'prompt' || active.kind === 'type-confirm' ? 'input' : 'button')?.focus());
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Tab') {
+        const controls = [...(formRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled)') ?? [])];
+        const first = controls[0], last = controls.at(-1);
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
+      }
       if (e.key === 'Escape') {
         close();
         if (active.kind === 'alert') active.resolve();
@@ -138,7 +161,7 @@ export function DialogModal() {
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => { cancelAnimationFrame(frame); window.removeEventListener('keydown', onKeyDown); if (previousFocus?.isConnected) previousFocus.focus(); };
   }, [active, close]);
 
   if (!active) return null;
@@ -177,8 +200,9 @@ export function DialogModal() {
       className="fixed inset-0 z-[60] flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm"
     >
       <form
+        ref={formRef}
         onSubmit={handleSubmit}
-        className="w-full max-w-md space-y-4 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-5 shadow-2xl"
+        className="max-h-[85dvh] w-full max-w-md space-y-4 overflow-y-auto rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-5 shadow-2xl"
       >
         <div className="flex items-start justify-between gap-3 border-b border-[var(--pp-border)] pb-3">
           <div className="flex items-center gap-2">

@@ -6,7 +6,6 @@ import { Activity, House, Clock, FileCode2, FolderKanban, Globe, Layers, Server,
 import { StatusState } from './ui/index.js';
 import { ApiClientError, getSessionToken, postpeckerApi } from './api/client.js';
 import { flushOfflineQueue, loadOfflineQueue } from './api/offlineQueue.js';
-import { AdminModal } from './components/AdminModal.js';
 import { readEmailAction } from './api/email-action.js';
 import { AuthModal } from './components/AuthModal.js';
 import { CollectionModal } from './components/CollectionModal.js';
@@ -18,7 +17,6 @@ import { DialogModal } from './components/DialogModal.js';
 import { DocsPortal } from './components/DocsPortal.js';
 import { FolderModal } from './components/FolderModal.js';
 import { GlobalVarsModal } from './components/GlobalVarsModal.js';
-import { ImportModal } from './components/ImportModal.js';
 import { InfoPages, type InfoPageKind } from './components/InfoPages.js';
 import { LandingPage, WebsiteChrome } from './components/LandingPage.js';
 import { ProfileModal } from './components/ProfileModal.js';
@@ -26,11 +24,13 @@ import { RequestEditor } from './components/RequestEditor.js';
 import { ResponseInspector } from './components/ResponseInspector.js';
 import { Sidebar } from './components/Sidebar.js';
 import { TopBar } from './components/TopBar.js';
-import { WorkspaceModal } from './components/WorkspaceModal.js';
 import { queryClient } from './api/queryClient.js';
 import { WorkspaceDashboard } from './components/WorkspaceDashboard.js';
 import { useAppStore } from './store/useAppStore.js';
 
+const AdminModal = lazy(() => import('./components/AdminModal.js').then(module => ({ default: module.AdminModal })));
+const ImportModal = lazy(() => import('./components/ImportModal.js').then(module => ({ default: module.ImportModal })));
+const WorkspaceModal = lazy(() => import('./components/WorkspaceModal.js').then(module => ({ default: module.WorkspaceModal })));
 const RunnerModal = lazy(() => import('./components/RunnerModal.js').then(module => ({ default: module.RunnerModal })));
 const FlowsModal = lazy(() => import('./components/FlowsModal.js').then(module => ({ default: module.FlowsModal })));
 const SpecDesignerModal = lazy(() => import('./components/SpecDesignerModal.js').then(module => ({ default: module.SpecDesignerModal })));
@@ -51,6 +51,9 @@ function WorkspaceShell() {
     sidebarTab,
     setSidebarTab,
     setAdminModalOpen,
+    adminModalOpen,
+    importModalOpen,
+    workspaceModalOpen,
     setAuthModalOpen,
     infoPage,
     setInfoPage,
@@ -405,6 +408,8 @@ function WorkspaceShell() {
         </div>
       ) : null}
 
+      {isSignedIn && !isPermissionDenied && (meQuery.isError || workspacesQuery.isError) ? <div className="p-3"><StatusState kind="error" title="Workspace connection interrupted" description={(meQuery.error ?? workspacesQuery.error)?.message ?? 'Could not load your workspace. Your local drafts remain available.'} action={<button type="button" className="rounded border border-[var(--pp-border)] px-3 py-2 text-sm" onClick={() => { void meQuery.refetch(); void workspacesQuery.refetch(); void treeQuery.refetch(); }}>Retry workspace connection</button>} /></div> : null}
+
       {!showLanding ? <DraftRecoveryPanel /> : null}
 
       {infoPage ? (
@@ -415,6 +420,7 @@ function WorkspaceShell() {
             kind="permission_denied"
             title="Permission denied"
             description="Your account does not have membership access to this organisation or workspace."
+            action={<div className="flex flex-wrap justify-center gap-2"><button type="button" className="rounded border border-[var(--pp-border)] px-3 py-2 text-sm" onClick={() => { void meQuery.refetch(); void workspacesQuery.refetch(); }}>Check access again</button><button type="button" className="rounded border border-[var(--pp-border)] px-3 py-2 text-sm" onClick={() => { useAppStore.getState().setAuthToken(null); setAuthModalOpen(true, 'login'); }}>Switch account</button></div>}
           />
         </div>
       ) : showLanding ? (
@@ -491,7 +497,7 @@ function WorkspaceShell() {
                   key={key}
                   type="button"
                   title={tooltip}
-                  onClick={() => { setSidebarTab(key); setMobileNavOpen(false); }}
+                  onClick={() => { setSidebarTab(key); setMobileNavOpen(key !== 'overview' && window.matchMedia('(max-width: 767px)').matches); }}
                   className={`flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[11px] font-medium transition-colors ${sidebarTab === key
                     ? 'bg-[var(--sk-selected)] text-[var(--sk-brand)]'
                     : 'text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)]/60 hover:text-[var(--pp-text)]'
@@ -605,6 +611,7 @@ function WorkspaceShell() {
             className="hidden w-1 -ml-0.5 shrink-0 cursor-col-resize bg-transparent transition-colors hover:bg-[var(--pp-accent)]/40 active:bg-[var(--pp-accent)] md:block"
           />}
           {sidebarTab === 'overview' && <WorkspaceDashboard
+            onOpenCatalog={() => setCatalogOpen(true)}
             name={workspaces.find((workspace) => workspace.id === activeWorkspaceId)?.name ?? 'Workspace'}
             collections={treeQuery.data?.items ?? []}
             requests={treeQuery.data?.requests ?? []}
@@ -701,17 +708,17 @@ function WorkspaceShell() {
         </footer>
       ) : null}
 
-      <ImportModal />
+      <Suspense fallback={<span role="status" className="p-3 text-xs text-[var(--pp-text-muted)]">Loading import…</span>}>{importModalOpen ? <ImportModal /> : null}</Suspense>
       <CollectionModal collections={treeQuery.data?.items ?? []} requests={treeQuery.data?.requests ?? []} />
       <FolderModal folders={treeQuery.data?.folders ?? []} />
       <GlobalVarsModal />
       <CookieModal />
-      <WorkspaceModal workspaces={workspaces} />
+      <Suspense fallback={<span role="status" className="p-3 text-xs text-[var(--pp-text-muted)]">Loading workspace settings…</span>}>{workspaceModalOpen ? <WorkspaceModal workspaces={workspaces} /> : null}</Suspense>
       <DialogModal />
       <ConflictModal />
       <AuthModal emailAction={emailAction} onEmailActionConsumed={() => setEmailAction(null)} />
       <ProfileModal user={meQuery.data?.user} organisation={meQuery.data?.organisation} />
-      <AdminModal organisationId={organisationId} invitationToken={emailAction?.kind === 'invite' ? emailAction.token : undefined} onInvitationConsumed={() => setEmailAction(null)} />
+      <Suspense fallback={<span role="status" className="p-3 text-xs text-[var(--pp-text-muted)]">Loading team settings…</span>}>{adminModalOpen ? <AdminModal organisationId={organisationId} invitationToken={emailAction?.kind === 'invite' ? emailAction.token : undefined} onInvitationConsumed={() => setEmailAction(null)} /> : null}</Suspense>
       <Suspense fallback={<span role="status" className="p-3 text-xs text-[var(--pp-text-muted)]">Loading workspace tools…</span>}>
         <RunnerModal
           collections={treeQuery.data?.items ?? []}

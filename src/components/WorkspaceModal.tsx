@@ -1,3 +1,4 @@
+import { ManagedVault } from './ManagedVault.js';
 import { LocalAgentPairing } from './LocalAgentPairing.js';
 import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -30,6 +31,8 @@ export function WorkspaceModal({ workspaces }: WorkspaceModalProps) {
   const [vaultProjectId, setVaultProjectId] = useState('');
   const [vaultAccessKeyId, setVaultAccessKeyId] = useState('');
   const [vaultSecretAccessKey, setVaultSecretAccessKey] = useState('');
+  const [vaultReferences, setVaultReferences] = useState(false), [vaultTargetOrigins, setVaultTargetOrigins] = useState('');
+  useEffect(() => { setVaultToken(''); setVaultSecretAccessKey(''); setVaultAccessKeyId(''); setKeyPem(''); setCertPem(''); }, [workspaceModalOpen, activeWorkspaceId]);
   const [vaultNote, setVaultNote] = useState<string | null>(null);
   const [certs, setCerts] = useState<Array<{ id: string; hostPattern: string; enabled: boolean }>>([]);
   const [certHost, setCertHost] = useState('');
@@ -196,6 +199,7 @@ export function WorkspaceModal({ workspaces }: WorkspaceModalProps) {
             </div>
           ) : null}
 
+          <ManagedVault key={`${activeWorkspaceId}`} workspaceId={activeWorkspaceId} />
           <div className="space-y-2 rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3">
             <div className="font-semibold text-[var(--pp-text)]">External Secret Vault Sync</div>
             <div className="grid gap-2 md:grid-cols-3">
@@ -320,6 +324,7 @@ export function WorkspaceModal({ workspaces }: WorkspaceModalProps) {
                     setVaultNote(null);
                     const res = await postpeckerApi.syncExternalVault(workspace.id, {
                       provider: vaultProvider,
+                      storeAsReferences: vaultReferences, targetOrigins: vaultTargetOrigins.split(',').map(value => value.trim()).filter(Boolean),
                       url: vaultUrl.trim() || undefined,
                       token: vaultToken.trim() || undefined,
                       region: vaultRegion.trim() || undefined,
@@ -331,6 +336,8 @@ export function WorkspaceModal({ workspaces }: WorkspaceModalProps) {
                       sessionToken: vaultToken.trim() || undefined,
                     });
                     queryClient.invalidateQueries({ queryKey: ['environments', workspace.id] });
+                    queryClient.invalidateQueries({ queryKey: ['managed-vault'] });
+                    setVaultToken(''); setVaultSecretAccessKey(''); setVaultAccessKeyId('');
                     setVaultNote(`Synced ${res.syncedKeys.length} secret(s) via ${res.provider}: ${res.syncedKeys.join(', ') || 'none'}`);
                   } catch (err) {
                     setError(err instanceof Error ? err.message : 'Vault sync failed');
@@ -340,6 +347,8 @@ export function WorkspaceModal({ workspaces }: WorkspaceModalProps) {
                 Sync Vault Secrets
               </Button>
             </div>
+            <label className="flex items-start gap-2 text-xs"><input type="checkbox" checked={vaultReferences} onChange={event => setVaultReferences(event.target.checked)} />Store imported values as encrypted team runtime references</label>
+            {vaultReferences ? <label className="block space-y-1 text-xs"><span>Allowed API origins (comma separated)</span><input aria-label="External vault target origins" placeholder="https://api.example.com" value={vaultTargetOrigins} onChange={event => setVaultTargetOrigins(event.target.value)} className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] p-2" /></label> : <p className="text-xs text-[var(--pp-text-muted)]">Standard sync stores values in the environment. Enable runtime references to keep values in the encrypted managed vault instead.</p>}
             {vaultNote ? <p className="m-0 text-[11px] text-[var(--pp-success)]">{vaultNote}</p> : null}
           </div>
 

@@ -50,3 +50,54 @@ jobs:
         run: rm -f "$RUNNER_TEMP/silkkite-environment.json"
 `;
 }
+
+export function buildSpecCiWorkflow() {
+  return `# Commit specs/openapi.yaml, specs/baseline.yaml and design-rules.json.
+# Configure SILKKITE_RUNNER_IMAGE to your published SilkKite backend image (prefer an immutable digest).
+# Include collection.json to identify affected saved requests. No API requests or scripts run here.
+name: SilkKite API release review
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['specs/**', 'design-rules.json', 'collection.json']
+permissions:
+  contents: read
+jobs:
+  release-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Compare against the target branch baseline
+        shell: bash
+        env:
+          RUNNER_IMAGE: \${{ vars.SILKKITE_RUNNER_IMAGE }}
+          BASE_REF: \${{ github.event.pull_request.base.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$RUNNER_IMAGE" =~ ^[a-zA-Z0-9][a-zA-Z0-9._:/@-]*$ ]] || { echo "::error::Configure SILKKITE_RUNNER_IMAGE"; exit 1; }
+          [[ "$BASE_REF" =~ ^[a-fA-F0-9]{40,64}$ ]] || exit 1
+          mkdir -p "$RUNNER_TEMP/release-review"
+          git show "$BASE_REF:specs/baseline.yaml" > "$RUNNER_TEMP/baseline.yaml"
+          git show "$BASE_REF:design-rules.json" > "$RUNNER_TEMP/design-rules.json"
+          EXTRA_ARGS=()
+          [[ ! -f collection.json ]] || EXTRA_ARGS+=(--collection /workspace/collection.json)
+          docker run --rm --user "$(id -u):$(id -g)" \\
+            --volume "$GITHUB_WORKSPACE:/workspace:ro" \\
+            --volume "$RUNNER_TEMP/baseline.yaml:/baseline.yaml:ro" \\
+            --volume "$RUNNER_TEMP/design-rules.json:/design-rules.json:ro" \\
+            --volume "$RUNNER_TEMP/release-review:/reports" \\
+            "$RUNNER_IMAGE" node dist/cli-run.js check-spec /workspace/specs/openapi.yaml \\
+            --baseline /baseline.yaml --rules /design-rules.json --out-json /reports/review.json "\${EXTRA_ARGS[@]}"
+      - name: Upload release review
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: silkkite-release-review
+          path: \${{ runner.temp }}/release-review/
+          retention-days: 7
+`;
+}

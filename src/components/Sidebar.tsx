@@ -1,3 +1,4 @@
+import { MonitorDetails } from './MonitorDetails.js';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Collection, Environment, Folder, RequestDefinition, RunResult } from '../contracts/index.js';
@@ -381,6 +382,7 @@ export function Sidebar({
     onError: showError('Delete Environment Failed'),
   });
 
+  const [monitorDetails, setMonitorDetails] = useState<{ id: string; name: string } | null>(null);
   const monitorsQuery = useQuery({
     queryKey: ['monitors', activeWorkspaceId],
     queryFn: () => postpeckerApi.listMonitors(activeWorkspaceId),
@@ -1545,7 +1547,8 @@ export function Sidebar({
                     {mon.nextRunAt ? <p>Next: {new Date(mon.nextRunAt).toLocaleString()}</p> : null}
                     {mon.lastAlertStatus ? <p>Alert: {mon.lastAlertStatus}</p> : null}
                   </div>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Button size="sm" variant="ghost" onClick={() => setMonitorDetails({ id: mon.id, name: mon.name })}>History & alerts</Button>
                     <Button size="sm" variant="secondary" disabled={mon.running || triggerMonitorMutation.isPending} onClick={() => triggerMonitorMutation.mutate(mon.id)}>
                       <Play className="h-3 w-3" /> Run Now
                     </Button>
@@ -1621,6 +1624,7 @@ export function Sidebar({
         ) : null}
       </div>
 
+      {monitorDetails ? <MonitorDetails key={`${activeWorkspaceId}:${monitorDetails.id}`} id={monitorDetails.id} name={monitorDetails.name} workspaceId={activeWorkspaceId} onClose={() => setMonitorDetails(null)} /> : null}
       {newRequestTarget ? (
         <div
           role="dialog"

@@ -1,3 +1,4 @@
+import { NegativeTestPanel } from './NegativeTestPanel.js';
 import { AuthProfileControls, type AccessIdentity } from './AuthProfileControls.js';
 import { useEffect, useRef, useState } from 'react';
 import { postpeckerApi, type AccessControlReport } from '../api/client.js';
@@ -19,6 +20,8 @@ export function AccessControlPanel({ collectionId, requests, environmentId }: Pr
     { name: 'Another user', token: '', expected: 'deny' },
     { name: 'Guest', token: '', expected: 'deny' },
   ]);
+  const [variants, setVariants] = useState<Record<number, { path: string; jsonPath: string; equals: string }>>({});
+  const editVariant = (index: number, field: 'path' | 'jsonPath' | 'equals', value: string) => setVariants(current => ({ ...current, [index]: { path: '', jsonPath: '', equals: '', ...current[index], [field]: value } }));
   const [authorized, setAuthorized] = useState(false);
   const [running, setRunning] = useState(false);
   const [report, setReport] = useState<AccessControlReport | null>(null);
@@ -27,7 +30,7 @@ export function AccessControlPanel({ collectionId, requests, environmentId }: Pr
   const sessionToken = useAppStore((s) => s.sessionToken);
   useEffect(() => {
     setIdentities((rows) => rows.map((row) => ({ ...row, token: '' })));
-    setReport(null);
+    setReport(null); setVariants({});
     setAuthorized(false);
     return () => { controllerRef.current?.abort(); };
   }, [sessionToken]);
@@ -42,7 +45,14 @@ export function AccessControlPanel({ collectionId, requests, environmentId }: Pr
     setRunning(true); setError(null); setReport(null);
     try {
       const result = await postpeckerApi.testAccessControl(collectionId, {
-        requestId, environmentId, authorized: true, identities,
+        requestId, environmentId, authorized: true, identities: identities.map((identity, index) => {
+          const variant = variants[index]; if (!variant) return identity;
+          const pathVariables: unknown = variant.path.trim() ? JSON.parse(variant.path) : undefined;
+          if (pathVariables !== undefined && (!pathVariables || Array.isArray(pathVariables) || typeof pathVariables !== 'object' || Object.values(pathVariables).some(value => typeof value !== 'string'))) throw new Error('Path overrides must be a JSON object with string values.');
+          let equals: unknown = variant.equals; try { equals = JSON.parse(variant.equals); } catch { /* Unquoted values are strings. */ }
+          if (variant.jsonPath && equals !== null && typeof equals === 'object') throw new Error('Ownership assertions compare scalar JSON values.');
+          return { ...identity, pathVariables: pathVariables as Record<string, string> | undefined, expectedJson: identity.expected === 'allow' && variant.jsonPath.trim() ? { path: variant.jsonPath.trim(), equals: equals as string | number | boolean | null } : undefined };
+        }),
       }, controller.signal);
       if (!controller.signal.aborted) setReport(result);
     } catch (err) {
@@ -84,6 +94,10 @@ export function AccessControlPanel({ collectionId, requests, environmentId }: Pr
               setReport(null); setIdentities((rows) => rows.map((row, i) => i === index ? { ...row, expected: e.target.value as 'allow' | 'deny' } : row));
             }}><option value="allow">Allow</option><option value="deny">Deny</option></select>
           </label>
+          <div className="grid gap-2 sm:col-span-3 sm:grid-cols-3">
+            <label className="space-y-1 text-xs"><span>Path overrides (optional JSON)</span><input aria-label={`Identity ${index + 1} path overrides`} className={fieldClass} placeholder={'{"id":"other-resource","tenantId":"other-tenant"}'} value={variants[index]?.path ?? ''} onChange={event => editVariant(index, 'path', event.target.value)} /></label>
+            {identity.expected === 'allow' ? <><label className="space-y-1 text-xs"><span>Expected JSON path</span><input aria-label={`Identity ${index + 1} JSON path`} className={fieldClass} placeholder="data.ownerId" value={variants[index]?.jsonPath ?? ''} onChange={event => editVariant(index, 'jsonPath', event.target.value)} /></label><label className="space-y-1 text-xs"><span>Expected value</span><input aria-label={`Identity ${index + 1} expected JSON value`} className={fieldClass} placeholder="owner-id" value={variants[index]?.equals ?? ''} onChange={event => editVariant(index, 'equals', event.target.value)} /></label></> : null}
+          </div>
         </div>)}
         <label className="flex items-start gap-2"><input type="checkbox" className="mt-1" checked={authorized} onChange={(e) => setAuthorized(e.target.checked)} />
           <span>I’m authorised to test this target and these accounts. Use a staging environment where possible.</span>
@@ -98,7 +112,7 @@ export function AccessControlPanel({ collectionId, requests, environmentId }: Pr
     {error && <p role="alert" className="text-[var(--pp-danger)]">{error}</p>}
     {report && <div aria-live="polite" className="space-y-3">
       <h4 className="m-0 font-semibold">Access-check results</h4>
-      <p className="m-0 text-xs text-[var(--pp-text-muted)]">HTTP status evidence only. A 2xx response may contain an application-level error; a passing check does not establish complete security. Review unexpected access using the request editor.</p>
+      <p className="m-0 text-xs text-[var(--pp-text-muted)]">HTTP status and optional ownership-assertion evidence. A 2xx response may contain an application-level error; a passing check does not establish complete security. Review unexpected access using the request editor.</p>
       {report.results.map((result) => <div key={result.identity} className="space-y-1 border-b border-[var(--pp-border)] pb-3">
         <div className="flex flex-wrap items-center gap-2"><strong>{result.identity}</strong>
           <Badge tone={result.outcome === 'passed' ? 'success' : result.outcome === 'failed' ? 'danger' : 'warning'}>{result.outcome}</Badge>
@@ -107,5 +121,6 @@ export function AccessControlPanel({ collectionId, requests, environmentId }: Pr
         <p className="m-0 text-xs">{result.message}</p>
       </div>)}
     </div>}
+    {eligible.find(request => request.id === requestId) ? <NegativeTestPanel collectionId={collectionId} workspaceId={eligible.find(request => request.id === requestId)!.workspaceId} requestId={requestId} environmentId={environmentId} /> : null}
   </section>;
 }
