@@ -1,3 +1,4 @@
+import { useSidebarPreferencesSync } from './store/useSidebarPreferencesSync.js';
 import { DraftRecoveryPanel } from './components/DraftRecoveryPanel.js';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -260,6 +261,8 @@ function WorkspaceShell() {
     enabled: isSignedIn,
   });
 
+  const { sidebarSyncError, retrySidebarSync } = useSidebarPreferencesSync(meQuery.data?.user.userId, sessionToken);
+
   useEffect(() => {
     useAppStore.getState().setUserRole(meQuery.data?.user.role ?? null);
   }, [meQuery.data?.user.role]);
@@ -411,6 +414,13 @@ function WorkspaceShell() {
       ) : null}
 
       {isSignedIn && !isPermissionDenied && (meQuery.isError || workspacesQuery.isError) ? <div className="p-3"><StatusState kind="error" title="Workspace connection interrupted" description={(meQuery.error ?? workspacesQuery.error)?.message ?? 'Could not load your workspace. Your local drafts remain available.'} action={<button type="button" className="rounded border border-[var(--pp-border)] px-3 py-2 text-sm" onClick={() => { void meQuery.refetch(); void workspacesQuery.refetch(); void treeQuery.refetch(); }}>Retry workspace connection</button>} /></div> : null}
+
+      {isSignedIn && !showLanding && sidebarSyncError ? (
+        <div role="status" className="flex items-center justify-between gap-3 border-b border-[var(--pp-border)] bg-[var(--pp-surface)] px-3 py-2 text-xs text-[var(--pp-text)]">
+          <span>Sidebar settings haven’t synced. Your choices remain available on this device when browser storage is available.</span>
+          <button type="button" onClick={retrySidebarSync} className="shrink-0 rounded px-2 py-1 font-medium text-[var(--pp-accent)] underline">Retry sync</button>
+        </div>
+      ) : null}
 
       {!showLanding ? <DraftRecoveryPanel /> : null}
 

@@ -1,3 +1,4 @@
+import { SidebarPreferencesSchema, type SidebarPreferencesPatch } from '../contracts/sidebar-preferences.js';
 import type {
   ApiError,
   AuditLogEntry,
@@ -147,6 +148,12 @@ export const postpeckerApi = {
       user: { userId: string; email: string; displayName: string; organisationId: string; role: string };
       organisation: { id: string; name: string } | null;
     }>('/me'),
+  getSidebarPreferences: async (signal?: AbortSignal) => SidebarPreferencesSchema.parse(
+    await apiFetch('/me/sidebar-preferences', { signal, cache: 'no-store' }),
+  ),
+  patchSidebarPreferences: async (patch: SidebarPreferencesPatch, signal?: AbortSignal) => SidebarPreferencesSchema.parse(
+    await apiFetch('/me/sidebar-preferences', { method: 'PATCH', body: JSON.stringify(patch), signal }),
+  ),
   logout: () => apiFetch<{ ok: boolean }>('/auth/logout', { method: 'POST' }),
   listPersonalAccessTokens: () =>
     apiFetch<{

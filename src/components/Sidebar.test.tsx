@@ -19,7 +19,7 @@ const original = useAppStore.getState();
 afterEach(() => { useAppStore.setState(original); vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.resetModules(); });
 
 it('keeps multiple examples behind the request disclosure and respects collapsed parents', () => {
-  useAppStore.setState({ activeWorkspaceId: 'ws', sidebarTab: 'collections', sidebarExpandedByWorkspace: {} });
+  useAppStore.setState({ activeWorkspaceId: 'ws', sidebarTab: 'collections', sidebarExpandedByWorkspace: { ws: { col: true, folder: true } } });
   const client = new QueryClient();
   const render = () => renderToStaticMarkup(<QueryClientProvider client={client}><Sidebar collections={[collection]} folders={[folder]} requests={[request]} examples={examples} environments={[]} history={[]} isLoading={false} error={null} /></QueryClientProvider>);
   let html = render();
@@ -33,6 +33,18 @@ it('keeps multiple examples behind the request disclosure and respects collapsed
   expect(render()).not.toContain('Hide examples for Request');
   useAppStore.getState().setSidebarExpanded('ws', current => ({ ...current, col: false }));
   expect(render()).not.toContain('>Folder</span>');
+  client.clear();
+});
+
+it('starts collections and folders collapsed when no saved preference exists', () => {
+  useAppStore.setState({ activeWorkspaceId: 'ws', sidebarTab: 'collections', sidebarExpandedByWorkspace: {} });
+  const client = new QueryClient();
+  const render = () => renderToStaticMarkup(<QueryClientProvider client={client}><Sidebar collections={[collection]} folders={[folder]} requests={[request]} examples={examples} environments={[]} history={[]} isLoading={false} error={null} /></QueryClientProvider>);
+  expect(render()).toContain('aria-label="Expand Collection" aria-expanded="false"');
+  expect(render()).not.toContain('>Folder</span>');
+  useAppStore.getState().setSidebarExpanded('ws', () => ({ col: true }));
+  expect(render()).toContain('>Folder</span>');
+  expect(render()).not.toContain('Show examples for Request');
   client.clear();
 });
 

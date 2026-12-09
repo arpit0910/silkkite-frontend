@@ -1,3 +1,5 @@
+import { loadSidebarPreferences, persistSidebarPreferences, acknowledgeSidebarChanges } from './sidebar-preferences.js';
+import { mergeSidebarPreferences, type SidebarPreferences, type SidebarPreferencesPatch } from '../contracts/sidebar-preferences.js';
 import { recoveryOwnerFromToken, saveRecoveryDraft, removeRecoveryDraft } from '../api/draft-recovery.js';
 import { create } from 'zustand';
 import { z } from 'zod';
@@ -17,29 +19,15 @@ function loadStoredGlobals(): Record<string, VariableEntry[]> {
   }
 }
 
-const sidebarPreferencesSchema = z.object({
-  position: z.enum(['left', 'right']).catch('left'),
-  expandedByWorkspace: z.record(z.string(), z.record(z.string(), z.boolean())).catch({}),
-});
+const initialSidebarOwner = recoveryOwnerFromToken(getSessionToken());
+const initialSidebarPreferences = loadSidebarPreferences(initialSidebarOwner);
 
-function loadSidebarPreferences() {
-  try {
-    return sidebarPreferencesSchema.parse(JSON.parse(localStorage.getItem('silkkite:sidebar') || '{}'));
-  } catch {
-    return sidebarPreferencesSchema.parse({});
-  }
+function cacheSidebarState(state: Pick<AppState, 'sidebarPreferencesOwnerId' | 'sidebarPosition' | 'sidebarExpandedByWorkspace' | 'sidebarPendingPreferences'>) {
+  persistSidebarPreferences(state.sidebarPreferencesOwnerId, {
+    position: state.sidebarPosition,
+    expandedByWorkspace: state.sidebarExpandedByWorkspace,
+  }, state.sidebarPendingPreferences);
 }
-
-function persistSidebarPreferences(state: Pick<AppState, 'sidebarPosition' | 'sidebarExpandedByWorkspace'>) {
-  try {
-    localStorage.setItem('silkkite:sidebar', JSON.stringify({
-      position: state.sidebarPosition,
-      expandedByWorkspace: state.sidebarExpandedByWorkspace,
-    }));
-  } catch { /* Keep sidebar controls usable when storage is unavailable. */ }
-}
-
-const initialSidebarPreferences = loadSidebarPreferences();
 
 export interface CookieItem {
   id: string;
@@ -215,6 +203,10 @@ interface AppState {
   executionMode: 'backend-runner' | 'browser-direct' | 'local-agent';
   sidebarTab: 'overview' | 'collections' | 'environments' | 'history' | 'monitors' | 'mocks';
   sidebarSearch: string;
+  sidebarPreferencesOwnerId: string | null;
+  sidebarPendingPreferences: SidebarPreferencesPatch;
+  setSidebarPreferencesOwner: (owner: string | null) => void;
+  applySidebarPreferences: (owner: string, preferences: SidebarPreferences, sent?: SidebarPreferencesPatch) => void;
   sidebarPosition: 'left' | 'right';
   sidebarExpandedByWorkspace: Record<string, Record<string, boolean>>;
   setSidebarPosition: (position: 'left' | 'right') => void;
@@ -323,7 +315,11 @@ export const useAppStore = create<AppState>((set) => {
         }
       } catch { /* Private browsing may disable storage. */ }
       persistStoredTabs([], null, [], null);
-      set({ sessionToken: token, userRole: null, openTabs: [], activeTabId: null,
+      const owner = recoveryOwnerFromToken(token);
+      const cachedSidebar = loadSidebarPreferences(owner);
+      set({ sidebarPreferencesOwnerId: owner, sidebarPosition: cachedSidebar.preferences.position,
+        sidebarExpandedByWorkspace: cachedSidebar.preferences.expandedByWorkspace, sidebarPendingPreferences: cachedSidebar.pending,
+        sessionToken: token, userRole: null, openTabs: [], activeTabId: null,
         openCollectionTabs: [], activeCollectionTabId: null, activeEnvironmentId: null,
         successfulBaselinesByRequestId: {}, responsesByRequestId: {}, isSendingByRequestId: {}, consoleEntries: [],
         globalVariablesByWorkspace: {}, cookies: [], presenceMembers: [], activeConflict: null,
@@ -337,19 +333,44 @@ export const useAppStore = create<AppState>((set) => {
     executionMode: 'backend-runner',
     sidebarTab: 'overview',
     sidebarSearch: '',
-    sidebarPosition: initialSidebarPreferences.position,
-    sidebarExpandedByWorkspace: initialSidebarPreferences.expandedByWorkspace,
+    sidebarPreferencesOwnerId: initialSidebarOwner,
+    sidebarPendingPreferences: initialSidebarPreferences.pending,
+    sidebarPosition: initialSidebarPreferences.preferences.position,
+    sidebarExpandedByWorkspace: initialSidebarPreferences.preferences.expandedByWorkspace,
+    setSidebarPreferencesOwner: (owner) => set((state) => {
+      if (owner === state.sidebarPreferencesOwnerId) return state;
+      const cached = loadSidebarPreferences(owner);
+      return { sidebarPreferencesOwnerId: owner, sidebarPosition: cached.preferences.position,
+        sidebarExpandedByWorkspace: cached.preferences.expandedByWorkspace, sidebarPendingPreferences: cached.pending };
+    }),
+    applySidebarPreferences: (owner, preferences, sent) => set((state) => {
+      if (owner !== state.sidebarPreferencesOwnerId) return state;
+      const sidebarPendingPreferences = sent ? acknowledgeSidebarChanges(state.sidebarPendingPreferences, sent) : state.sidebarPendingPreferences;
+      const merged = mergeSidebarPreferences(preferences, sidebarPendingPreferences);
+      const next = { sidebarPosition: merged.position, sidebarExpandedByWorkspace: merged.expandedByWorkspace, sidebarPendingPreferences };
+      cacheSidebarState({ ...state, ...next });
+      return next;
+    }),
     setSidebarPosition: (sidebarPosition) => set((state) => {
-      persistSidebarPreferences({ ...state, sidebarPosition });
-      return { sidebarPosition };
+      const sidebarPendingPreferences = { ...state.sidebarPendingPreferences, position: sidebarPosition };
+      cacheSidebarState({ ...state, sidebarPosition, sidebarPendingPreferences });
+      return { sidebarPosition, sidebarPendingPreferences };
     }),
     setSidebarExpanded: (workspaceId, updater) => set((state) => {
-      const sidebarExpandedByWorkspace = {
-        ...state.sidebarExpandedByWorkspace,
-        [workspaceId]: updater(state.sidebarExpandedByWorkspace[workspaceId] ?? {}),
+      const current = state.sidebarExpandedByWorkspace[workspaceId] ?? {};
+      const updated = updater(current);
+      const changed = Object.fromEntries(Object.entries(updated).filter(([id, value]) => current[id] !== value));
+      if (!Object.keys(changed).length) return state;
+      const sidebarExpandedByWorkspace = { ...state.sidebarExpandedByWorkspace, [workspaceId]: updated };
+      const sidebarPendingPreferences = {
+        ...state.sidebarPendingPreferences,
+        expandedByWorkspace: {
+          ...state.sidebarPendingPreferences.expandedByWorkspace,
+          [workspaceId]: { ...state.sidebarPendingPreferences.expandedByWorkspace?.[workspaceId], ...changed },
+        },
       };
-      persistSidebarPreferences({ ...state, sidebarExpandedByWorkspace });
-      return { sidebarExpandedByWorkspace };
+      cacheSidebarState({ ...state, sidebarExpandedByWorkspace, sidebarPendingPreferences });
+      return { sidebarExpandedByWorkspace, sidebarPendingPreferences };
     }),
     openTabs: initialTabs.openTabs,
     activeTabId: initialTabs.activeTabId,

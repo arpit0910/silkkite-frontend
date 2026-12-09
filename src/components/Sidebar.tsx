@@ -465,7 +465,7 @@ export function Sidebar({
         className={`space-y-0.5 ${depth > 0 ? 'ml-2.5 border-l border-[var(--pp-border)]/80 pl-2' : ''}`}
       >
         {childFolders.map((folder) => {
-          const isOpen = expanded[folder.id] ?? true;
+          const isOpen = expanded[folder.id] ?? false;
           const folderDirectReqs = requests.filter((r) => r.folderId === folder.id).length;
           const folderSubFolders = folders.filter((f) => f.parentFolderId === folder.id).length;
           const folderItemCount = folderDirectReqs + folderSubFolders;
@@ -933,7 +933,7 @@ export function Sidebar({
                     );
                   })
                   .map((col) => {
-                    const isOpen = expanded[col.id] ?? true;
+                    const isOpen = expanded[col.id] ?? false;
                     return (
                       <div
                         key={col.id}
