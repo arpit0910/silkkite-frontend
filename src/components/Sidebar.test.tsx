@@ -1,0 +1,64 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { Sidebar } from './Sidebar.js';
+import { useAppStore } from '../store/useAppStore.js';
+import { RequestDefinitionSchema, type Collection, type Folder } from '../contracts/index.js';
+
+// Server rendering uses Zustand's initial snapshot; read current state for these render assertions.
+vi.mock('../store/useAppStore.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../store/useAppStore.js')>();
+  return { ...actual, useAppStore: Object.assign(() => actual.useAppStore.getState(), actual.useAppStore) };
+});
+
+const collection = { id: 'col', workspaceId: 'ws', name: 'Collection' } as Collection;
+const folder = { id: 'folder', collectionId: 'col', parentFolderId: null, name: 'Folder' } as Folder;
+const request = RequestDefinitionSchema.parse({ id: 'req', workspaceId: 'ws', collectionId: 'col', folderId: 'folder', name: 'Request', urlTemplate: 'https://example.com' });
+const examples = [1, 2].map(id => ({ id: `ex-${id}`, workspaceId: 'ws', requestId: 'req', name: `Response ${id}`, statusCode: 200 }));
+const original = useAppStore.getState();
+afterEach(() => { useAppStore.setState(original); vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.resetModules(); });
+
+it('keeps multiple examples behind the request disclosure and respects collapsed parents', () => {
+  useAppStore.setState({ activeWorkspaceId: 'ws', sidebarTab: 'collections', sidebarExpandedByWorkspace: {} });
+  const client = new QueryClient();
+  const render = () => renderToStaticMarkup(<QueryClientProvider client={client}><Sidebar collections={[collection]} folders={[folder]} requests={[request]} examples={examples} environments={[]} history={[]} isLoading={false} error={null} /></QueryClientProvider>);
+  let html = render();
+  expect(html).toContain('Show examples for Request');
+  expect(html).not.toContain('Open saved example:');
+  useAppStore.getState().setSidebarExpanded('ws', current => ({ ...current, 'examples:req': true }));
+  html = render();
+  expect(html).toContain('Open saved example: Response 1');
+  expect(html).toContain('Open saved example: Response 2');
+  useAppStore.getState().setSidebarExpanded('ws', current => ({ ...current, folder: false }));
+  expect(render()).not.toContain('Hide examples for Request');
+  useAppStore.getState().setSidebarExpanded('ws', current => ({ ...current, col: false }));
+  expect(render()).not.toContain('>Folder</span>');
+  client.clear();
+});
+
+it('restores closed accordions and position after a reload without leaking workspace state', async () => {
+  const values = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => values.set(key, value) });
+  useAppStore.setState({ sidebarExpandedByWorkspace: {} });
+  const store = useAppStore.getState();
+  store.setSidebarExpanded('ws', () => ({ col: false, folder: false, 'examples:req': false }));
+  store.setSidebarExpanded('other', () => ({ col: true }));
+  store.setSidebarPosition('right');
+  vi.resetModules();
+  const { useAppStore: reloaded } = await import('../store/useAppStore.js');
+  expect(reloaded.getState().sidebarPosition).toBe('right');
+  expect(reloaded.getState().sidebarExpandedByWorkspace).toEqual({ ws: { col: false, folder: false, 'examples:req': false }, other: { col: true } });
+  reloaded.getState().setSidebarPosition('left');
+  expect(JSON.parse(values.get('silkkite:sidebar')!).position).toBe('left');
+});
+
+it('falls back safely for corrupt preferences and unavailable storage', async () => {
+  vi.stubGlobal('localStorage', { getItem: () => '{broken', setItem: () => { throw new Error('Storage unavailable'); } });
+  vi.resetModules();
+  const { useAppStore: fresh } = await import('../store/useAppStore.js');
+  expect(fresh.getState().sidebarPosition).toBe('left');
+  expect(fresh.getState().sidebarExpandedByWorkspace).toEqual({});
+  expect(() => fresh.getState().setSidebarPosition('right')).not.toThrow();
+  expect(() => fresh.getState().setSidebarExpanded('ws', () => ({ col: false }))).not.toThrow();
+  expect(fresh.getState().sidebarPosition).toBe('right');
+});

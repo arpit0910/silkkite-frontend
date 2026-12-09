@@ -2,7 +2,7 @@ import { DraftRecoveryPanel } from './components/DraftRecoveryPanel.js';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
 import { io, type Socket } from 'socket.io-client';
-import { Activity, House, Clock, FileCode2, FolderKanban, Globe, Layers, Server, Sparkles, Terminal, Users, Webhook, Workflow } from 'lucide-react';
+import { Activity, ArrowRightLeft, House, Clock, FileCode2, FolderKanban, Globe, Layers, Server, Sparkles, Terminal, Users, Webhook, Workflow } from 'lucide-react';
 import { StatusState } from './ui/index.js';
 import { ApiClientError, getSessionToken, postpeckerApi } from './api/client.js';
 import { flushOfflineQueue, loadOfflineQueue } from './api/offlineQueue.js';
@@ -49,6 +49,8 @@ function WorkspaceShell() {
     setActiveWorkspaceId,
     openTabs,
     sidebarTab,
+    sidebarPosition,
+    setSidebarPosition,
     setSidebarTab,
     setAdminModalOpen,
     adminModalOpen,
@@ -102,7 +104,7 @@ function WorkspaceShell() {
     document.body.style.cursor = 'col-resize';
     document.body.style.userSelect = 'none';
     const onMove = (moveEvent: MouseEvent) => {
-      const next = Math.max(180, Math.min(560, startWidth + (moveEvent.clientX - startX)));
+      const next = Math.max(180, Math.min(560, startWidth + (moveEvent.clientX - startX) * (sidebarPosition === 'right' ? -1 : 1)));
       setSidebarWidth(next);
       try {
         localStorage.setItem('sk_sidebar_width', String(next));
@@ -470,7 +472,7 @@ function WorkspaceShell() {
           {workspacesQuery.isError ? null : workspacesQuery.isPending ? <StatusState kind="loading" title="Loading your workspaces…" /> : <StatusState kind="empty" title="No workspace available" description="Create a workspace from the workspace menu, or ask your team administrator for access." action={<button type="button" className="rounded border border-[var(--pp-border)] px-3 py-2 text-sm" onClick={() => void workspacesQuery.refetch()}>Refresh workspaces</button>} />}
         </main>
       ) : (
-        <main className="relative flex min-h-0 flex-1 overflow-hidden">
+        <main className={`relative flex min-h-0 flex-1 overflow-hidden ${sidebarPosition === 'right' ? 'flex-row-reverse' : ''}`}>
           {mobileNavOpen ? (
             <div
               role="presentation"
@@ -481,13 +483,13 @@ function WorkspaceShell() {
           <div
             className={`${
               mobileNavOpen
-                ? 'fixed inset-y-12 left-0 z-40 flex bg-[var(--pp-surface)] shadow-2xl'
+                ? `fixed inset-y-12 ${sidebarPosition === 'right' ? 'right-0' : 'left-0'} z-40 flex bg-[var(--pp-surface)] shadow-2xl`
                 : 'hidden md:flex'
-            } min-h-0 shrink-0`}
+            } min-h-0 shrink-0 ${sidebarPosition === 'right' ? 'flex-row-reverse' : ''}`}
           >
             <nav
               aria-label="Primary sections"
-              className="flex w-16 shrink-0 flex-col items-center gap-1 border-r border-[var(--pp-border)] bg-[var(--pp-surface)] py-2"
+              className={`flex w-16 shrink-0 flex-col items-center gap-1 ${sidebarPosition === 'right' ? 'border-l' : 'border-r'} border-[var(--pp-border)] bg-[var(--pp-surface)] py-2`}
             >
               {([
                 ['overview', 'Home', House, 'text-[var(--pp-text-muted)]', 'Workspace overview & recent activity'],
@@ -584,6 +586,16 @@ function WorkspaceShell() {
                 <Globe className="h-4 w-4 text-[var(--pp-text-muted)]" />
                 <span>Catalog</span>
               </button>
+              <button
+                type="button"
+                title={`Move sidebar to ${sidebarPosition === 'left' ? 'right' : 'left'}`}
+                aria-label={`Move sidebar to ${sidebarPosition === 'left' ? 'right' : 'left'}`}
+                onClick={() => setSidebarPosition(sidebarPosition === 'left' ? 'right' : 'left')}
+                className="mt-auto flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[11px] font-medium text-[var(--pp-text-muted)] transition-colors hover:bg-[var(--pp-surface-elevated)]/60 hover:text-[var(--pp-text)]"
+              >
+                <ArrowRightLeft className="h-4 w-4" />
+                <span>Move</span>
+              </button>
             </nav>
             {sidebarTab !== 'overview' && <Sidebar
               collections={treeQuery.data?.items ?? []}
@@ -612,7 +624,7 @@ function WorkspaceShell() {
                 // ignore
               }
             }}
-            className="hidden w-1 -ml-0.5 shrink-0 cursor-col-resize bg-transparent transition-colors hover:bg-[var(--pp-accent)]/40 active:bg-[var(--pp-accent)] md:block"
+            className={`hidden w-1 ${sidebarPosition === 'right' ? '-mr-0.5' : '-ml-0.5'} shrink-0 cursor-col-resize bg-transparent transition-colors hover:bg-[var(--pp-accent)]/40 active:bg-[var(--pp-accent)] md:block`}
           />}
           {sidebarTab === 'overview' && <WorkspaceDashboard
             onOpenCatalog={() => setCatalogOpen(true)}

@@ -83,6 +83,9 @@ export function Sidebar({
     activeWorkspaceId,
     sidebarTab,
     sidebarSearch,
+    sidebarPosition,
+    sidebarExpandedByWorkspace,
+    setSidebarExpanded,
     setSidebarSearch,
     setImportModalOpen,
     setRunnerCollectionId,
@@ -101,7 +104,9 @@ export function Sidebar({
   } = useAppStore();
   const isSignedIn = Boolean(sessionToken);
   const canEditWorkspace = userRole !== 'VIEWER' && userRole !== 'TESTER';
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const expanded = sidebarExpandedByWorkspace[activeWorkspaceId] ?? {};
+  const setExpanded = (updater: (current: Record<string, boolean>) => Record<string, boolean>) =>
+    setSidebarExpanded(activeWorkspaceId, updater);
   const [diffSelection, setDiffSelection] = useState<string[]>([]);
   const [mergeOpen, setMergeOpen] = useState(false);
   const [mergeSelectedIds, setMergeSelectedIds] = useState<string[]>([]);
@@ -525,6 +530,7 @@ export function Sidebar({
               >
                 <button
                   type="button"
+                  aria-expanded={isOpen}
                   onClick={() => setExpanded((e) => ({ ...e, [folder.id]: !isOpen }))}
                   className="flex min-w-0 flex-1 items-center gap-1.5 text-left font-medium text-[var(--pp-text)]"
                 >
@@ -609,6 +615,8 @@ export function Sidebar({
 
         {childRequests.map((req) => {
           const reqExamples = examples.filter((ex) => ex.requestId === req.id);
+          const examplesKey = `examples:${req.id}`;
+          const examplesOpen = expanded[examplesKey] ?? false;
           return (
             <div key={req.id} className="space-y-0">
               <div
@@ -650,6 +658,18 @@ export function Sidebar({
                     : 'hover:bg-[var(--pp-surface-elevated)]'
                   } ${dropTarget?.id === `req:${req.id}` ? 'border-t-2 border-[var(--pp-accent)]' : ''} ${canEditWorkspace ? 'cursor-grab active:cursor-grabbing' : ''}`}
               >
+                {reqExamples.length > 0 ? (
+                  <button
+                    type="button"
+                    aria-label={`${examplesOpen ? 'Hide' : 'Show'} examples for ${req.name}`}
+                    aria-expanded={examplesOpen}
+                    title={`${reqExamples.length} saved examples`}
+                    onClick={() => setExpanded((current) => ({ ...current, [examplesKey]: !examplesOpen }))}
+                    className="mr-1 shrink-0 rounded p-0.5 text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)]"
+                  >
+                    {examplesOpen ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   onClick={() => openRequestTab(req)}
@@ -709,7 +729,7 @@ export function Sidebar({
                   </button>
                 </div>
               </div>
-              {reqExamples.length > 0 ? (
+              {reqExamples.length > 0 && examplesOpen ? (
                 <div className="ml-4 space-y-0.5 border-l border-[var(--pp-border)] pl-2">
                   {reqExamples.map((ex) => {
                     const exBody = ex.body ?? ex.bodyText ?? '';
@@ -775,7 +795,7 @@ export function Sidebar({
     <aside
       aria-label="Workspace sidebar"
       style={widthPx ? { width: `${widthPx}px` } : undefined}
-      className="flex w-72 shrink-0 flex-col border-r border-[var(--pp-border)] bg-[var(--pp-surface)]"
+      className={`flex w-72 shrink-0 flex-col ${sidebarPosition === 'right' ? 'border-l' : 'border-r'} border-[var(--pp-border)] bg-[var(--pp-surface)]`}
     >
       {sidebarTab === 'collections' ? (
         <div className="flex items-center justify-between gap-2 border-b border-[var(--pp-border)] px-3 py-2">
@@ -960,6 +980,7 @@ export function Sidebar({
                             <button
                               type="button"
                               aria-label={isOpen ? `Collapse ${col.name}` : `Expand ${col.name}`}
+                              aria-expanded={isOpen}
                               onClick={() => setExpanded((e) => ({ ...e, [col.id]: !isOpen }))}
                               className="shrink-0 rounded p-0.5 text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)] hover:text-[var(--pp-text)]"
                             >

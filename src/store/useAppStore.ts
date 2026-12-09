@@ -17,6 +17,30 @@ function loadStoredGlobals(): Record<string, VariableEntry[]> {
   }
 }
 
+const sidebarPreferencesSchema = z.object({
+  position: z.enum(['left', 'right']).catch('left'),
+  expandedByWorkspace: z.record(z.string(), z.record(z.string(), z.boolean())).catch({}),
+});
+
+function loadSidebarPreferences() {
+  try {
+    return sidebarPreferencesSchema.parse(JSON.parse(localStorage.getItem('silkkite:sidebar') || '{}'));
+  } catch {
+    return sidebarPreferencesSchema.parse({});
+  }
+}
+
+function persistSidebarPreferences(state: Pick<AppState, 'sidebarPosition' | 'sidebarExpandedByWorkspace'>) {
+  try {
+    localStorage.setItem('silkkite:sidebar', JSON.stringify({
+      position: state.sidebarPosition,
+      expandedByWorkspace: state.sidebarExpandedByWorkspace,
+    }));
+  } catch { /* Keep sidebar controls usable when storage is unavailable. */ }
+}
+
+const initialSidebarPreferences = loadSidebarPreferences();
+
 export interface CookieItem {
   id: string;
   domain: string;
@@ -191,6 +215,10 @@ interface AppState {
   executionMode: 'backend-runner' | 'browser-direct' | 'local-agent';
   sidebarTab: 'overview' | 'collections' | 'environments' | 'history' | 'monitors' | 'mocks';
   sidebarSearch: string;
+  sidebarPosition: 'left' | 'right';
+  sidebarExpandedByWorkspace: Record<string, Record<string, boolean>>;
+  setSidebarPosition: (position: 'left' | 'right') => void;
+  setSidebarExpanded: (workspaceId: string, updater: (expanded: Record<string, boolean>) => Record<string, boolean>) => void;
   openTabs: RequestTab[];
   activeTabId: string | null;
   openCollectionTabs: string[];
@@ -309,6 +337,20 @@ export const useAppStore = create<AppState>((set) => {
     executionMode: 'backend-runner',
     sidebarTab: 'overview',
     sidebarSearch: '',
+    sidebarPosition: initialSidebarPreferences.position,
+    sidebarExpandedByWorkspace: initialSidebarPreferences.expandedByWorkspace,
+    setSidebarPosition: (sidebarPosition) => set((state) => {
+      persistSidebarPreferences({ ...state, sidebarPosition });
+      return { sidebarPosition };
+    }),
+    setSidebarExpanded: (workspaceId, updater) => set((state) => {
+      const sidebarExpandedByWorkspace = {
+        ...state.sidebarExpandedByWorkspace,
+        [workspaceId]: updater(state.sidebarExpandedByWorkspace[workspaceId] ?? {}),
+      };
+      persistSidebarPreferences({ ...state, sidebarExpandedByWorkspace });
+      return { sidebarExpandedByWorkspace };
+    }),
     openTabs: initialTabs.openTabs,
     activeTabId: initialTabs.activeTabId,
     openCollectionTabs: initialTabs.openCollectionTabs,
