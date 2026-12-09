@@ -152,7 +152,7 @@ export const postpeckerApi = {
     await apiFetch('/me/sidebar-preferences', { signal, cache: 'no-store' }),
   ),
   patchSidebarPreferences: async (patch: SidebarPreferencesPatch, signal?: AbortSignal) => SidebarPreferencesSchema.parse(
-    await apiFetch('/me/sidebar-preferences', { method: 'PATCH', body: JSON.stringify(patch), signal }),
+    await apiFetch('/me/sidebar-preferences', { method: 'POST', body: JSON.stringify(patch), signal }),
   ),
   logout: () => apiFetch<{ ok: boolean }>('/auth/logout', { method: 'POST' }),
   listPersonalAccessTokens: () =>
@@ -317,8 +317,8 @@ export const postpeckerApi = {
   createCollection: (payload: Partial<Collection> & { workspaceId: string; name: string }) =>
     apiFetch<Collection>('/collections', { method: 'POST', body: JSON.stringify(payload) }),
   updateCollection: (id: string, payload: Partial<Collection> & { expectedVersion?: number }) =>
-    apiFetch<Collection>(`/collections/${encodeURIComponent(id)}`, {
-      method: 'PATCH',
+    apiFetch<Collection>(`/collections/${encodeURIComponent(id)}/update`, {
+      method: 'POST',
       body: JSON.stringify(payload),
     }),
   getCollectionCode: (id: string) =>
