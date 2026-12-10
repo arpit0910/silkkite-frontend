@@ -73,18 +73,14 @@ select option {
 .workspace-shell .sidebar-tree-row { min-height: 34px; }
 .workspace-shell[data-density='comfortable'] .sidebar-tree-row { min-height: 42px; }
 .workspace-shell[data-density='comfortable'] button:not([role='tab']) { min-height: 34px; }
-.workspace-shell [aria-label='Primary sections'] { overflow-y: auto; }
-.workspace-shell [aria-label='Primary sections'] > button { flex-shrink: 0; }
-.workspace-shell [aria-label='Primary sections'] > button span { font-size: 12px; }
-.request-workspace .response-inspector { min-height: 180px; }
+.workspace-shell [aria-label='Primary sections'] { width: 80px; overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; }
+.workspace-shell [aria-label='Primary sections'] > button { width: calc(100% - 8px); flex-shrink: 0; }
+.workspace-shell [aria-label='Primary sections'] > button span { max-width: 100%; font-size: 11px; white-space: nowrap; }
+.request-workspace .response-inspector { min-height: min(140px, 40%); }
+.request-pane > section { overflow-y: auto; }
 .request-pane > section > * { flex-shrink: 0; }
 .variable-editor { background: var(--pp-surface); border: 1px solid var(--pp-border); border-radius: 8px; padding: 12px; }
 .variable-value { overflow-wrap: anywhere; word-break: break-word; }
-@media (min-width: 1200px) {
-  .request-workspace[data-layout='split'] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .request-workspace[data-layout='split'] .response-resizer { display: none; }
-  .request-workspace[data-layout='split'] .response-inspector { height: 100% !important; max-height: none !important; border-top: 0; border-left: 1px solid var(--pp-border); }
-}
 @media (pointer: coarse) {
   .workspace-shell[data-density] button, .workspace-shell[data-density] select, .workspace-shell[data-density] summary { min-height: 44px; }
   .workspace-shell input, .workspace-shell textarea { font-size: 16px; }

@@ -63,6 +63,7 @@ export function ProfileModal({ user, organisation }: ProfileModalProps) {
   return (
     <div
       role="dialog"
+      onClick={(event) => { if (event.target === event.currentTarget) { setProfileModalOpen(false); } }}
       aria-label="User profile"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
     >

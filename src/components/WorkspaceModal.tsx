@@ -78,6 +78,7 @@ export function WorkspaceModal({ workspaces }: WorkspaceModalProps) {
   return (
     <div
       role="dialog"
+      onClick={(event) => { if (event.target === event.currentTarget) { setWorkspaceModalOpen(false); } }}
       aria-label="Workspace settings"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
     >

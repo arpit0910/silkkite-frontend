@@ -26,6 +26,7 @@ export function GlobalVarsModal() {
   return (
     <div
       role="dialog"
+      onClick={(event) => { if (event.target === event.currentTarget) { setGlobalModalOpen(false); } }}
       aria-label="Global variables"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
     >

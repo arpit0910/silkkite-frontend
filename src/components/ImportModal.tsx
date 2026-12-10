@@ -152,6 +152,7 @@ export function ImportModal() {
   return (
     <div
       role="dialog"
+      onClick={(event) => { if (event.target === event.currentTarget) { setSetupValues({}); setPreview(null); setContent(''); setImportModalOpen(false); } }}
       aria-modal="true"
       aria-label="Import collection or cURL"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"

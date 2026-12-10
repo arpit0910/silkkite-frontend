@@ -31,6 +31,7 @@ export function WebhookModal({ open, onClose }: WebhookModalProps) {
   return (
     <div
       role="dialog"
+      onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
       aria-modal="true"
       aria-label="Webhook Catcher Inspector"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
@@ -178,7 +179,7 @@ export function CatalogModal({ open, onClose }: CatalogModalProps) {
   const download = () => { try { const blob = new Blob([content()], { type: 'application/json' }); const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = `${template!.id}.openapi.json`; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); } catch (err) { setError(err instanceof Error ? err.message : 'Could not prepare this template.'); } };
   if (!open) return null;
   const input = 'w-full rounded-md border border-[var(--pp-border)] bg-[var(--pp-bg)] p-2 text-sm';
-  return <div role="dialog" aria-modal="true" aria-label="API Catalog" className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-6">
+  return <div onClick={(event) => { if (event.target === event.currentTarget) onClose(); }} role="dialog" aria-modal="true" aria-label="API Catalog" className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-6">
     <div className="flex max-h-[90dvh] w-full max-w-5xl flex-col overflow-hidden rounded-xl bg-[var(--pp-surface)] text-[var(--pp-text)] shadow-2xl">
       <header className="flex items-center justify-between gap-3 border-b border-[var(--pp-border)] p-4"><div><h2 className="m-0 text-lg font-semibold">API Catalog</h2><p className="mt-1 text-xs text-[var(--pp-text-muted)]">Start with a reusable workflow or an API published by your team. All templates are free.</p></div><button type="button" aria-label="Close Catalog" onClick={onClose} className="rounded p-2 text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]"><X className="h-4 w-4" /></button></header>
       <div className="flex flex-wrap items-center gap-3 border-b border-[var(--pp-border)] p-3">

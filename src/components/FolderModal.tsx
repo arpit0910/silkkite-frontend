@@ -59,6 +59,7 @@ export function FolderModal({ folders }: FolderModalProps) {
   return (
     <div
       role="dialog"
+      onClick={(event) => { if (event.target === event.currentTarget) { setEditingFolderId(null); } }}
       aria-label="Folder settings"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
     >

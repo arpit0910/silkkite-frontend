@@ -52,7 +52,8 @@ function WorkspaceShell() {
     sidebarTab,
     sidebarPosition,
     density,
-    responseLayout,
+    activeTabId,
+    activeCollectionTabId,
     setSidebarPosition,
     setSidebarTab,
     setAdminModalOpen,
@@ -100,13 +101,15 @@ function WorkspaceShell() {
     }
   });
 
-  const startSidebarResize = (e: React.MouseEvent) => {
+  const startSidebarResize = (e: React.PointerEvent) => {
+    if (e.button !== 0) return;
     e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
     const startX = e.clientX;
     const startWidth = sidebarWidth;
     document.body.style.cursor = 'col-resize';
     document.body.style.userSelect = 'none';
-    const onMove = (moveEvent: MouseEvent) => {
+    const onMove = (moveEvent: PointerEvent) => {
       const next = Math.max(180, Math.min(560, startWidth + (moveEvent.clientX - startX) * (sidebarPosition === 'right' ? -1 : 1)));
       setSidebarWidth(next);
       try {
@@ -118,21 +121,29 @@ function WorkspaceShell() {
     const onUp = () => {
       document.body.style.cursor = '';
       document.body.style.userSelect = '';
-      window.removeEventListener('mousemove', onMove);
-      window.removeEventListener('mouseup', onUp);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+      window.removeEventListener('blur', onUp);
     };
-    window.addEventListener('mousemove', onMove);
-    window.addEventListener('mouseup', onUp);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    window.addEventListener('blur', onUp);
   };
 
-  const startResponseResize = (e: React.MouseEvent) => {
+  const startResponseResize = (e: React.PointerEvent) => {
+    if (e.button !== 0) return;
     e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
     const startY = e.clientY;
-    const startHeight = responseHeight;
+    const workspace = e.currentTarget.parentElement!;
+    const startHeight = workspace.querySelector('.response-inspector')!.getBoundingClientRect().height;
+    const maxHeight = Math.max(140, workspace.clientHeight - 186);
     document.body.style.cursor = 'row-resize';
     document.body.style.userSelect = 'none';
-    const onMove = (moveEvent: MouseEvent) => {
-      const next = Math.max(140, Math.min(640, startHeight + (startY - moveEvent.clientY)));
+    const onMove = (moveEvent: PointerEvent) => {
+      const next = Math.max(140, Math.min(maxHeight, startHeight + (startY - moveEvent.clientY)));
       setResponseHeight(next);
       try {
         localStorage.setItem('sk_response_height', String(next));
@@ -143,13 +154,32 @@ function WorkspaceShell() {
     const onUp = () => {
       document.body.style.cursor = '';
       document.body.style.userSelect = '';
-      window.removeEventListener('mousemove', onMove);
-      window.removeEventListener('mouseup', onUp);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+      window.removeEventListener('blur', onUp);
     };
-    window.addEventListener('mousemove', onMove);
-    window.addEventListener('mouseup', onUp);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    window.addEventListener('blur', onUp);
   };
   const [catalogOpen, setCatalogOpen] = useState(false);
+
+  useEffect(() => {
+    const dismiss = (event: PointerEvent | KeyboardEvent) => {
+      if (event instanceof KeyboardEvent && event.key !== 'Escape') return;
+      document.querySelectorAll<HTMLDetailsElement>('details[data-popup][open]').forEach(popup => {
+        if (event instanceof KeyboardEvent || !popup.contains(event.target as Node)) popup.open = false;
+      });
+    };
+    document.addEventListener('pointerdown', dismiss, true);
+    document.addEventListener('keydown', dismiss, true);
+    return () => {
+      document.removeEventListener('pointerdown', dismiss, true);
+      document.removeEventListener('keydown', dismiss, true);
+    };
+  }, []);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -623,7 +653,7 @@ function WorkspaceShell() {
             aria-orientation="vertical"
             aria-label="Resize sidebar width"
             title="Drag to resize sidebar (double-click to reset)"
-            onMouseDown={startSidebarResize}
+            onPointerDown={startSidebarResize}
             onDoubleClick={() => {
               setSidebarWidth(248);
               try {
@@ -632,7 +662,7 @@ function WorkspaceShell() {
                 // ignore
               }
             }}
-            className={`hidden w-1 ${sidebarPosition === 'right' ? '-mr-0.5' : '-ml-0.5'} shrink-0 cursor-col-resize bg-transparent transition-colors hover:bg-[var(--pp-accent)]/40 active:bg-[var(--pp-accent)] md:block`}
+            className="relative z-10 hidden w-1.5 touch-none shrink-0 cursor-col-resize bg-[var(--pp-border)] transition-colors hover:bg-[var(--pp-accent)]/40 active:bg-[var(--pp-accent)] md:block"
           />}
           {sidebarTab === 'overview' && <WorkspaceDashboard
             onOpenCatalog={() => setCatalogOpen(true)}
@@ -644,7 +674,7 @@ function WorkspaceShell() {
             error={(treeQuery.error ?? historyQuery.error ?? workspacesQuery.error) as Error | null}
             onRefresh={() => { void treeQuery.refetch(); void historyQuery.refetch(); }}
           />}
-          <div data-layout={responseLayout} className={sidebarTab === 'overview' ? 'hidden' : 'request-workspace flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden'}>
+          <div className={sidebarTab === 'overview' ? 'hidden' : 'request-workspace flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden'}>
             <div className="request-pane flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
             <RequestEditor
               environments={envQuery.data?.items ?? []}
@@ -652,12 +682,13 @@ function WorkspaceShell() {
               requests={treeQuery.data?.requests ?? []}
             />
             </div>
+            {activeTabId && !activeCollectionTabId && openTabs.some(tab => tab.id === activeTabId && tab.draft.workspaceId === activeWorkspaceId) ? <>
             <div
               role="separator"
               aria-orientation="horizontal"
               aria-label="Resize response inspector height"
               title="Drag to resize response panel (double-click to reset)"
-              onMouseDown={startResponseResize}
+              onPointerDown={startResponseResize}
               onDoubleClick={() => {
                 setResponseHeight(defaultResponseHeight());
                 try {
@@ -666,9 +697,10 @@ function WorkspaceShell() {
                   // ignore
                 }
               }}
-              className="response-resizer h-1.5 shrink-0 cursor-row-resize bg-transparent transition-colors hover:bg-[var(--pp-accent)]/40 active:bg-[var(--pp-accent)]"
+              className="response-resizer relative z-10 h-1.5 touch-none shrink-0 cursor-row-resize bg-[var(--pp-border)] transition-colors hover:bg-[var(--pp-accent)]/40 active:bg-[var(--pp-accent)]"
             />
             <ResponseInspector heightPx={responseHeight} onDebug={() => setAiOpen(true)} />
+            </> : null}
           </div>
         </main>
       )}

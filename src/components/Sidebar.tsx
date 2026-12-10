@@ -795,7 +795,7 @@ export function Sidebar({
     <aside
       aria-label="Workspace sidebar"
       style={widthPx ? { width: `${widthPx}px` } : undefined}
-      className={`flex w-72 shrink-0 flex-col ${sidebarPosition === 'right' ? 'border-l' : 'border-r'} border-[var(--pp-border)] bg-[var(--pp-surface)]`}
+      className={`flex min-h-0 min-w-0 w-72 shrink-0 flex-col ${sidebarPosition === 'right' ? 'border-l' : 'border-r'} border-[var(--pp-border)] bg-[var(--pp-surface)]`}
     >
       {sidebarTab === 'collections' ? (
         <div className="flex flex-col items-stretch gap-3 border-b border-[var(--pp-border)] px-3 py-3">
@@ -803,7 +803,7 @@ export function Sidebar({
             <Layers className="h-3.5 w-3.5 shrink-0 text-[var(--pp-text-muted)]" />
             <span className="truncate text-xs font-semibold text-[var(--pp-text)]">{workspaceName}</span>
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1">
             <Button
               size="sm"
               variant="secondary"
@@ -868,7 +868,7 @@ export function Sidebar({
         </div>
       ) : null}
 
-      <div className="flex-1 overflow-y-auto p-2.5">
+      <div className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-2.5">
         {sidebarTab === 'collections' ? (
           <div className="space-y-2.5">
             <div className="flex items-center gap-1.5">
@@ -1008,7 +1008,7 @@ export function Sidebar({
                               {requests.filter((r) => r.collectionId === col.id).length}
                             </span>
                           </div>
-                          <details className="relative shrink-0">
+                          <details data-popup className="relative shrink-0">
                             <summary aria-label={`Actions for ${col.name}`} className="cursor-pointer list-none rounded p-1.5 text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)]"><MoreHorizontal className="h-4 w-4" /></summary>
                             <div className="collection-actions absolute right-0 top-full z-30 mt-1 w-56 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-surface)] p-2 shadow-xl">
                             {canEditWorkspace && !(Boolean(col.isJoined) || col.workspaceId !== activeWorkspaceId) ? (

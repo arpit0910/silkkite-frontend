@@ -18,6 +18,7 @@ export function CookieModal() {
   return (
     <div
       role="dialog"
+      onClick={(event) => { if (event.target === event.currentTarget) { setCookieModalOpen(false); } }}
       aria-label="Cookie manager"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
     >

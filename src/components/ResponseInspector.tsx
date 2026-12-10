@@ -420,7 +420,7 @@ export function ResponseInspector({ heightPx, onDebug }: { heightPx?: number; on
       ref={inspectorRef}
       tabIndex={-1}
       aria-label="Response inspector"
-      style={heightPx ? { height: `${heightPx}px`, maxHeight: '65dvh' } : { maxHeight: '65dvh' }}
+      style={heightPx ? { height: `${heightPx}px`, maxHeight: 'calc(100% - 186px)' } : { maxHeight: 'calc(100% - 186px)' }}
       onKeyDown={(e) => {
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f' && tab === 'body' && res?.bodyText !== null) {
           e.preventDefault();
@@ -443,7 +443,7 @@ export function ResponseInspector({ heightPx, onDebug }: { heightPx?: number; on
             {formatted.invalidJson ? <Badge tone="warning">Invalid JSON</Badge> : null}
           </> : <span className="text-[var(--pp-text-muted)]">Ready when you are</span>}
         </div>
-        {res ? <details className="relative shrink-0">
+        {res ? <details data-popup className="relative shrink-0">
           <summary aria-label="Response actions" className="flex cursor-pointer list-none items-center gap-1 rounded-md px-2 py-1 text-xs text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)]"><MoreHorizontal size={18} /><span className="hidden sm:inline">Actions</span></summary>
           <div className="response-action-menu absolute right-0 top-full z-40 mt-2 grid w-64 gap-1 rounded-lg bg-[var(--pp-surface)] p-2 text-xs">
             {res.bodyText ? (
@@ -615,7 +615,7 @@ export function ResponseInspector({ heightPx, onDebug }: { heightPx?: number; on
                   ))}
                 </div>
                 {bodyView === 'pretty' && res.contentType?.toLowerCase().includes('json') && !formatted.invalidJson ? (
-                  <details className="relative shrink-0">
+                  <details data-popup className="relative shrink-0">
                     <summary aria-label="JSON structure options" className="flex cursor-pointer list-none items-center rounded-md border border-[var(--pp-border)] px-2 py-1 text-[var(--pp-text-muted)]"><MoreHorizontal size={16} /></summary>
                     <div className="response-action-menu absolute left-0 top-full z-40 mt-2 grid w-52 gap-1 rounded-lg bg-[var(--pp-surface)] p-2">
                     <button

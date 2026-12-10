@@ -227,6 +227,7 @@ export function SpecDesignerModal({
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 backdrop-blur-sm"
       role="dialog"
+      onClick={(event) => { if (event.target === event.currentTarget) { void handleClose(); } }}
       aria-modal="true"
       aria-label="OpenAPI Spec Designer"
     >

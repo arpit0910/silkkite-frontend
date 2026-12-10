@@ -160,6 +160,7 @@ export function AuthModal({ emailAction, onEmailActionConsumed }: { emailAction?
   return (
     <div
       role="dialog"
+      onClick={(event) => { if (event.target === event.currentTarget) { setAuthModalOpen(false); } }}
       aria-modal="true"
       aria-label="Sign in or create account"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"

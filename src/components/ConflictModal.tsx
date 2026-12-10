@@ -45,6 +45,7 @@ export function ConflictModal() {
   return (
     <div
       role="dialog"
+      onClick={(event) => { if (event.target === event.currentTarget) { setActiveConflict(null); } }}
       aria-modal="true"
       aria-label="Resolve version conflict"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"

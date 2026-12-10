@@ -8,7 +8,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { RequestDefinitionSchema } from '../contracts/index.js';
 import type { Collection, Environment, KeyValueEntry, RequestDefinition, VariableEntry } from '../contracts/index.js';
 import { Badge, Button, StatusState } from '../ui/index.js';
-import { Code2, Folder, GitCompare, Play, Plus, Save, Share2, Square, Trash2, X } from 'lucide-react';
+import { Cable, Code2, Folder, GitCompare, Play, Plus, Save, Share2, Square, Trash2, X } from 'lucide-react';
 import { ApiClientError, postpeckerApi, validateRequestTarget } from '../api/client.js';
 import { cancelAllRequestRuns, cancelRequestRun, executeRequestRun } from '../api/runner.js';
 import { useAppStore } from '../store/useAppStore.js';
@@ -374,9 +374,10 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
 
   const [panel, setPanel] = useState<'docs' | 'params' | 'headers' | 'auth' | 'body' | 'scripts' | 'streams' | 'settings'>('params');
   const [saveError, setSaveError] = useState<string | null>(null);
+  const connectionDialogRef = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
-      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.repeat || document.querySelector('[role="dialog"], details[open]') || (event.target instanceof Element && event.target.closest('.variable-editor'))) return;
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.repeat || document.querySelector('[role="dialog"], dialog[open], details[open]') || (event.target instanceof Element && event.target.closest('.variable-editor'))) return;
       const editor = document.querySelector('[aria-label="Request editor"]');
       if (!editor) return;
       const action = event.key === 'Enter' ? 'send' : event.key.toLowerCase() === 's' ? 'save' : null;
@@ -740,7 +741,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
 
   if (!activeTab) {
     return (
-      <div className="flex flex-1 flex-col">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {openCollectionTabs.length > 0 || openTabs.length > 0 ? renderWorkspaceTabBar() : null}
         <div className="flex flex-1 items-center justify-center p-8">
           <StatusState
@@ -778,7 +779,14 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
     <section aria-label="Request editor" className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
       {renderWorkspaceTabBar()}
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--pp-border)] bg-[var(--pp-surface)] px-3 py-2 text-xs">
-        <span role="status" className="text-[var(--pp-text-muted)]">{saveLabel}</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span role="status" className="text-[var(--pp-text-muted)]">{saveLabel}</span>
+          <Button size="sm" variant="secondary" className="rounded-full" aria-haspopup="dialog" aria-controls="connection-details-dialog" onClick={() => connectionDialogRef.current?.showModal()}>
+            <Cable className="h-3.5 w-3.5" />
+            Connection details
+            {preflight.issues.length > 0 ? <Badge tone={preflight.issues.some(issue => issue.level === 'error') ? 'danger' : 'warning'}>{preflight.issues.length} to review</Badge> : null}
+          </Button>
+        </div>
         <label className="flex items-center gap-2 text-[var(--pp-text-muted)]">
           Send from
           <select aria-label="Request execution mode" className="rounded-md border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1.5 text-[var(--pp-text)]" value={executionMode} onChange={event => useAppStore.getState().setExecutionMode(event.target.value as typeof executionMode)}>
@@ -788,16 +796,26 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
           </select>
         </label>
       </div>
-      <details key={`${req.id}-${executionMode}`} className="shrink-0 border-b border-[var(--pp-border)] bg-[var(--pp-surface)] px-3 py-2 text-xs" open={executionMode === 'local-agent' || preflight.issues.some(issue => issue.level === 'error')}>
-        <summary className="cursor-pointer text-[var(--pp-text-muted)]">Connection details{preflight.issues.length ? ` · ${preflight.issues.length} ${preflight.issues.length === 1 ? 'item' : 'items'} to review` : ''}</summary>
-        <div className="max-h-64 space-y-3 overflow-y-auto pt-3 leading-relaxed">
+      <dialog
+        key={`${req.id}-${executionMode}`}
+        ref={connectionDialogRef}
+        id="connection-details-dialog"
+        aria-labelledby="connection-details-title"
+        onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close(); }}
+        className="m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-0 text-[var(--pp-text)] shadow-xl backdrop:bg-black/60"
+      >
+        <div className="flex items-center justify-between gap-3 border-b border-[var(--pp-border)] px-5 py-3">
+          <h2 id="connection-details-title" className="m-0 text-sm font-semibold">Connection details</h2>
+          <Button size="sm" variant="ghost" aria-label="Close connection details" autoFocus onClick={() => connectionDialogRef.current?.close()}><X className="h-4 w-4" /></Button>
+        </div>
+        <div className="space-y-3 p-5 text-xs leading-relaxed">
           <p className="break-all font-mono text-[var(--pp-text)]">{preflight.resolvedUrl}</p>
           <p className="text-[var(--pp-text-muted)]">{executionMode === 'local-agent' ? 'Calls your API from this computer through a paired agent, without browser CORS restrictions.' : executionMode === 'browser-direct' ? 'Calls your API from this browser. Your API must allow this site through CORS; local-network permission may also be required. Use Local Agent if you cannot change the API’s CORS settings.' : 'Calls your API from the SilkKite backend. A hosted backend cannot reach localhost on your computer; use Local Agent for development APIs.'}</p>
           {preflight.issues.length > 0 ? <ul className="list-disc space-y-2 pl-5">{preflight.issues.map((issue) => <li key={`${issue.code}-${issue.message}`} className={issue.level === 'error' ? 'text-[var(--pp-danger)]' : 'text-[var(--pp-warning)]'}>{issue.message}</li>)}</ul> : null}
           {executionMode === 'local-agent' ? <LocalAgentPairing targetUrl={preflight.resolvedUrl} /> : null}
           <p className="text-[var(--pp-text-muted)]">Configuration checks do not test connectivity. Secret values are masked.</p>
         </div>
-      </details>
+      </dialog>
 
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2 text-xs">
         <div className="truncate text-[var(--pp-text-muted)]">

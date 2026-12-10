@@ -202,6 +202,7 @@ export function FlowsModal({ open, onClose, requests, environments }: FlowsModal
   return (
     <div
       role="dialog"
+      onClick={(event) => { if (event.target === event.currentTarget) { onClose(); } }}
       aria-modal="true"
       aria-label="Feature Tests and API Flows"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"

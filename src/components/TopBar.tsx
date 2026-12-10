@@ -39,8 +39,6 @@ export function TopBar({
     setTheme,
     density,
     setDensity,
-    responseLayout,
-    setResponseLayout,
     sidebarPendingPreferences,
     toggleTheme,
     activeWorkspaceId,
@@ -156,7 +154,7 @@ export function TopBar({
           <option value="local-agent">Local Agent</option>
         </select>
 
-        <details className="relative">
+        <details data-popup className="relative">
           <summary aria-label="Appearance preferences" className="flex cursor-pointer list-none items-center gap-1 rounded p-2 text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)]">
             <SlidersHorizontal className="h-4 w-4" /><span className="hidden xl:inline">Appearance</span>
             {preferencesSyncError ? <span className="text-[var(--pp-danger)]">Sync paused</span> : null}
@@ -165,8 +163,6 @@ export function TopBar({
             <p className="font-semibold">Personal appearance</p>
             <label className="block space-y-1"><span>Theme</span><select aria-label="Appearance theme" value={themePreference} onChange={e => setTheme(e.target.value as typeof themePreference)} className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2 py-2"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
             <label className="block space-y-1"><span>Density</span><select aria-label="Workspace density" value={density} onChange={e => setDensity(e.target.value as typeof density)} className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2 py-2"><option value="compact">Compact</option><option value="comfortable">Comfortable</option></select></label>
-            <label className="block space-y-1"><span>Request and response</span><select aria-label="Response layout" value={responseLayout} onChange={e => setResponseLayout(e.target.value as typeof responseLayout)} className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2 py-2"><option value="split">Side by side</option><option value="stacked">Stacked</option></select></label>
-            <p className="text-[var(--pp-text-muted)]">Side by side adapts to a stacked view on smaller screens.</p>
             <div role="status" className="border-t border-[var(--pp-border)] pt-2">
               {preferencesSyncError ? <><p className="text-[var(--pp-danger)]">Couldn’t sync appearance settings.</p><button type="button" onClick={onRetryPreferencesSync} className="mt-1 underline">Retry sync</button></> : <span className="text-[var(--pp-text-muted)]">{!isSignedIn ? 'Saved on this device' : Object.keys(sidebarPendingPreferences).length ? 'Changes pending' : 'Preferences synced'}</span>}
             </div>

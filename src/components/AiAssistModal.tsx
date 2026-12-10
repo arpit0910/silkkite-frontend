@@ -55,7 +55,7 @@ export function AiAssistModal({ open, onClose }: { open: boolean; onClose: () =>
       setNote('Request fields updated in your local draft. Review and save before sharing.');
     }
   };
-  return <div role="dialog" aria-modal="true" aria-label="SilkKite AI Assistant" className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3">
+  return <div onClick={(event) => { if (event.target === event.currentTarget) onClose(); }} role="dialog" aria-modal="true" aria-label="SilkKite AI Assistant" className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3">
     <form onSubmit={generate} className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] text-[var(--pp-text)]">
       <div className="flex items-center justify-between border-b border-[var(--pp-border)] p-4"><h2 className="m-0 flex items-center gap-2 text-base font-semibold"><Sparkles size={18} /> Request assistant</h2><button type="button" aria-label="Close AI Assistant" onClick={onClose} className="rounded p-2 text-[var(--pp-text-muted)]"><X size={18} /></button></div>
       <div className="space-y-4 overflow-y-auto p-4">

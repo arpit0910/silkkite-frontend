@@ -183,6 +183,7 @@ export function CollectionEditor({
 
   return (
     <div
+      onClick={(event) => { if (!embedded && event.target === event.currentTarget) closeEditor(); }}
       role={embedded ? 'region' : 'dialog'}
       aria-label="Collection settings"
       className={

@@ -181,6 +181,7 @@ export function AdminModal({ organisationId, invitationToken, onInvitationConsum
   return (
     <div
       role="dialog"
+      onClick={(event) => { if (event.target === event.currentTarget) { setAdminModalOpen(false); } }}
       aria-modal="true"
       aria-label="Team, Invitations and Governance"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"

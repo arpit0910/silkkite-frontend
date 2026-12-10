@@ -118,6 +118,7 @@ export function RunnerModal({ collections, requests, environments }: RunnerModal
   return (
     <div
       role="dialog"
+      onClick={(event) => { if (event.target === event.currentTarget) { abortRef.current?.abort(); setRunnerCollectionId(null); setSelectedIds(null); setSummary(null); setLoadSummary(null); setError(null); } }}
       aria-modal="true"
       aria-label="Collection Runner"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
