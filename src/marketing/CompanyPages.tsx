@@ -52,12 +52,12 @@ export function isCompanyPath(path: string): path is CompanyPath {
 }
 export function CompanyPage({ path }: { path: CompanyPath }) {
   const page = PAGES[path];
-  return <main id="main-content">
+  return <main id="main-content" className="site-company-page">
     <section className="site-page-hero site-container"><h1>{page.title}</h1><p>{page.intro}</p>
       {'draft' in page && page.draft && <p className="site-policy-notice" role="note">Draft for review · Operator details and policy decisions are pending. This page is excluded from search indexing.</p>}
     </section>
     <div className="site-container site-docs-layout">
-      <nav aria-label="On this page">{page.sections.map(([id, title]) => <a href={`#${id}`} key={id}>{title}</a>)}</nav>
+      <nav aria-label="On this page"><h2>On this page</h2>{page.sections.map(([id, title]) => <a href={`#${id}`} key={id}>{title}</a>)}</nav>
       <div className="site-guide-content">{page.sections.map(([id, title, body]) => <section id={id} key={id}><h2>{title}</h2>{body}</section>)}</div>
     </div>
   </main>;

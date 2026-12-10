@@ -145,6 +145,25 @@ describe('public website and crawlable page contracts', () => {
     }
   });
 
+  it('keeps footer destinations and guide anchors valid on every public page', () => {
+    for (const path of Object.keys(PUBLIC_PAGES)) {
+      const html = renderToString(<MarketingSite path={path} />);
+      const footer = html.match(/<footer\b[\s\S]*?<\/footer>/)![0];
+      for (const [, href] of footer.matchAll(/href="([^"]+)"/g)) {
+        if (href!.startsWith('/home') || href === '/sitemap.xml') continue;
+        const [destination, anchor] = href!.split('#');
+        expect(Object.hasOwn(PUBLIC_PAGES, destination!)).toBe(true);
+        if (anchor) {
+          const target = renderToString(<MarketingSite path={destination} />);
+          expect(target).toContain(`id="${anchor}"`);
+        }
+      }
+      if (['/about', '/contact', '/privacy', '/terms'].includes(path)) {
+        expect(footer).toContain(`href="${path}" aria-current="page"`);
+      }
+    }
+  });
+
   it('validates deployment origins and supports a different self-hosted canonical origin', () => {
     expect(getPageSeo('/features', 'https://example.org').canonical).toBe('https://example.org/features');
     for (const origin of ['javascript:alert(1)', 'https://example.org/path', 'https://user:password@example.org', 'https://example.org?x=1']) {

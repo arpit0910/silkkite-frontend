@@ -49,10 +49,10 @@ export function MarketingChrome({ path, children, ...actions }: Actions & { path
     <footer className="site-footer"><div className="site-container">
       <div className="site-footer-top"><div><a href="/" className="site-logo"><SilkKiteMark size={32} /><span>SilkKite.</span></a><p>Your next API.<br />Better tested.</p></div>
         <nav aria-label="Product links"><h2>Explore</h2><a href="/features">All features</a><a href="/api-security-testing">Access-control testing</a><a href="/api-load-testing">API load testing</a><a href="/api-mocking">Mock APIs</a></nav>
-        <nav aria-label="Resources"><h2>Get moving</h2><a href="/help">Getting started</a><a href="/help#import">Import a collection</a><a href="/help#self-host">Self-hosting</a><a href="/faq">Questions & answers</a></nav>
-        <div className="site-footer-action"><p>Keep your requests.<br />Expand your checks.</p><StartLink {...actions} className="site-text-link" /></div>
+        <nav aria-label="Resources"><h2>Get moving</h2><a href="/help">Getting started</a><a href="/help#import">Import a collection</a><a href="/help#self-host">Self-hosting</a><a href="/faq">Questions & answers</a><a href="/sitemap.xml">Sitemap</a></nav>
+        <nav aria-label="Company and policies"><h2>Company</h2>{([['/about', 'About'], ['/contact', 'Contact'], ['/privacy', 'Privacy (draft)'], ['/terms', 'Terms (draft)']] as const).map(([href, label]) => <a key={href} href={href} aria-current={path === href ? 'page' : undefined}>{label}</a>)}</nav>
       </div>
-      <div className="site-footer-bottom"><span>SilkKite · API development & testing</span><span>HTTP / GraphQL / WebSocket / SSE / gRPC</span><nav className="site-company-links" aria-label="Company and policies"><a href="/about">About</a><a href="/contact">Contact</a><a href="/privacy">Privacy (draft)</a><a href="/terms">Terms (draft)</a><a href="/sitemap.xml">Sitemap</a></nav></div>
+      <div className="site-footer-bottom"><div><span>SilkKite · API development & testing</span><span>HTTP / GraphQL / WebSocket / SSE / gRPC</span></div><StartLink {...actions} className="site-text-link" /></div>
     </div></footer>
   </div>;
 }
