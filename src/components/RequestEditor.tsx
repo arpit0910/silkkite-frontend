@@ -1,3 +1,4 @@
+import { RequestVariables } from './RequestVariables.js';
 import { rememberOAuthSession, oauthSessionStatus } from '../api/oauth-session.js';
 import { LocalAgentPairing } from './LocalAgentPairing.js';
 import { FormBodyEditor } from './FormBodyEditor.js';
@@ -8,7 +9,7 @@ import { RequestDefinitionSchema } from '../contracts/index.js';
 import type { Collection, Environment, KeyValueEntry, RequestDefinition, VariableEntry } from '../contracts/index.js';
 import { Badge, Button, StatusState } from '../ui/index.js';
 import { Code2, Folder, GitCompare, Play, Plus, Save, Share2, Square, Trash2, X } from 'lucide-react';
-import { ApiClientError, postpeckerApi, safeUuid, validateRequestTarget } from '../api/client.js';
+import { ApiClientError, postpeckerApi, validateRequestTarget } from '../api/client.js';
 import { cancelAllRequestRuns, cancelRequestRun, executeRequestRun } from '../api/runner.js';
 import { useAppStore } from '../store/useAppStore.js';
 import { CollectionEditor } from './CollectionModal.js';
@@ -373,6 +374,26 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
 
   const [panel, setPanel] = useState<'docs' | 'params' | 'headers' | 'auth' | 'body' | 'scripts' | 'streams' | 'settings'>('params');
   const [saveError, setSaveError] = useState<string | null>(null);
+  useEffect(() => {
+    const shortcut = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.repeat || document.querySelector('[role="dialog"], details[open]') || (event.target instanceof Element && event.target.closest('.variable-editor'))) return;
+      const editor = document.querySelector('[aria-label="Request editor"]');
+      if (!editor) return;
+      const action = event.key === 'Enter' ? 'send' : event.key.toLowerCase() === 's' ? 'save' : null;
+      if (action) { event.preventDefault(); editor.querySelector<HTMLButtonElement>(`[data-request-action="${action}"]`)?.click(); }
+      if (event.key === 'PageDown' || event.key === 'PageUp') {
+        event.preventDefault();
+        const state = useAppStore.getState();
+        const tabs = state.openTabs.filter(tab => tab.draft.workspaceId === state.activeWorkspaceId);
+        const index = tabs.findIndex(tab => tab.id === state.activeTabId);
+        const next = tabs[(index + (event.key === 'PageDown' ? 1 : -1) + tabs.length) % tabs.length];
+        if (next) state.setActiveTabId(next.id);
+      }
+    };
+    window.addEventListener('keydown', shortcut);
+    return () => window.removeEventListener('keydown', shortcut);
+  }, []);
+
   const [bodyError, setBodyError] = useState<string | null>(null);
   const [shareNote, setShareNote] = useState<string | null>(null);
   const [commentInput, setCommentInput] = useState('');
@@ -381,10 +402,6 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
   const [streamBusy, setStreamBusy] = useState(false);
   const [streamError, setStreamError] = useState<string | null>(null);
   const [streamResult, setStreamResult] = useState<string | null>(null);
-  const [hoveredVar, setHoveredVar] = useState<string | null>(null);
-  const [pinnedVar, setPinnedVar] = useState<string | null>(null);
-  const [hoverVarDraft, setHoverVarDraft] = useState('');
-  const [hoverVarSaving, setHoverVarSaving] = useState(false);
   const [urlHovered, setUrlHovered] = useState(false);
   const [bulkEditKv, setBulkEditKv] = useState(false);
   const [codeModalOpen, setCodeModalOpen] = useState(false);
@@ -789,7 +806,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
           <span className="font-semibold text-[var(--pp-text)]">{req.name}</span>
         </div>
         <div className="flex items-center gap-2">
-          {shareNote ? <span className="text-[11px] text-[var(--pp-success)]">{shareNote}</span> : null}
+          {shareNote ? <span className="text-xs text-[var(--pp-success)]">{shareNote}</span> : null}
           <Button
             size="sm"
             variant="ghost"
@@ -830,7 +847,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
                       className="flex w-full items-center justify-between rounded px-2 py-1 text-left hover:bg-[var(--pp-surface-elevated)]"
                     >
                       <span className="font-mono text-[var(--pp-accent)]">{`{{${tok}}}`}</span>
-                      <span className="text-[10px] text-[var(--pp-text-muted)]">{desc}</span>
+                      <span className="text-xs text-[var(--pp-text-muted)]">{desc}</span>
                     </button>
                   ))}
                 </div>
@@ -852,7 +869,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
               <span
                 key={m.socketId}
                 title={`${m.displayName} (${m.email}) is viewing this request`}
-                className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-emerald-500/40 bg-emerald-500/15 text-[10px] font-bold text-[var(--pp-success)]"
+                className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-emerald-500/40 bg-emerald-500/15 text-xs font-bold text-[var(--pp-success)]"
               >
                 {(m.displayName || m.email).slice(0, 2).toUpperCase()}
               </span>
@@ -869,14 +886,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
           >
             <Share2 className="h-3.5 w-3.5" /> Share
           </Button>
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={!activeTab.dirty || saveMutation.isPending}
-            onClick={() => saveMutation.mutate(activeTab)}
-          >
-            <Save className="h-3.5 w-3.5" /> {saveMutation.isPending ? 'Saving…' : 'Save'}
-          </Button>
+
         </div>
       </div>
 
@@ -947,7 +957,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
                   }
                   if (part.startsWith(':')) {
                     return (
-                      <span key={idx} className="font-semibold text-[#5145CD] dark:text-[#5EEAD4]">
+                      <span key={idx} className="font-semibold text-[var(--pp-accent)]">
                         {part}
                       </span>
                     );
@@ -995,7 +1005,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
               }));
             }}
             placeholder="https://api.example.com/v1/resource or {{baseUrl}}/health"
-            className="relative z-10 w-full bg-transparent px-3 py-1.5 font-mono text-xs text-transparent caret-[var(--pp-text)] placeholder:text-[var(--pp-text-muted)] focus:outline-none selection:bg-[#5145CD]/25"
+            className="relative z-10 w-full bg-transparent px-3 py-1.5 font-mono text-xs text-transparent caret-[var(--pp-text)] placeholder:text-[var(--pp-text-muted)] focus:outline-none selection:bg-[var(--pp-selection)]"
           />
           {/\{\{[^}]*$/.test(req.urlTemplate) ? (
             <datalist id="pp-url-var-suggestions">
@@ -1032,7 +1042,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
                     aria-label="Resolved URL preview"
                     className="absolute left-0 top-full z-40 mt-1 w-full rounded-md border border-[var(--pp-border)] bg-[var(--pp-surface)] p-2.5 text-xs shadow-xl"
                   >
-                    <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">
+                    <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--pp-text-muted)]">
                       Resolved Request URL
                     </div>
                     <div className="break-all rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2 py-1.5 font-mono text-xs text-[var(--pp-text)]">
@@ -1041,7 +1051,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
                     {preview.usedUrlVars.length > 0 ? (
                       <div className="mt-2 space-y-1">
                         {preview.usedUrlVars.map((item) => (
-                          <div key={item.key} className="flex items-center justify-between gap-2 text-[11px]">
+                          <div key={item.key} className="flex items-center justify-between gap-2 text-xs">
                             <span className="font-mono text-[var(--pp-text-muted)]">{`{{${item.key}}}`}</span>
                             <span className="truncate font-mono">
                               {item.value === null ? (
@@ -1054,7 +1064,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
                                 <span className="text-[var(--pp-success)]">{item.value}</span>
                               )}
                             </span>
-                            <span className="shrink-0 text-[10px] text-[var(--pp-text-muted)]">{item.scope}</span>
+                            <span className="shrink-0 text-xs text-[var(--pp-text-muted)]">{item.scope}</span>
                           </div>
                         ))}
                       </div>
@@ -1070,11 +1080,12 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
             <Square className="h-3.5 w-3.5" /> Cancel
           </Button>
         ) : (
-          <Button variant="primary" disabled={Boolean(targetValidationError) || preflight.issues.some(issue => issue.level === 'error')} onClick={handleSend}>
-            <Play className="h-3.5 w-3.5" /> Send
+          <Button data-request-action="send" aria-keyshortcuts="Control+Enter Meta+Enter" title="Send request (Ctrl/Cmd+Enter)" variant="primary" disabled={Boolean(targetValidationError) || preflight.issues.some(issue => issue.level === 'error')} onClick={handleSend}>
+            <Play className="h-3.5 w-3.5" /> Send <kbd className="hidden text-xs opacity-80 xl:inline">Ctrl ↵</kbd>
           </Button>
         )}
 
+        {saveError && saveMutation.variables?.id === req.id ? <span role="alert" className="max-w-sm text-xs text-[var(--pp-danger)]">{saveError}</span> : null}
         {(() => {
           const activeRequestCol = collections.find((c) => c.id === req.collectionId);
           const roleReadOnly = useAppStore.getState().userRole === 'VIEWER' || useAppStore.getState().userRole === 'TESTER';
@@ -1087,11 +1098,14 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
           return (
             <Button
               variant="secondary"
+              data-request-action="save"
+              aria-keyshortcuts="Control+s Meta+s"
+              title="Save request (Ctrl/Cmd+S)"
               disabled={!activeTab.dirty || saveMutation.isPending || isReadOnly}
               onClick={() => saveMutation.mutate(activeTab)}
             >
               <Save className="h-3.5 w-3.5" />{' '}
-              {isReadOnly ? 'View Only' : saveMutation.isPending ? 'Saving…' : 'Save'}
+              {isReadOnly ? 'View Only' : saveMutation.isPending ? 'Saving…' : 'Save'} <kbd className="hidden text-xs opacity-80 xl:inline">Ctrl S</kbd>
             </Button>
           );
         })()}
@@ -1113,231 +1127,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
         environments={environments}
       />
 
-      {(() => {
-        const usedVars = extractTemplateVariables(req);
-        if (usedVars.length === 0) return null;
-        const activeCol = collections.find((c) => c.id === req.collectionId);
-        const colMap = new Map((activeCol?.variables ?? []).filter((v) => v.enabled).map((v) => [v.key, v]));
-        const envMap = new Map((activeEnv?.variables ?? []).filter((v) => v.enabled).map((v) => [v.key, v]));
-        const globals = globalVariablesByWorkspace[activeWorkspaceId] ?? [];
-        const suggestions = new Map(buildVariableSuggestions(activeEnv?.variables ?? [], activeCol?.variables ?? [], globals).map((item) => [item.key, item]));
-        const missingVars = usedVars.filter((key) => !suggestions.has(key));
-
-        const saveVarValue = async (target: 'collection' | 'environment', key: string, value: string) => {
-          setHoverVarSaving(true);
-          setSaveError(null);
-          try {
-            if (target === 'environment' && activeEnv) {
-              const nextVars = [...activeEnv.variables];
-              const idx = nextVars.findIndex((v) => v.key === key);
-              if (idx >= 0) nextVars[idx] = { ...nextVars[idx]!, value, enabled: true };
-              else nextVars.push({ id: safeUuid(), key, value, isSecret: false, enabled: true });
-              const savedEnv = await postpeckerApi.saveEnvironment({ ...activeEnv, variables: nextVars });
-              queryClient.setQueriesData<{ items: Environment[] }>(
-                { queryKey: ['environments', activeWorkspaceId] },
-                (old) =>
-                  old
-                    ? { ...old, items: old.items.map((e) => (e.id === savedEnv.id ? savedEnv : e)) }
-                    : old,
-              );
-              await queryClient.invalidateQueries({ queryKey: ['environments', activeWorkspaceId] });
-            } else if (activeCol) {
-              const nextVars = [...activeCol.variables];
-              const idx = nextVars.findIndex((v) => v.key === key);
-              if (idx >= 0) nextVars[idx] = { ...nextVars[idx]!, value, enabled: true };
-              else nextVars.push({ id: safeUuid(), key, value, isSecret: false, enabled: true });
-              const updatedCol = await postpeckerApi.updateCollection(activeCol.id, { variables: nextVars, expectedVersion: activeCol.version });
-              queryClient.setQueriesData<{ items: Collection[]; folders: unknown[]; requests: unknown[] }>(
-                { queryKey: ['workspace-tree', activeWorkspaceId] },
-                (old) =>
-                  old
-                    ? { ...old, items: old.items.map((c) => (c.id === updatedCol.id ? updatedCol : c)) }
-                    : old,
-              );
-              await queryClient.invalidateQueries({ queryKey: ['workspace-tree', activeWorkspaceId] });
-            }
-            setHoveredVar(null);
-            setPinnedVar(null);
-          } catch (err) {
-            setSaveError(err instanceof Error ? err.message : 'Failed to save variable');
-          } finally {
-            setHoverVarSaving(false);
-          }
-        };
-
-        const autoCreateMissing = async () => {
-          if (!activeCol || missingVars.length === 0) return;
-          setHoverVarSaving(true);
-          try {
-            const existingKeys = new Set(activeCol.variables.map((v) => v.key));
-            const additions = missingVars
-              .filter((k) => !existingKeys.has(k))
-              .map((k) => ({ id: safeUuid(), key: k, value: '', isSecret: false, enabled: true }));
-            if (additions.length > 0) {
-              await postpeckerApi.updateCollection(activeCol.id, {
-                variables: [...activeCol.variables, ...additions],
-                expectedVersion: activeCol.version,
-              });
-              queryClient.invalidateQueries({ queryKey: ['workspace-tree', activeWorkspaceId] });
-            }
-          } finally {
-            setHoverVarSaving(false);
-          }
-        };
-
-        return (
-          <div className="flex flex-wrap items-center gap-1.5 border-b border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-1.5 text-[11px]">
-            <span className="text-[var(--pp-text-muted)]">Variables:</span>
-            {usedVars.map((varName) => {
-              const envEntry = envMap.get(varName);
-              const colEntry = colMap.get(varName);
-              const resolved = suggestions.get(varName);
-              const scopeLabel = envEntry
-                ? `Environment (${activeEnv?.name})`
-                : colEntry
-                  ? `Collection (${activeCol?.name})`
-                  : resolved?.scope === 'global' ? 'Global' : 'Unresolved';
-              const isOpen = hoveredVar === varName || pinnedVar === varName;
-
-              const currentColValue = colEntry ? (colEntry.isSecret ? '' : colEntry.value) : '';
-              const currentEnvValue = envEntry ? (envEntry.isSecret ? '' : envEntry.value) : '';
-              const colChanged = hoverVarDraft !== currentColValue || !colEntry;
-              const envChanged = hoverVarDraft !== currentEnvValue || !envEntry;
-
-              return (
-                <div
-                  key={varName}
-                  className="relative inline-block"
-                  onMouseEnter={() => {
-                    if (!pinnedVar && hoveredVar !== varName) {
-                      setHoveredVar(varName);
-                      setHoverVarDraft(resolved?.isSecret ? '' : (resolved?.value ?? ''));
-                    }
-                  }}
-                  onMouseLeave={() => {
-                    if (pinnedVar !== varName && hoveredVar === varName && !hoverVarSaving) {
-                      setHoveredVar(null);
-                    }
-                  }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (pinnedVar === varName) {
-                        setPinnedVar(null);
-                        setHoveredVar(null);
-                      } else {
-                        setPinnedVar(varName);
-                        setHoveredVar(varName);
-                        setHoverVarDraft(resolved?.isSecret ? '' : (resolved?.value ?? ''));
-                      }
-                    }}
-                    className={`rounded border px-1.5 py-0.5 font-mono transition-colors ${
-                      resolved
-                        ? 'border-[#13734A]/35 bg-[#13734A]/12 text-[#13734A] dark:border-[#6EE7A0]/40 dark:bg-[#6EE7A0]/15 dark:text-[#6EE7A0]'
-                        : 'border-[#B42318]/40 bg-[#B42318]/12 text-[#B42318] dark:border-[#FF9C93]/50 dark:bg-[#FF9C93]/15 dark:text-[#FF9C93]'
-                    }`}
-                  >
-                    {`{{${varName}}}`}
-                  </button>
-
-                  {isOpen ? (
-                    <div className="absolute left-0 top-full z-40 pt-1">
-                      <div
-                        role="dialog"
-                        aria-label={`Variable ${varName}`}
-                        className="w-80 rounded-md border border-[var(--pp-border)] bg-[var(--pp-surface)] p-2.5 shadow-xl"
-                      >
-                        <div className="mb-1.5 flex items-center justify-between gap-2">
-                          <span className="font-mono font-semibold text-[var(--pp-text)]">{`{{${varName}}}`}</span>
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-[10px] text-[var(--pp-text-muted)]">{scopeLabel}</span>
-                            <button
-                              type="button"
-                              aria-label={`Close ${varName} editor`}
-                              onClick={() => {
-                                setPinnedVar(null);
-                                setHoveredVar(null);
-                              }}
-                              className="rounded p-0.5 text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]"
-                            >
-                              <X className="h-3 w-3" />
-                            </button>
-                          </div>
-                        </div>
-                        <input
-                          type="text"
-                          aria-label={`Set value for ${varName}`}
-                          placeholder="Enter variable value..."
-                          value={hoverVarDraft}
-                          onFocus={() => {
-                            setPinnedVar(varName);
-                            setHoveredVar(varName);
-                          }}
-                          onChange={(e) => setHoverVarDraft(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' && (activeEnv ? envChanged : colChanged)) {
-                              void saveVarValue(activeEnv ? 'environment' : 'collection', varName, hoverVarDraft);
-                            } else if (e.key === 'Escape') {
-                              setPinnedVar(null);
-                              setHoveredVar(null);
-                            }
-                          }}
-                          className="mb-2 w-full rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2 py-1 font-mono text-xs text-[var(--pp-text)]"
-                        />
-                        <div className="flex flex-wrap items-center justify-between gap-1.5">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            {activeCol ? (
-                              <Button
-                                size="sm"
-                                variant="primary"
-                                disabled={hoverVarSaving || !colChanged}
-                                onClick={() => void saveVarValue('collection', varName, hoverVarDraft)}
-                              >
-                                {hoverVarSaving ? 'Saving…' : 'Set in Collection'}
-                              </Button>
-                            ) : null}
-                            {activeEnv ? (
-                              <Button
-                                size="sm"
-                                variant="secondary"
-                                disabled={hoverVarSaving || !envChanged}
-                                onClick={() => void saveVarValue('environment', varName, hoverVarDraft)}
-                              >
-                                {hoverVarSaving ? 'Saving…' : 'Set in Env'}
-                              </Button>
-                            ) : null}
-                          </div>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => {
-                              setPinnedVar(null);
-                              setHoveredVar(null);
-                            }}
-                          >
-                            Close
-                          </Button>
-                        </div>
-                      </div>
-                    </div>
-                  ) : null}
-                </div>
-              );
-            })}
-            {missingVars.length > 0 && activeCol ? (
-              <button
-                type="button"
-                disabled={hoverVarSaving}
-                onClick={() => void autoCreateMissing()}
-                className="ml-auto rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--pp-accent)] hover:bg-[var(--pp-surface-elevated)]"
-              >
-                + Auto-create {missingVars.length} collection {missingVars.length === 1 ? 'var' : 'vars'}
-              </button>
-            ) : null}
-          </div>
-        );
-      })()}
+      <RequestVariables key={`${req.id}:${activeEnv?.id ?? ''}`} collection={collections.find(c => c.id === req.collectionId)} environment={activeEnv ?? undefined} names={extractTemplateVariables(req)} />
 
       {targetValidationError ? (
         <div role="alert" className="bg-amber-500/15 px-4 py-1.5 text-xs text-[var(--pp-warning)]">
@@ -1345,13 +1135,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
         </div>
       ) : null}
 
-      {saveError ? (
-        <div role="alert" className="bg-rose-500/15 px-4 py-1.5 text-xs text-[var(--pp-danger)]">
-          {saveError}
-        </div>
-      ) : null}
-
-      <div className="flex items-center gap-4 border-b border-[var(--pp-border)] bg-[var(--pp-surface)] px-4 text-xs">
+      <div className="flex items-center gap-4 overflow-x-auto whitespace-nowrap border-b border-[var(--pp-border)] bg-[var(--pp-surface)] px-4 text-xs">
         {(['docs', 'params', 'auth', 'headers', 'body', 'scripts', 'streams', 'settings'] as const).map((tabKey) => (
           <button
             key={tabKey}
@@ -1390,7 +1174,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
                   revisionsQuery.data?.items.map((rev) => (
                     <div key={rev.id} className="flex items-center justify-between rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1">
                       <span>v{rev.version} · {rev.authorEmail}</span>
-                      <span className="text-[11px] text-[var(--pp-text-muted)]">{rev.createdAt.slice(0, 19)}</span>
+                      <span className="text-xs text-[var(--pp-text-muted)]">{rev.createdAt.slice(0, 19)}</span>
                       <Button size="sm" onClick={async () => {
                         const snapshot = RequestDefinitionSchema.safeParse(rev.snapshot);
                         if (!snapshot.success) return;
@@ -1424,7 +1208,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
               <div className="max-h-52 space-y-1.5 overflow-y-auto">
                 {(commentsQuery.data?.items ?? []).map((c) => (
                   <div key={c.id} className="rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] p-2">
-                    <div className="flex items-center justify-between text-[11px] text-[var(--pp-text-muted)]">
+                    <div className="flex items-center justify-between text-xs text-[var(--pp-text-muted)]">
                       <span>{c.authorEmail}</span>
                       <span>{c.createdAt.slice(0, 19)}</span>
                     </div>
@@ -2473,7 +2257,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
                               : p,
                           )
                         }
-                        className="rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-0.5 font-mono text-[11px] text-[var(--pp-text)] hover:border-[var(--pp-accent)]"
+                        className="rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-0.5 font-mono text-xs text-[var(--pp-text)] hover:border-[var(--pp-accent)]"
                       >
                         {field}
                       </button>
@@ -2579,7 +2363,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
                         },
                       }))
                     }
-                    className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] p-2 font-mono text-[11px] text-[var(--pp-text)]"
+                    className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] p-2 font-mono text-xs text-[var(--pp-text)]"
                   />
                 </div>
               );
@@ -2613,7 +2397,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
                       settings: { ...p.settings, timeoutMs: Number(e.target.value) },
                     }));
                   }}
-                  className="rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-1.5 py-1 text-[11px] text-[var(--pp-text)]"
+                  className="rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-1.5 py-1 text-xs text-[var(--pp-text)]"
                 >
                   <option value="">Preset</option>
                   <option value="5000">5s</option>
@@ -2814,7 +2598,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
                   value={wsLiveInput}
                   onChange={(e) => setWsLiveInput(e.target.value)}
                   placeholder="Message to send..."
-                  className="flex-1 rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2 py-1 font-mono text-[11px] text-[var(--pp-text)]"
+                  className="flex-1 rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2 py-1 font-mono text-xs text-[var(--pp-text)]"
                 />
                 <Button
                   size="sm"
@@ -2829,7 +2613,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
                 </Button>
               </div>
               {wsLiveLog.length > 0 ? (
-                <pre className="max-h-36 overflow-auto rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] p-2 font-mono text-[11px] text-[var(--pp-text)]">
+                <pre className="max-h-36 overflow-auto rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] p-2 font-mono text-xs text-[var(--pp-text)]">
                   {wsLiveLog.join('\n')}
                 </pre>
               ) : null}
@@ -2840,7 +2624,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
               </div>
             ) : null}
             {streamResult ? (
-              <pre className="max-h-64 overflow-auto rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] p-3 font-mono text-[11px] text-[var(--pp-text)]">
+              <pre className="max-h-64 overflow-auto rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] p-3 font-mono text-xs text-[var(--pp-text)]">
                 {streamResult}
               </pre>
             ) : null}
@@ -2878,10 +2662,10 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
                 aria-label="gRPC proto schema"
                 value={protoInput}
                 onChange={(e) => setProtoInput(e.target.value)}
-                className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] p-2 font-mono text-[11px] text-[var(--pp-text)]"
+                className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] p-2 font-mono text-xs text-[var(--pp-text)]"
               />
               {protoResult ? (
-                <pre className="max-h-56 overflow-auto rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] p-3 font-mono text-[11px] text-[var(--pp-text)]">
+                <pre className="max-h-56 overflow-auto rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] p-3 font-mono text-xs text-[var(--pp-text)]">
                   {protoResult}
                 </pre>
               ) : null}
@@ -2891,14 +2675,14 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
                   placeholder="Service (e.g. Greeter)"
                   value={grpcService}
                   onChange={(e) => setGrpcService(e.target.value)}
-                  className="rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1 font-mono text-[11px] text-[var(--pp-text)]"
+                  className="rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1 font-mono text-xs text-[var(--pp-text)]"
                 />
                 <input
                   type="text"
                   placeholder="Method (e.g. SayHello)"
                   value={grpcMethod}
                   onChange={(e) => setGrpcMethod(e.target.value)}
-                  className="rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1 font-mono text-[11px] text-[var(--pp-text)]"
+                  className="rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1 font-mono text-xs text-[var(--pp-text)]"
                 />
               </div>
               <textarea
@@ -2907,7 +2691,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
                 placeholder='{"name":"world"}'
                 value={grpcPayload}
                 onChange={(e) => setGrpcPayload(e.target.value)}
-                className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] p-2 font-mono text-[11px] text-[var(--pp-text)]"
+                className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] p-2 font-mono text-xs text-[var(--pp-text)]"
               />
               <Button
                 size="sm"

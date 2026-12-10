@@ -14,12 +14,12 @@ export function SilkKiteMark({ size = 28, className }: SilkKiteMarkProps) {
       aria-hidden="true"
       className={className}
     >
-      <rect width="40" height="40" rx="11" fill="#5145CD" />
+      <rect width="40" height="40" rx="11" fill="var(--sk-logo-bg, #984B34)" />
       <polygon points="21,6 34,17 21,30 7,17" fill="#FFFFFF" />
-      <polygon points="21,6 34,17 21,30" fill="#B8B1FF" />
+      <polygon points="21,6 34,17 21,30" fill="var(--sk-logo-highlight, #DAB296)" />
       <path
         d="M21 30 C19 33.5, 24.5 34.5, 22.5 37.5"
-        stroke="#5EEAD4"
+        stroke="var(--sk-logo-tail, #E9D5BA)"
         strokeWidth="2.2"
         strokeLinecap="round"
       />

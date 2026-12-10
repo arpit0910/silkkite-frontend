@@ -430,7 +430,7 @@ export function ResponseInspector({ heightPx, onDebug }: { heightPx?: number; on
           setFindOpen(false);
         }
       }}
-      className="flex h-72 shrink-0 flex-col border-t border-[var(--pp-border)] bg-[var(--pp-surface)] focus:outline-none"
+      className="response-inspector flex h-72 min-w-0 shrink-0 flex-col border-t border-[var(--pp-border)] bg-[var(--pp-surface)] focus:outline-none"
     >
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--pp-border)] px-4 py-2">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
@@ -622,7 +622,7 @@ export function ResponseInspector({ heightPx, onDebug }: { heightPx?: number; on
                       type="button"
                       title="Collapse nested objects"
                       onClick={() => setCollapseTrigger((prev) => ({ version: prev.version + 1, collapsed: true }))}
-                      className="inline-flex items-center gap-1 rounded border border-[var(--pp-border)] px-2 py-0.5 text-[11px] text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)] hover:text-[var(--pp-text)]"
+                      className="inline-flex items-center gap-1 rounded border border-[var(--pp-border)] px-2 py-0.5 text-xs text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)] hover:text-[var(--pp-text)]"
                     >
                       <ChevronsDownUp className="h-3 w-3" /> Collapse
                     </button>
@@ -630,7 +630,7 @@ export function ResponseInspector({ heightPx, onDebug }: { heightPx?: number; on
                       type="button"
                       title="Expand all objects"
                       onClick={() => setCollapseTrigger((prev) => ({ version: prev.version + 1, collapsed: false }))}
-                      className="inline-flex items-center gap-1 rounded border border-[var(--pp-border)] px-2 py-0.5 text-[11px] text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)] hover:text-[var(--pp-text)]"
+                      className="inline-flex items-center gap-1 rounded border border-[var(--pp-border)] px-2 py-0.5 text-xs text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)] hover:text-[var(--pp-text)]"
                     >
                       <ChevronsUpDown className="h-3 w-3" /> Expand
                     </button>
@@ -638,7 +638,7 @@ export function ResponseInspector({ heightPx, onDebug }: { heightPx?: number; on
                       type="button"
                       title="Toggle 2-space / 4-space indent alignment"
                       onClick={() => setIndentSize((prev) => (prev === 2 ? 4 : 2))}
-                      className="rounded border border-[var(--pp-border)] px-2 py-0.5 font-mono text-[11px] text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)] hover:text-[var(--pp-text)]"
+                      className="rounded border border-[var(--pp-border)] px-2 py-0.5 font-mono text-xs text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)] hover:text-[var(--pp-text)]"
                     >
                       {indentSize}sp
                     </button>
@@ -651,7 +651,7 @@ export function ResponseInspector({ heightPx, onDebug }: { heightPx?: number; on
                       type="button"
                       title="Toggle line wrapping"
                       onClick={() => setWrapLines((prev) => !prev)}
-                      className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] ${
+                      className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-xs ${
                         wrapLines
                           ? 'border-[var(--pp-accent)]/50 bg-[var(--pp-accent)]/10 text-[var(--pp-text)]'
                           : 'border-[var(--pp-border)] text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]'
@@ -666,7 +666,7 @@ export function ResponseInspector({ heightPx, onDebug }: { heightPx?: number; on
                         setFindOpen((prev) => !prev);
                         requestAnimationFrame(() => findInputRef.current?.focus());
                       }}
-                      className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] ${
+                      className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-xs ${
                         findOpen
                           ? 'border-[var(--pp-accent)]/50 bg-[var(--pp-accent)]/10 text-[var(--pp-text)]'
                           : 'border-[var(--pp-border)] text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]'
@@ -727,7 +727,7 @@ export function ResponseInspector({ heightPx, onDebug }: { heightPx?: number; on
                   placeholder="Filter JSON path (e.g. data.items[0].name)"
                   value={jsonFilter}
                   onChange={(e) => setJsonFilter(e.target.value)}
-                  className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2.5 py-1 font-mono text-[11px] text-[var(--pp-text)]"
+                  className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2.5 py-1 font-mono text-xs text-[var(--pp-text)]"
                 />
               ) : null}
               {findOpen ? (
@@ -752,9 +752,9 @@ export function ResponseInspector({ heightPx, onDebug }: { heightPx?: number; on
                         setFindOpen(false);
                       }
                     }}
-                    className="min-w-0 flex-1 bg-transparent font-mono text-[11px] text-[var(--pp-text)] placeholder:text-[var(--pp-text-muted)] focus:outline-none"
+                    className="min-w-0 flex-1 bg-transparent font-mono text-xs text-[var(--pp-text)] placeholder:text-[var(--pp-text-muted)] focus:outline-none"
                   />
-                  <span className="font-mono text-[11px] text-[var(--pp-text-muted)] tabular-nums">
+                  <span className="font-mono text-xs text-[var(--pp-text-muted)] tabular-nums">
                     {findQuery.trim()
                       ? findMatches.total > 0
                         ? `${(findMatchIdx % findMatches.total) + 1} / ${findMatches.total}`
@@ -938,7 +938,7 @@ export function ResponseInspector({ heightPx, onDebug }: { heightPx?: number; on
                 <div key={`${a.name}-${i}`} className="flex items-start justify-between rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] p-2">
                   <div>
                     <div className="font-medium text-[var(--pp-text)]">{a.name}</div>
-                    {a.error ? <div className="mt-0.5 font-mono text-[11px] text-[var(--pp-danger)]">{a.error}</div> : null}
+                    {a.error ? <div className="mt-0.5 font-mono text-xs text-[var(--pp-danger)]">{a.error}</div> : null}
                   </div>
                   <Badge tone={a.passed ? 'success' : 'danger'}>{a.passed ? 'PASS' : 'FAIL'}</Badge>
                 </div>
@@ -1090,7 +1090,7 @@ export function ResponseInspector({ heightPx, onDebug }: { heightPx?: number; on
               value={contractSchema}
               onChange={(e) => setContractSchema(e.target.value)}
               placeholder='{"type":"object","required":["id"],"properties":{"id":{"type":"integer"}}}'
-              className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] p-2 font-mono text-[11px] text-[var(--pp-text)]"
+              className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] p-2 font-mono text-xs text-[var(--pp-text)]"
             />
             {(() => {
               const check = validateResponseContract(res, {
@@ -1107,7 +1107,7 @@ export function ResponseInspector({ heightPx, onDebug }: { heightPx?: number; on
                     {check.status === 'passed' ? <span className="text-[var(--pp-success)]">Response matches contract.</span> : null}
                   </div>
                   {check.issues.map((iss, i) => (
-                    <div key={i} className="font-mono text-[11px] text-[var(--pp-danger)]">
+                    <div key={i} className="font-mono text-xs text-[var(--pp-danger)]">
                       {iss.path}: {iss.message}
                     </div>
                   ))}
@@ -1145,7 +1145,7 @@ export function ResponseInspector({ heightPx, onDebug }: { heightPx?: number; on
                         return drifts.map((d, i) => (
                           <div
                             key={i}
-                            className={`font-mono text-[11px] ${
+                            className={`font-mono text-xs ${
                               d.kind === 'breaking' ? 'text-[var(--pp-danger)]' : 'text-sky-600 dark:text-sky-400'
                             }`}
                           >
@@ -1163,7 +1163,7 @@ export function ResponseInspector({ heightPx, onDebug }: { heightPx?: number; on
           <div className="space-y-3 text-xs">
             <div className="rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] p-3 space-y-2">
               <div className="font-semibold text-[var(--pp-text)]">Network Timing Waterfall</div>
-              <div className="grid grid-cols-5 gap-2 font-mono text-[11px]">
+              <div className="grid grid-cols-5 gap-2 font-mono text-xs">
                 {[
                   ['DNS', res.timings.dnsMs, 'bg-sky-500'],
                   ['TCP', res.timings.connectMs, 'bg-indigo-500'],
@@ -1175,7 +1175,7 @@ export function ResponseInspector({ heightPx, onDebug }: { heightPx?: number; on
                   const pct = res.timings.totalMs > 0 ? Math.min(100, Math.round((num / res.timings.totalMs) * 100)) : 0;
                   return (
                     <div key={String(label)} className="rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] p-2">
-                      <div className="flex justify-between text-[10px] text-[var(--pp-text-muted)]">
+                      <div className="flex justify-between text-xs text-[var(--pp-text-muted)]">
                         <span>{label}</span>
                         <span>{val !== null ? `${num.toFixed(1)} ms` : '—'}</span>
                       </div>
@@ -1328,7 +1328,7 @@ export function ResponseInspector({ heightPx, onDebug }: { heightPx?: number; on
                       </Button>
                     </div>
                   </div>
-                  {promoteNote ? <p className="text-[11px] text-[var(--pp-success)]">{promoteNote}</p> : null}
+                  {promoteNote ? <p className="text-xs text-[var(--pp-success)]">{promoteNote}</p> : null}
                 </>
               );
             })()}
@@ -1446,7 +1446,7 @@ export function ResponseInspector({ heightPx, onDebug }: { heightPx?: number; on
                       </div>
                     </div>
                     {exBody ? (
-                      <pre className="mt-1 max-h-24 overflow-auto font-mono text-[11px] text-[var(--pp-text-muted)]">
+                      <pre className="mt-1 max-h-24 overflow-auto font-mono text-xs text-[var(--pp-text-muted)]">
                         {exBody}
                       </pre>
                     ) : null}

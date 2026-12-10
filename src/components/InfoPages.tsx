@@ -365,7 +365,7 @@ export function InfoPages({ page, variant = 'app', onNavigate, onClose }: InfoPa
     <main
       aria-label={`${page} page`}
       className={`flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-10 ${
-        isWebsite ? 'bg-[#101321] text-[#F0F2FA]' : 'bg-[var(--pp-bg)]'
+        isWebsite ? 'bg-[#101321] text-[#f0f2fa]' : 'bg-[var(--pp-bg)]'
       }`}
     >
       <div className="mx-auto w-full max-w-4xl space-y-6">
@@ -406,14 +406,14 @@ export function InfoPages({ page, variant = 'app', onNavigate, onClose }: InfoPa
             <div
               className={`rounded-xl border p-4 text-xs ${
                 isWebsite
-                  ? 'border-[#5145CD]/40 bg-[#302A52]/50 text-[#F0F2FA]'
+                  ? 'border-[#984b34]/40 bg-[#523a2a]/50 text-[#f0f2fa]'
                   : 'border-[var(--pp-border)] bg-[var(--pp-surface)] text-[var(--pp-text)]'
               }`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <span className="font-semibold">17 Core, Pro &amp; Enterprise Features — 100% Free</span>
-                  <p className={`m-0 mt-1 text-xs ${isWebsite ? 'text-[#A8B0C6]' : 'text-[var(--pp-text-muted)]'}`}>
+                  <p className={`m-0 mt-1 text-xs ${isWebsite ? 'text-[#a8b0c6]' : 'text-[var(--pp-text-muted)]'}`}>
                     Capabilities that normally require paid seats elsewhere—load testing, visual flows,
                     chaos mocks, secret scanning, Vault sync, governance linting, and live docs—are
                     all included out of the box in SilkKite.
@@ -428,7 +428,7 @@ export function InfoPages({ page, variant = 'app', onNavigate, onClose }: InfoPa
                     href={`#cat-${s.category.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
                     className={`rounded-md border px-2.5 py-1 text-[11px] font-medium no-underline transition-colors ${
                       isWebsite
-                        ? 'border-[#30364C] bg-[#171B2C] text-[#C1BBFF] hover:border-[#A49BFF]'
+                        ? 'border-[#30364c] bg-[#171b2c] text-[#e9dbd1] hover:border-[#decabc]'
                         : 'border-[var(--pp-border)] bg-[var(--pp-surface-elevated)] text-[var(--pp-text)]'
                     }`}
                   >
@@ -482,7 +482,7 @@ export function InfoPages({ page, variant = 'app', onNavigate, onClose }: InfoPa
                       >
                         <div
                           className={`mb-1 text-[11px] font-semibold uppercase tracking-wide ${
-                            isWebsite ? 'text-[#5EEAD4]' : 'text-[var(--sk-teal)]'
+                            isWebsite ? 'text-[#5eead4]' : 'text-[var(--sk-teal)]'
                           }`}
                         >
                           How to use

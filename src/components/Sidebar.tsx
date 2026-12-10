@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Collection, Environment, Folder, RequestDefinition, RunResult } from '../contracts/index.js';
 import { Badge, Button, StatusState, methodTone } from '../ui/index.js';
-import { ArrowRightLeft, Bookmark, ChevronDown, ChevronRight, Copy, Download, Folder as FolderIcon, FolderKanban, FolderOpen, FolderPlus, GitMerge, Layers, Link2, Pencil, Play, Plus, SlidersHorizontal, Trash2, Upload, X } from 'lucide-react';
+import { ArrowRightLeft, Bookmark, ChevronDown, ChevronRight, Copy, Download, Folder as FolderIcon, FolderKanban, FolderOpen, FolderPlus, GitMerge, Layers, Link2, MoreHorizontal, Pencil, Play, Plus, SlidersHorizontal, Trash2, Upload, X } from 'lucide-react';
 import { postpeckerApi } from '../api/client.js';
 import { useAppStore } from '../store/useAppStore.js';
 import { uiAlert, uiConfirm, uiConfirmWithTypedName, uiPrompt } from './DialogModal.js';
@@ -522,7 +522,7 @@ export function Sidebar({
                   setDragItem(null);
                   setDropTarget(null);
                 }}
-                className={`group relative flex h-7 items-center justify-between rounded px-1.5 text-xs transition-colors ${
+                className={`sidebar-tree-row group relative flex min-h-8 items-center justify-between rounded px-1.5 text-xs transition-colors ${
                   dropTarget?.kind === 'folder' && dropTarget.id === folder.id
                     ? 'bg-[var(--pp-accent)]/15 ring-1 ring-[var(--pp-accent)]'
                     : 'hover:bg-[var(--pp-surface-elevated)]'
@@ -545,7 +545,7 @@ export function Sidebar({
                     <FolderIcon className="h-3.5 w-3.5 shrink-0 text-[var(--pp-text-muted)]" />
                   )}
                   <span className="truncate">{folder.name}</span>
-                  <span className="shrink-0 rounded bg-[var(--pp-surface-elevated)] px-1 text-[11px] font-normal text-[var(--pp-text-muted)]">
+                  <span className="shrink-0 rounded bg-[var(--pp-surface-elevated)] px-1 text-xs font-normal text-[var(--pp-text-muted)]">
                     {folderItemCount}
                   </span>
                 </button>
@@ -653,8 +653,8 @@ export function Sidebar({
                   setDragItem(null);
                   setDropTarget(null);
                 }}
-                className={`group relative flex h-7 items-center justify-between rounded px-1.5 text-xs transition-colors ${activeTabId === req.id
-                    ? 'border-l-2 border-[var(--pp-accent)] bg-[var(--pp-accent)]/12 font-medium'
+                className={`sidebar-tree-row group relative flex min-h-8 items-center justify-between rounded px-1.5 text-xs transition-colors ${activeTabId === req.id
+                    ? 'bg-[var(--sk-selected)] font-medium'
                     : 'hover:bg-[var(--pp-surface-elevated)]'
                   } ${dropTarget?.id === `req:${req.id}` ? 'border-t-2 border-[var(--pp-accent)]' : ''} ${canEditWorkspace ? 'cursor-grab active:cursor-grabbing' : ''}`}
               >
@@ -675,7 +675,7 @@ export function Sidebar({
                   onClick={() => openRequestTab(req)}
                   className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
                 >
-                  <Badge tone={methodTone(req.method)} className="w-11 shrink-0 justify-center font-mono text-[11px]">
+                  <Badge tone={methodTone(req.method)} className="w-11 shrink-0 justify-center font-mono text-xs">
                     {req.method}
                   </Badge>
                   <span className="truncate text-[var(--pp-text)]">{req.name}</span>
@@ -772,10 +772,10 @@ export function Sidebar({
                             finishedAt: now,
                           });
                         }}
-                        className="flex w-full items-center gap-1.5 rounded px-1.5 py-0.5 text-left text-[11px] text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)] hover:text-[var(--pp-text)]"
+                        className="flex w-full items-center gap-1.5 rounded px-1.5 py-0.5 text-left text-xs text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)] hover:text-[var(--pp-text)]"
                       >
                         <Bookmark className="h-3 w-3 shrink-0 text-[var(--sk-teal)]" />
-                        <Badge tone={ex.statusCode < 400 ? 'success' : 'danger'} className="shrink-0 font-mono text-[9px]">
+                        <Badge tone={ex.statusCode < 400 ? 'success' : 'danger'} className="shrink-0 font-mono text-xs">
                           {ex.statusCode}
                         </Badge>
                         <span className="truncate">{ex.name}</span>
@@ -798,7 +798,7 @@ export function Sidebar({
       className={`flex w-72 shrink-0 flex-col ${sidebarPosition === 'right' ? 'border-l' : 'border-r'} border-[var(--pp-border)] bg-[var(--pp-surface)]`}
     >
       {sidebarTab === 'collections' ? (
-        <div className="flex items-center justify-between gap-2 border-b border-[var(--pp-border)] px-3 py-2">
+        <div className="flex flex-col items-stretch gap-3 border-b border-[var(--pp-border)] px-3 py-3">
           <div className="flex min-w-0 items-center gap-1.5">
             <Layers className="h-3.5 w-3.5 shrink-0 text-[var(--pp-text-muted)]" />
             <span className="truncate text-xs font-semibold text-[var(--pp-text)]">{workspaceName}</span>
@@ -999,16 +999,18 @@ export function Sidebar({
                             >
                               {col.name}
                               {Boolean(col.isJoined) || col.workspaceId !== activeWorkspaceId ? (
-                                <Badge tone="info" className="ml-1.5 text-[9px]">
+                                <Badge tone="info" className="ml-1.5 text-xs">
                                   View Only
                                 </Badge>
                               ) : null}
                             </button>
-                            <span className="shrink-0 rounded-full bg-[var(--pp-surface-elevated)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--pp-text-muted)]">
+                            <span className="shrink-0 rounded-full bg-[var(--pp-surface-elevated)] px-1.5 py-0.5 text-xs font-medium text-[var(--pp-text-muted)]">
                               {requests.filter((r) => r.collectionId === col.id).length}
                             </span>
                           </div>
-                          <div className="flex shrink-0 items-center gap-1">
+                          <details className="relative shrink-0">
+                            <summary aria-label={`Actions for ${col.name}`} className="cursor-pointer list-none rounded p-1.5 text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)]"><MoreHorizontal className="h-4 w-4" /></summary>
+                            <div className="collection-actions absolute right-0 top-full z-30 mt-1 w-56 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-surface)] p-2 shadow-xl">
                             {canEditWorkspace && !(Boolean(col.isJoined) || col.workspaceId !== activeWorkspaceId) ? (
                               <>
                                 <button
@@ -1030,7 +1032,7 @@ export function Sidebar({
                                   }}
                                   className="rounded p-1 text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)]"
                                 >
-                                  <FolderPlus className="h-3.5 w-3.5" />
+                                  <FolderPlus className="h-3.5 w-3.5" /><span>Add folder</span>
                                 </button>
                                 <button
                                   type="button"
@@ -1038,7 +1040,7 @@ export function Sidebar({
                                   onClick={() => openNewRequestDialog(col.id, null)}
                                   className="rounded p-1 text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)]"
                                 >
-                                  <Plus className="h-3.5 w-3.5" />
+                                  <Plus className="h-3.5 w-3.5" /><span>Add request</span>
                                 </button>
                               </>
                             ) : null}
@@ -1048,7 +1050,7 @@ export function Sidebar({
                               onClick={() => setRunnerCollectionId(col.id)}
                               className="rounded p-1 text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)]"
                             >
-                              <Play className="h-3.5 w-3.5" />
+                              <Play className="h-3.5 w-3.5" /><span>Run collection</span>
                             </button>
                             {canEditWorkspace && !(Boolean(col.isJoined) || col.workspaceId !== activeWorkspaceId) ? (
                               <>
@@ -1058,7 +1060,7 @@ export function Sidebar({
                                   onClick={() => openCollectionTab(col.id)}
                                   className="rounded p-1 text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)]"
                                 >
-                                  <SlidersHorizontal className="h-3.5 w-3.5" />
+                                  <SlidersHorizontal className="h-3.5 w-3.5" /><span>Collection settings</span>
                                 </button>
                                 <button
                                   type="button"
@@ -1069,7 +1071,7 @@ export function Sidebar({
                                   }}
                                   className="rounded p-1 text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)]"
                                 >
-                                  <Pencil className="h-3.5 w-3.5" />
+                                  <Pencil className="h-3.5 w-3.5" /><span>Rename collection</span>
                                 </button>
                               </>
                             ) : null}
@@ -1079,7 +1081,7 @@ export function Sidebar({
                               onClick={() => handleExportCollection(col.id, col.name)}
                               className="rounded p-1 text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)]"
                             >
-                              <Download className="h-3.5 w-3.5" />
+                              <Download className="h-3.5 w-3.5" /><span>Export collection</span>
                             </button>
                             {Boolean(col.isJoined) || col.workspaceId !== activeWorkspaceId ? (
                               <button
@@ -1098,7 +1100,7 @@ export function Sidebar({
                                     leaveColMutation.mutate(col.id);
                                   }
                                 }}
-                                className="rounded px-1.5 py-0.5 text-[11px] font-medium text-[var(--pp-danger)] hover:bg-rose-500/15 dark:text-[var(--pp-danger)]"
+                                className="rounded px-1.5 py-0.5 text-xs font-medium text-[var(--pp-danger)] hover:bg-rose-500/15 dark:text-[var(--pp-danger)]"
                               >
                                 Remove
                               </button>
@@ -1119,10 +1121,11 @@ export function Sidebar({
                                 }}
                                 className="rounded p-1 text-[var(--pp-danger)] hover:bg-rose-500/15"
                               >
-                                <Trash2 className="h-3.5 w-3.5" />
+                                <Trash2 className="h-3.5 w-3.5" /><span>Delete collection</span>
                               </button>
                             )}
-                          </div>
+                            </div>
+                          </details>
                         </div>
                         {isOpen ? renderFolderBranch(col.id, null, 0) : null}
                       </div>
@@ -1213,7 +1216,7 @@ export function Sidebar({
                       <Button
                         size="sm"
                         variant="ghost"
-                        className="shrink-0 whitespace-nowrap !px-1.5 !py-0.5 text-[11px]"
+                        className="shrink-0 whitespace-nowrap !px-1.5 !py-0.5 text-xs"
                         title="Bulk edit or paste all variables (.env / JSON)"
                         onClick={() => {
                           setBulkEnvError(null);
@@ -1231,7 +1234,7 @@ export function Sidebar({
                       <Button
                         size="sm"
                         variant="ghost"
-                        className="shrink-0 whitespace-nowrap !px-1.5 !py-0.5 text-[11px]"
+                        className="shrink-0 whitespace-nowrap !px-1.5 !py-0.5 text-xs"
                         onClick={async () => {
                           const key = await uiPrompt('Variable key');
                           if (!key?.trim()) return;
@@ -1274,7 +1277,7 @@ export function Sidebar({
                   </div>
                   <div className="space-y-1">
                     {env.variables.map((v, vIdx) => (
-                      <div key={v.id} className="flex items-center justify-between gap-1.5 font-mono text-[11px]">
+                      <div key={v.id} className="flex items-center justify-between gap-1.5 font-mono text-xs">
                         <input
                           type="checkbox"
                           checked={v.enabled}
@@ -1335,7 +1338,7 @@ export function Sidebar({
             <span className="block text-xs font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">
               Run History (Redacted)
             </span>
-            <p className="text-[11px] text-[var(--pp-text-muted)]">
+            <p className="text-xs text-[var(--pp-text-muted)]">
               Select two runs to compare status, latency, and body diff.
             </p>
             {diffSelection.length === 2 ? (() => {
@@ -1344,7 +1347,7 @@ export function Sidebar({
               if (!a || !b) return null;
               const latencyDelta = Math.round(b.timings.totalMs - a.timings.totalMs);
               return (
-                <div className="space-y-1.5 rounded border border-[var(--pp-accent)] bg-[var(--pp-bg)] p-2 text-[11px]">
+                <div className="space-y-1.5 rounded border border-[var(--pp-accent)] bg-[var(--pp-bg)] p-2 text-xs">
                   <div className="flex items-center justify-between font-semibold text-[var(--pp-text)]">
                     <span>Response Diff</span>
                     <button type="button" onClick={() => setDiffSelection([])} className="text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]">
@@ -1361,7 +1364,7 @@ export function Sidebar({
                     Size: {a.byteCount} B → {b.byteCount} B
                   </div>
                   {(a.bodyText || b.bodyText) ? (
-                    <div className="max-h-32 overflow-auto rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] p-1.5 font-mono text-[11px]">
+                    <div className="max-h-32 overflow-auto rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] p-1.5 font-mono text-xs">
                       {(() => {
                         const linesA = (a.bodyText ?? '').split('\n');
                         const linesB = (b.bodyText ?? '').split('\n');
@@ -1417,7 +1420,7 @@ export function Sidebar({
                         <Badge tone={methodTone(item.redactedRequest?.method ?? 'GET')}>
                           {item.redactedRequest?.method ?? 'GET'}
                         </Badge>
-                        <span className="font-mono text-[11px] text-[var(--pp-text-muted)]">
+                        <span className="font-mono text-xs text-[var(--pp-text-muted)]">
                           {Math.round(item.timings.totalMs)}ms
                         </span>
                         <Badge
@@ -1441,12 +1444,12 @@ export function Sidebar({
                               : [...prev.slice(-1), item.runId],
                           )
                         }
-                        className="rounded border border-[var(--pp-border)] px-1.5 py-0.5 text-[11px] text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]"
+                        className="rounded border border-[var(--pp-border)] px-1.5 py-0.5 text-xs text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]"
                       >
                         {isSelected ? '✓' : 'Diff'}
                       </button>
                     </div>
-                    <div className="mt-1 truncate font-mono text-[11px] text-[var(--pp-text-muted)]">
+                    <div className="mt-1 truncate font-mono text-xs text-[var(--pp-text-muted)]">
                       {item.redactedRequest?.url ?? ''}
                     </div>
                   </div>
@@ -1513,24 +1516,24 @@ export function Sidebar({
                 .join(' ');
               return (
                 <div className="space-y-2 rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] p-2.5">
-                  <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-[var(--pp-text-muted)]">
                     Uptime &amp; Latency Trend
                   </div>
-                  <div className="grid grid-cols-2 gap-1.5 font-mono text-[11px]">
+                  <div className="grid grid-cols-2 gap-1.5 font-mono text-xs">
                     <div className="rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1">
-                      <div className="text-[9px] text-[var(--pp-text-muted)]">Uptime</div>
+                      <div className="text-xs text-[var(--pp-text-muted)]">Uptime</div>
                       <div className="font-semibold text-[var(--pp-success)]">{uptimePct}%</div>
                     </div>
                     <div className="rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1">
-                      <div className="text-[9px] text-[var(--pp-text-muted)]">Error Rate</div>
+                      <div className="text-xs text-[var(--pp-text-muted)]">Error Rate</div>
                       <div className={`font-semibold ${errRate > 0 ? 'text-[var(--pp-danger)]' : 'text-[var(--pp-text)]'}`}>{errRate}%</div>
                     </div>
                     <div className="rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1">
-                      <div className="text-[9px] text-[var(--pp-text-muted)]">Avg Latency</div>
+                      <div className="text-xs text-[var(--pp-text-muted)]">Avg Latency</div>
                       <div className="font-semibold text-[var(--pp-text)]">{avgMs.toFixed(0)} ms</div>
                     </div>
                     <div className="rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1">
-                      <div className="text-[9px] text-[var(--pp-text-muted)]">p95 Latency</div>
+                      <div className="text-xs text-[var(--pp-text-muted)]">p95 Latency</div>
                       <div className="font-semibold text-[var(--pp-warning)]">{p95Ms.toFixed(0)} ms</div>
                     </div>
                   </div>
@@ -1563,7 +1566,7 @@ export function Sidebar({
                       {mon.running ? 'running' : mon.lastStatus ?? 'scheduled'}
                     </Badge>
                   </div>
-                  <div className="text-[11px] text-[var(--pp-text-muted)]">
+                  <div className="text-xs text-[var(--pp-text-muted)]">
                     Every {mon.intervalMinutes}m {mon.lastRunAt ? `· Last: ${new Date(mon.lastRunAt).toLocaleString()}` : ''}
                     {mon.nextRunAt ? <p>Next: {new Date(mon.nextRunAt).toLocaleString()}</p> : null}
                     {mon.lastAlertStatus ? <p>Alert: {mon.lastAlertStatus}</p> : null}
@@ -1593,13 +1596,13 @@ export function Sidebar({
                 Logs ({mockLogsQuery.data?.items.length ?? 0})
               </Button>
             </div>
-            <p className="text-[11px] text-[var(--pp-text-muted)]">
+            <p className="text-xs text-[var(--pp-text-muted)]">
               Saved examples serve at <code>/api/v1/mock/{activeWorkspaceId}/&lt;path&gt;</code>. Add <code>?__stateful=true</code> for stateful CRUD mocks.
             </p>
             {(mockLogsQuery.data?.items ?? []).length > 0 ? (
               <div className="max-h-28 space-y-1 overflow-y-auto rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] p-2">
                 {mockLogsQuery.data?.items.slice(0, 8).map((log) => (
-                  <div key={log.id} className="flex items-center justify-between font-mono text-[11px]">
+                  <div key={log.id} className="flex items-center justify-between font-mono text-xs">
                     <span className="truncate text-[var(--pp-text)]">
                       {log.method} {log.path} {log.stateful ? '(stateful)' : ''}
                     </span>
@@ -1636,7 +1639,7 @@ export function Sidebar({
                       </Button>
                     </div>
                     <div className="truncate font-medium text-[var(--pp-text)]">{r.name}</div>
-                    <div className="truncate font-mono text-[11px] text-[var(--pp-text-muted)]">{mockUrl}</div>
+                    <div className="truncate font-mono text-xs text-[var(--pp-text-muted)]">{mockUrl}</div>
                   </div>
                 );
               })
@@ -1796,7 +1799,7 @@ export function Sidebar({
                 <h2 className="m-0 text-sm font-bold text-[var(--pp-text)]">
                   Bulk Add / Edit Variables — {bulkEnvTarget.name}
                 </h2>
-                <p className="m-0 mt-0.5 text-[11px] text-[var(--pp-text-muted)]">
+                <p className="m-0 mt-0.5 text-xs text-[var(--pp-text-muted)]">
                   Paste <code className="font-mono">KEY=VALUE</code> lines (.env format) or a JSON object to add/update all variables at once.
                 </p>
               </div>
@@ -1937,7 +1940,7 @@ export function Sidebar({
                   <option value="openapi-3">OpenAPI 3.0 JSON (.openapi.json)</option>
                 </select>
               </label>
-              <div className="rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2 text-[11px] text-[var(--pp-text-muted)]">
+              <div className="rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2 text-xs text-[var(--pp-text-muted)]">
                 {exportFormat === 'postpecker-native'
                   ? 'Preserves folders, auth, scripts, variables, and saved examples.'
                   : exportFormat === 'postman-v2.1'

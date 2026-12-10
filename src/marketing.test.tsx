@@ -38,7 +38,7 @@ describe('public website and crawlable page contracts', () => {
       expect(html).toContain('href="/home?auth=register"');
       expect(html).toContain('href="/features"');
       expect(html.length).toBeGreaterThan(7000);
-      expect(getPageSeo(path).indexable).toBe(true);
+      expect(getPageSeo(path).indexable).toBe(!['/privacy', '/terms'].includes(path));
     }
   });
 
@@ -92,6 +92,11 @@ describe('public website and crawlable page contracts', () => {
       expect(head).toContain('name="description"');
       expect(head).toContain('property="og:image"');
       expect(head).toContain('name="twitter:card"');
+      if (!seo.indexable) {
+        expect(head).toContain('noindex,follow');
+        expect(head).not.toContain('rel="canonical"');
+        continue;
+      }
       expect(head).toContain('rel="canonical"');
       const structured = JSON.parse(head.match(/<script type="application\/ld\+json">(.*?)<\/script>/)![1]!);
       expect(structured['@context']).toBe('https://schema.org');
@@ -108,7 +113,7 @@ describe('public website and crawlable page contracts', () => {
       expect(renderSeoHead(path)).not.toContain('rel="canonical"');
       expect(sitemapXml()).not.toContain(`<loc>https://silkkite.arogio.com${path}</loc>`);
     }
-    expect(sitemapXml().match(/<url>/g)).toHaveLength(7);
+    expect(sitemapXml().match(/<url>/g)).toHaveLength(Object.keys(PUBLIC_PAGES).filter((path) => getPageSeo(path).indexable).length);
     expect(robotsTxt()).toContain('Sitemap: https://silkkite.arogio.com/sitemap.xml');
     expect(robotsTxt()).not.toContain('Disallow: /assets');
     expect(normalizePath('/features/')).toBe('/features');
@@ -124,6 +129,20 @@ describe('public website and crawlable page contracts', () => {
     }
     // Crawlers must be able to fetch the login page to discover its noindex rules.
     expect(robotsTxt()).not.toContain('Disallow: /admin');
+  });
+
+  it('links company pages and keeps unapproved legal drafts out of indexing', () => {
+    for (const path of ['/about', '/contact', '/privacy', '/terms']) {
+      const html = renderToString(<MarketingSite path={path} />);
+      expect(html).toContain('aria-label="Company and policies"');
+      expect(html).toContain(`href="${path}"`);
+      expect(html).not.toContain('This route');
+      if (path === '/privacy' || path === '/terms') {
+        expect(html).toContain('Draft for review');
+        expect(renderSeoHead(path)).toContain('noindex,follow');
+        expect(sitemapXml()).not.toContain(`<loc>https://silkkite.arogio.com${path}</loc>`);
+      }
+    }
   });
 
   it('validates deployment origins and supports a different self-hosted canonical origin', () => {

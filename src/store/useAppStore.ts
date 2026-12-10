@@ -22,9 +22,12 @@ function loadStoredGlobals(): Record<string, VariableEntry[]> {
 const initialSidebarOwner = recoveryOwnerFromToken(getSessionToken());
 const initialSidebarPreferences = loadSidebarPreferences(initialSidebarOwner);
 
-function cacheSidebarState(state: Pick<AppState, 'sidebarPreferencesOwnerId' | 'sidebarPosition' | 'sidebarExpandedByWorkspace' | 'sidebarPendingPreferences'>) {
+function cacheSidebarState(state: Pick<AppState, 'sidebarPreferencesOwnerId' | 'sidebarPosition' | 'sidebarExpandedByWorkspace' | 'sidebarPendingPreferences' | 'themePreference' | 'density' | 'responseLayout'>) {
   persistSidebarPreferences(state.sidebarPreferencesOwnerId, {
     position: state.sidebarPosition,
+    theme: state.themePreference,
+    density: state.density,
+    responseLayout: state.responseLayout,
     expandedByWorkspace: state.sidebarExpandedByWorkspace,
   }, state.sidebarPendingPreferences);
 }
@@ -194,6 +197,10 @@ export interface ConsoleLogEntry {
 interface AppState {
   theme: 'light' | 'dark';
   themePreference: ThemePreference;
+  density: SidebarPreferences['density'];
+  responseLayout: SidebarPreferences['responseLayout'];
+  setDensity: (density: SidebarPreferences['density']) => void;
+  setResponseLayout: (layout: SidebarPreferences['responseLayout']) => void;
   sessionToken: string | null;
   setAuthToken: (token: string | null) => void;
   userRole: string | null;
@@ -282,8 +289,9 @@ interface AppState {
 }
 
 export const useAppStore = create<AppState>((set) => {
-  const initialPref = loadThemePreference();
+  const initialPref = initialSidebarOwner ? initialSidebarPreferences.preferences.theme : loadThemePreference();
   const initialResolved = resolveTheme(initialPref);
+  applyThemeToDocument(initialResolved, initialPref);
   const initialTabs = loadStoredTabs();
   const initialWorkspaceId = loadStoredActiveWorkspaceId();
   if (typeof window !== 'undefined' && window.matchMedia) {
@@ -301,6 +309,8 @@ export const useAppStore = create<AppState>((set) => {
   return {
     theme: initialResolved,
     themePreference: initialPref,
+    density: initialSidebarPreferences.preferences.density,
+    responseLayout: initialSidebarPreferences.preferences.responseLayout,
     sessionToken: getSessionToken(),
     setAuthToken: (token) => {
       const changed = token !== getSessionToken() || token === null;
@@ -317,7 +327,8 @@ export const useAppStore = create<AppState>((set) => {
       persistStoredTabs([], null, [], null);
       const owner = recoveryOwnerFromToken(token);
       const cachedSidebar = loadSidebarPreferences(owner);
-      set({ sidebarPreferencesOwnerId: owner, sidebarPosition: cachedSidebar.preferences.position,
+      applyThemeToDocument(resolveTheme(cachedSidebar.preferences.theme), cachedSidebar.preferences.theme);
+      set({ themePreference: cachedSidebar.preferences.theme, theme: resolveTheme(cachedSidebar.preferences.theme), density: cachedSidebar.preferences.density, responseLayout: cachedSidebar.preferences.responseLayout, sidebarPreferencesOwnerId: owner, sidebarPosition: cachedSidebar.preferences.position,
         sidebarExpandedByWorkspace: cachedSidebar.preferences.expandedByWorkspace, sidebarPendingPreferences: cachedSidebar.pending,
         sessionToken: token, userRole: null, openTabs: [], activeTabId: null,
         openCollectionTabs: [], activeCollectionTabId: null, activeEnvironmentId: null,
@@ -340,14 +351,16 @@ export const useAppStore = create<AppState>((set) => {
     setSidebarPreferencesOwner: (owner) => set((state) => {
       if (owner === state.sidebarPreferencesOwnerId) return state;
       const cached = loadSidebarPreferences(owner);
-      return { sidebarPreferencesOwnerId: owner, sidebarPosition: cached.preferences.position,
+      applyThemeToDocument(resolveTheme(cached.preferences.theme), cached.preferences.theme);
+      return { themePreference: cached.preferences.theme, theme: resolveTheme(cached.preferences.theme), density: cached.preferences.density, responseLayout: cached.preferences.responseLayout, sidebarPreferencesOwnerId: owner, sidebarPosition: cached.preferences.position,
         sidebarExpandedByWorkspace: cached.preferences.expandedByWorkspace, sidebarPendingPreferences: cached.pending };
     }),
     applySidebarPreferences: (owner, preferences, sent) => set((state) => {
       if (owner !== state.sidebarPreferencesOwnerId) return state;
       const sidebarPendingPreferences = sent ? acknowledgeSidebarChanges(state.sidebarPendingPreferences, sent) : state.sidebarPendingPreferences;
       const merged = mergeSidebarPreferences(preferences, sidebarPendingPreferences);
-      const next = { sidebarPosition: merged.position, sidebarExpandedByWorkspace: merged.expandedByWorkspace, sidebarPendingPreferences };
+      applyThemeToDocument(resolveTheme(merged.theme), merged.theme);
+      const next = { themePreference: merged.theme, theme: resolveTheme(merged.theme), density: merged.density, responseLayout: merged.responseLayout, sidebarPosition: merged.position, sidebarExpandedByWorkspace: merged.expandedByWorkspace, sidebarPendingPreferences };
       cacheSidebarState({ ...state, ...next });
       return next;
     }),
@@ -395,19 +408,28 @@ export const useAppStore = create<AppState>((set) => {
     workspaceModalOpen: false,
     activeConflict: null,
 
-    setTheme: (pref) => {
-      const resolved = resolveTheme(pref);
-      applyThemeToDocument(resolved, pref);
-      set({ themePreference: pref, theme: resolved });
+    setTheme: (pref) => set((state) => {
+      const theme = resolveTheme(pref);
+      applyThemeToDocument(theme, pref);
+      const next = { themePreference: pref, theme, sidebarPendingPreferences: { ...state.sidebarPendingPreferences, theme: pref } };
+      cacheSidebarState({ ...state, ...next });
+      return next;
+    }),
+    toggleTheme: () => {
+      const state = useAppStore.getState();
+      const order: ThemePreference[] = ['light', 'dark', 'system'];
+      state.setTheme(order[(order.indexOf(state.themePreference) + 1) % order.length]!);
     },
-    toggleTheme: () =>
-      set((s) => {
-        const order: ThemePreference[] = ['light', 'dark', 'system'];
-        const nextPref = order[(order.indexOf(s.themePreference) + 1) % order.length]!;
-        const resolved = resolveTheme(nextPref);
-        applyThemeToDocument(resolved, nextPref);
-        return { themePreference: nextPref, theme: resolved };
-      }),
+    setDensity: (density) => set((state) => {
+      const next = { density, sidebarPendingPreferences: { ...state.sidebarPendingPreferences, density } };
+      cacheSidebarState({ ...state, ...next });
+      return next;
+    }),
+    setResponseLayout: (responseLayout) => set((state) => {
+      const next = { responseLayout, sidebarPendingPreferences: { ...state.sidebarPendingPreferences, responseLayout } };
+      cacheSidebarState({ ...state, ...next });
+      return next;
+    }),
     setActiveWorkspaceId: (id) =>
       set((state) => {
         persistActiveWorkspaceId(id);

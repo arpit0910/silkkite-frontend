@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://silkkite.arogio.com/</loc></url>
+  <url><loc>https://silkkite.arogio.com/about</loc></url>
+  <url><loc>https://silkkite.arogio.com/contact</loc></url>
   <url><loc>https://silkkite.arogio.com/features</loc></url>
   <url><loc>https://silkkite.arogio.com/api-security-testing</loc></url>
   <url><loc>https://silkkite.arogio.com/api-load-testing</loc></url>

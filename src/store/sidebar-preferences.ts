@@ -21,12 +21,14 @@ export function persistSidebarPreferences(owner: string | null, preferences: Sid
 }
 
 export function hasSidebarChanges(patch: SidebarPreferencesPatch) {
-  return patch.position !== undefined || Object.values(patch.expandedByWorkspace ?? {}).some(items => Object.keys(items).length > 0);
+  return ['position', 'theme', 'density', 'responseLayout'].some(key => patch[key as keyof SidebarPreferencesPatch] !== undefined) || Object.values(patch.expandedByWorkspace ?? {}).some(items => Object.keys(items).length > 0);
 }
 
 export function acknowledgeSidebarChanges(pending: SidebarPreferencesPatch, sent: SidebarPreferencesPatch): SidebarPreferencesPatch {
   const remaining: SidebarPreferencesPatch = {};
-  if (pending.position !== undefined && pending.position !== sent.position) remaining.position = pending.position;
+  for (const key of ['position', 'theme', 'density', 'responseLayout'] as const) {
+    if (pending[key] !== undefined && pending[key] !== sent[key]) Object.assign(remaining, { [key]: pending[key] });
+  }
   for (const [workspaceId, items] of Object.entries(pending.expandedByWorkspace ?? {})) {
     const changes = Object.fromEntries(Object.entries(items).filter(([id, value]) => sent.expandedByWorkspace?.[workspaceId]?.[id] !== value));
     if (Object.keys(changes).length) {

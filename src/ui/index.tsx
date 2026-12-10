@@ -55,7 +55,7 @@ export function Badge({ tone = 'neutral', children, className }: BadgeProps) {
   return (
     <span
       className={clsx(
-        'inline-flex items-center rounded border px-1.5 py-0.5 text-[11px] font-semibold tracking-wide',
+        'inline-flex items-center rounded border px-1.5 py-0.5 text-xs font-semibold tracking-wide',
         toneStyles[tone],
         className,
       )}

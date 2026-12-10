@@ -51,6 +51,8 @@ function WorkspaceShell() {
     openTabs,
     sidebarTab,
     sidebarPosition,
+    density,
+    responseLayout,
     setSidebarPosition,
     setSidebarTab,
     setAdminModalOpen,
@@ -389,7 +391,7 @@ function WorkspaceShell() {
   }
 
   return (
-    <div className="flex h-screen flex-col bg-[var(--pp-bg)] text-[var(--pp-text)]">
+    <div data-density={density} className="workspace-shell flex h-screen flex-col bg-[var(--pp-bg)] text-[var(--pp-text)]">
       {!showLanding ? (
         <TopBar
           workspaces={workspaces}
@@ -399,6 +401,9 @@ function WorkspaceShell() {
           userDisplayName={meQuery.data?.user.displayName}
           userRole={meQuery.data?.user.role}
           organisationName={meQuery.data?.organisation?.name}
+          onOpenCommandPalette={() => setCommandOpen(true)}
+          preferencesSyncError={sidebarSyncError}
+          onRetryPreferencesSync={retrySidebarSync}
           onToggleMobileNav={() => setMobileNavOpen((prev) => !prev)}
         />
       ) : null}
@@ -414,13 +419,6 @@ function WorkspaceShell() {
       ) : null}
 
       {isSignedIn && !isPermissionDenied && (meQuery.isError || workspacesQuery.isError) ? <div className="p-3"><StatusState kind="error" title="Workspace connection interrupted" description={(meQuery.error ?? workspacesQuery.error)?.message ?? 'Could not load your workspace. Your local drafts remain available.'} action={<button type="button" className="rounded border border-[var(--pp-border)] px-3 py-2 text-sm" onClick={() => { void meQuery.refetch(); void workspacesQuery.refetch(); void treeQuery.refetch(); }}>Retry workspace connection</button>} /></div> : null}
-
-      {isSignedIn && !showLanding && sidebarSyncError ? (
-        <div role="status" className="flex items-center justify-between gap-3 border-b border-[var(--pp-border)] bg-[var(--pp-surface)] px-3 py-2 text-xs text-[var(--pp-text)]">
-          <span>Sidebar settings haven’t synced. Your choices remain available on this device when browser storage is available.</span>
-          <button type="button" onClick={retrySidebarSync} className="shrink-0 rounded px-2 py-1 font-medium text-[var(--pp-accent)] underline">Retry sync</button>
-        </div>
-      ) : null}
 
       {!showLanding ? <DraftRecoveryPanel /> : null}
 
@@ -646,12 +644,14 @@ function WorkspaceShell() {
             error={(treeQuery.error ?? historyQuery.error ?? workspacesQuery.error) as Error | null}
             onRefresh={() => { void treeQuery.refetch(); void historyQuery.refetch(); }}
           />}
-          <div className={sidebarTab === 'overview' ? 'hidden' : 'flex min-w-0 flex-1 flex-col overflow-hidden'}>
+          <div data-layout={responseLayout} className={sidebarTab === 'overview' ? 'hidden' : 'request-workspace flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden'}>
+            <div className="request-pane flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
             <RequestEditor
               environments={envQuery.data?.items ?? []}
               collections={treeQuery.data?.items ?? []}
               requests={treeQuery.data?.requests ?? []}
             />
+            </div>
             <div
               role="separator"
               aria-orientation="horizontal"
@@ -666,7 +666,7 @@ function WorkspaceShell() {
                   // ignore
                 }
               }}
-              className="h-1.5 shrink-0 cursor-row-resize bg-transparent transition-colors hover:bg-[var(--pp-accent)]/40 active:bg-[var(--pp-accent)]"
+              className="response-resizer h-1.5 shrink-0 cursor-row-resize bg-transparent transition-colors hover:bg-[var(--pp-accent)]/40 active:bg-[var(--pp-accent)]"
             />
             <ResponseInspector heightPx={responseHeight} onDebug={() => setAiOpen(true)} />
           </div>

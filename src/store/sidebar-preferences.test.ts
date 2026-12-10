@@ -5,7 +5,7 @@ import { loadSidebarPreferences } from './sidebar-preferences.js';
 import { useAppStore } from './useAppStore.js';
 import { startSidebarPreferencesSync } from './useSidebarPreferencesSync.js';
 
-const defaults: SidebarPreferences = { position: 'left', expandedByWorkspace: {} };
+const defaults: SidebarPreferences = { theme: 'system', density: 'compact', responseLayout: 'split', position: 'left', expandedByWorkspace: {} };
 const original = useAppStore.getState();
 let stop: (() => void) | undefined;
 beforeEach(() => {
@@ -26,11 +26,11 @@ it('scopes cached choices and unsent edits to their account', () => {
   expect(useAppStore.getState().sidebarPosition).toBe('left');
   expect(useAppStore.getState().sidebarExpandedByWorkspace).toEqual({});
   expect(useAppStore.getState().sidebarPendingPreferences).toEqual({});
-  expect(loadSidebarPreferences('alice')).toEqual({ preferences: { position: 'right', expandedByWorkspace: { ws: { col: false } } }, pending: { position: 'right', expandedByWorkspace: { ws: { col: false } } } });
+  expect(loadSidebarPreferences('alice')).toEqual({ preferences: { ...defaults, position: 'right', expandedByWorkspace: { ws: { col: false } } }, pending: { position: 'right', expandedByWorkspace: { ws: { col: false } } } });
 });
 
 it('loads account settings and debounces only changed items into one patch', async () => {
-  let remote: SidebarPreferences = { position: 'right', expandedByWorkspace: { ws: { col: true } } };
+  let remote: SidebarPreferences = { ...defaults, position: 'right', expandedByWorkspace: { ws: { col: true } } };
   const get = vi.spyOn(postpeckerApi, 'getSidebarPreferences').mockImplementation(async () => remote);
   const patch = vi.spyOn(postpeckerApi, 'patchSidebarPreferences').mockImplementation(async changes => { remote = mergeSidebarPreferences(remote, changes); return remote; });
   stop = startSidebarPreferencesSync('alice', 'alice-session', vi.fn()).stop;
@@ -43,7 +43,7 @@ it('loads account settings and debounces only changed items into one patch', asy
   expect(patch).toHaveBeenCalledTimes(1);
   expect(patch.mock.calls[0]?.[0]).toEqual({ position: 'left', expandedByWorkspace: { ws: { folder: false } } });
   expect(useAppStore.getState().sidebarPendingPreferences).toEqual({});
-  remote = { position: 'right', expandedByWorkspace: { ws: { col: false, folder: false } } };
+  remote = { ...defaults, position: 'right', expandedByWorkspace: { ws: { col: false, folder: false } } };
   window.dispatchEvent(new Event('focus')); await settle();
   expect(get).toHaveBeenCalledTimes(2);
   expect(useAppStore.getState().sidebarPosition).toBe('right');
@@ -57,10 +57,10 @@ it('preserves clicks made during loading and while a previous save is in flight'
   const patch = vi.spyOn(postpeckerApi, 'patchSidebarPreferences').mockImplementationOnce(() => new Promise(resolve => { save = resolve; })).mockImplementation(async changes => mergeSidebarPreferences(defaults, changes));
   stop = startSidebarPreferencesSync('alice', 'alice-session', vi.fn()).stop;
   useAppStore.getState().setSidebarExpanded('ws', () => ({ col: false }));
-  load({ position: 'right', expandedByWorkspace: { ws: { col: true } } }); await settle();
+  load({ ...defaults, position: 'right', expandedByWorkspace: { ws: { col: true } } }); await settle();
   expect(useAppStore.getState().sidebarExpandedByWorkspace.ws?.col).toBe(false);
   useAppStore.getState().setSidebarExpanded('ws', () => ({ col: true }));
-  save({ position: 'right', expandedByWorkspace: { ws: { col: false } } }); await settle();
+  save({ ...defaults, position: 'right', expandedByWorkspace: { ws: { col: false } } }); await settle();
   expect(patch).toHaveBeenCalledTimes(2);
   expect(patch.mock.calls[1]?.[0]).toEqual({ expandedByWorkspace: { ws: { col: true } } });
   expect(useAppStore.getState().sidebarExpandedByWorkspace.ws?.col).toBe(true);
@@ -89,9 +89,33 @@ it('ignores late responses when the signed-in account changes', async () => {
   const sync = startSidebarPreferencesSync('alice', 'alice-session', vi.fn()); stop = sync.stop;
   useAppStore.setState({ sessionToken: 'bob-session' }); useAppStore.getState().setSidebarPreferencesOwner('bob');
   sync.stop();
-  finish({ position: 'right', expandedByWorkspace: { ws: { private: true } } }); await settle();
+  finish({ ...defaults, position: 'right', expandedByWorkspace: { ws: { private: true } } }); await settle();
   expect(get.mock.calls[0]?.[0]?.aborted).toBe(true);
   expect(useAppStore.getState().sidebarPosition).toBe('left');
   expect(useAppStore.getState().sidebarExpandedByWorkspace).toEqual({});
   expect(patch).not.toHaveBeenCalled();
+});
+
+it('syncs theme, density and layout together and restores them only for their account', async () => {
+  let remote = { ...defaults };
+  vi.spyOn(postpeckerApi, 'getSidebarPreferences').mockImplementation(async () => remote);
+  const patch = vi.spyOn(postpeckerApi, 'patchSidebarPreferences').mockImplementation(async changes => { remote = mergeSidebarPreferences(remote, changes); return remote; });
+  stop = startSidebarPreferencesSync('alice', 'alice-session', vi.fn()).stop; await settle();
+  useAppStore.getState().setTheme('dark'); useAppStore.getState().setDensity('comfortable'); useAppStore.getState().setResponseLayout('stacked');
+  await vi.advanceTimersByTimeAsync(400);
+  expect(patch.mock.calls[0]?.[0]).toEqual({ theme: 'dark', density: 'comfortable', responseLayout: 'stacked' });
+  expect(loadSidebarPreferences('alice').preferences).toMatchObject({ theme: 'dark', density: 'comfortable', responseLayout: 'stacked' });
+  useAppStore.getState().setSidebarPreferencesOwner('bob');
+  expect(useAppStore.getState()).toMatchObject({ themePreference: 'system', density: 'compact', responseLayout: 'split' });
+  useAppStore.getState().setSidebarPreferencesOwner('alice');
+  expect(useAppStore.getState()).toMatchObject({ themePreference: 'dark', density: 'comfortable', responseLayout: 'stacked' });
+});
+
+it('preserves a newer appearance choice while acknowledging an earlier save', () => {
+  useAppStore.getState().setSidebarPreferencesOwner('alice');
+  useAppStore.getState().setTheme('dark');
+  const sent = useAppStore.getState().sidebarPendingPreferences;
+  useAppStore.getState().setTheme('light'); useAppStore.getState().setDensity('comfortable');
+  useAppStore.getState().applySidebarPreferences('alice', { ...defaults, theme: 'dark' }, sent);
+  expect(useAppStore.getState()).toMatchObject({ themePreference: 'light', density: 'comfortable', sidebarPendingPreferences: { theme: 'light', density: 'comfortable' } });
 });

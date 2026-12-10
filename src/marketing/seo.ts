@@ -11,7 +11,7 @@ export function getPageSeo(path: string, origin = SITE_ORIGIN) {
   }
   const publicPage = isPublicPath(path);
   const meta = publicPage ? PUBLIC_PAGES[path] : { title: path === '/home' ? 'Workspace | SilkKite' : path === '/admin' ? 'Platform Admin | SilkKite' : 'Page Not Found | SilkKite', description: 'Build and test your APIs with SilkKite.' };
-  return { ...meta, canonical: new URL(path, url).href, image: new URL('/social-preview.png', url).href, indexable: publicPage };
+  return { ...meta, canonical: new URL(path, url).href, image: new URL('/social-preview.png', url).href, indexable: publicPage && !('draft' in meta && meta.draft) };
 }
 
 export function renderSeoHead(path: string, origin = SITE_ORIGIN): string {
@@ -48,7 +48,7 @@ export function renderSeoHead(path: string, origin = SITE_ORIGIN): string {
 
 export function sitemapXml(origin = SITE_ORIGIN): string {
   getPageSeo('/', origin);
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${(Object.keys(PUBLIC_PAGES) as PublicPath[]).map((path) => `  <url><loc>${escapeHtml(new URL(path, origin).href)}</loc></url>`).join('\n')}\n</urlset>\n`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${(Object.keys(PUBLIC_PAGES) as PublicPath[]).filter((path) => getPageSeo(path, origin).indexable).map((path) => `  <url><loc>${escapeHtml(new URL(path, origin).href)}</loc></url>`).join('\n')}\n</urlset>\n`;
 }
 
 export function robotsTxt(origin = SITE_ORIGIN): string {

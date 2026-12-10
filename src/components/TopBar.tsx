@@ -1,8 +1,7 @@
-import { useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Environment, Workspace } from '../contracts/index.js';
 import { Button } from '../ui/index.js';
-import { Menu, Monitor, Moon, Plus, Search, Settings, User, UserPlus, Users } from 'lucide-react';
+import { Menu, Monitor, Moon, Plus, Search, Settings, SlidersHorizontal, User, UserPlus, Users } from 'lucide-react';
 import { postpeckerApi } from '../api/client.js';
 import { useAppStore } from '../store/useAppStore.js';
 import { uiAlert, uiPrompt } from './DialogModal.js';
@@ -16,6 +15,9 @@ interface TopBarProps {
   userDisplayName?: string;
   userRole?: string;
   organisationName?: string;
+  preferencesSyncError?: boolean;
+  onRetryPreferencesSync?: () => void;
+  onOpenCommandPalette?: () => void;
   onToggleMobileNav?: () => void;
 }
 
@@ -26,19 +28,25 @@ export function TopBar({
   userRole,
   organisationName,
   onToggleMobileNav,
+  onOpenCommandPalette,
+  preferencesSyncError,
+  onRetryPreferencesSync,
 }: TopBarProps) {
   const queryClient = useQueryClient();
-  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const {
     themePreference,
+    setTheme,
+    density,
+    setDensity,
+    responseLayout,
+    setResponseLayout,
+    sidebarPendingPreferences,
     toggleTheme,
     activeWorkspaceId,
     setActiveWorkspaceId,
     executionMode,
     setExecutionMode,
-    sidebarSearch,
-    setSidebarSearch,
     setAuthModalOpen,
     setProfileModalOpen,
     setAdminModalOpen,
@@ -122,18 +130,7 @@ export function TopBar({
       <div className="hidden max-w-md flex-1 items-center md:flex">
         <div className="relative w-full">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--pp-text-muted)]" />
-          <input
-            ref={searchInputRef}
-            type="search"
-            aria-label="Search SilkKite"
-            placeholder="Search SilkKite"
-            value={sidebarSearch}
-            onChange={(e) => setSidebarSearch(e.target.value)}
-            className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] py-1 pl-8 pr-12 text-xs text-[var(--pp-text)] placeholder:text-[var(--pp-text-muted)] focus:border-[var(--pp-accent)] focus:outline-none"
-          />
-          <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-[var(--pp-border)] px-1 text-[10px] text-[var(--pp-text-muted)]">
-            Search
-          </span>
+          <button type="button" aria-label="Search SilkKite commands" onClick={onOpenCommandPalette} className="flex w-full items-center justify-between gap-2 rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] py-2 pl-8 pr-3 text-left text-xs text-[var(--pp-text-muted)]"><span>Search requests or actions</span><kbd>Ctrl K</kbd></button>
         </div>
       </div>
 
@@ -142,7 +139,7 @@ export function TopBar({
           type="button"
           onClick={() => setAdminModalOpen(true)}
           aria-label="Invite team members"
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--sk-brand)] px-2.5 py-1 text-xs font-medium text-[var(--pp-accent-contrast)] transition-colors hover:bg-[var(--sk-brand-hover)]"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--pp-border)] px-2.5 py-1 text-xs font-medium text-[var(--pp-text)] transition-colors hover:bg-[var(--pp-surface-elevated)]"
         >
           <UserPlus className="h-3.5 w-3.5" />
           <span className="hidden sm:inline">Invite</span>
@@ -159,6 +156,22 @@ export function TopBar({
           <option value="local-agent">Local Agent</option>
         </select>
 
+        <details className="relative">
+          <summary aria-label="Appearance preferences" className="flex cursor-pointer list-none items-center gap-1 rounded p-2 text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)]">
+            <SlidersHorizontal className="h-4 w-4" /><span className="hidden xl:inline">Appearance</span>
+            {preferencesSyncError ? <span className="text-[var(--pp-danger)]">Sync paused</span> : null}
+          </summary>
+          <div className="absolute right-0 top-full z-50 mt-2 w-64 space-y-3 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 shadow-xl">
+            <p className="font-semibold">Personal appearance</p>
+            <label className="block space-y-1"><span>Theme</span><select aria-label="Appearance theme" value={themePreference} onChange={e => setTheme(e.target.value as typeof themePreference)} className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2 py-2"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+            <label className="block space-y-1"><span>Density</span><select aria-label="Workspace density" value={density} onChange={e => setDensity(e.target.value as typeof density)} className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2 py-2"><option value="compact">Compact</option><option value="comfortable">Comfortable</option></select></label>
+            <label className="block space-y-1"><span>Request and response</span><select aria-label="Response layout" value={responseLayout} onChange={e => setResponseLayout(e.target.value as typeof responseLayout)} className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2 py-2"><option value="split">Side by side</option><option value="stacked">Stacked</option></select></label>
+            <p className="text-[var(--pp-text-muted)]">Side by side adapts to a stacked view on smaller screens.</p>
+            <div role="status" className="border-t border-[var(--pp-border)] pt-2">
+              {preferencesSyncError ? <><p className="text-[var(--pp-danger)]">Couldn’t sync appearance settings.</p><button type="button" onClick={onRetryPreferencesSync} className="mt-1 underline">Retry sync</button></> : <span className="text-[var(--pp-text-muted)]">{!isSignedIn ? 'Saved on this device' : Object.keys(sidebarPendingPreferences).length ? 'Changes pending' : 'Preferences synced'}</span>}
+            </div>
+          </div>
+        </details>
         <button
           type="button"
           aria-label={`Theme: ${themePreference}. Click to switch theme`}

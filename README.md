@@ -33,7 +33,7 @@ This first version tests HTTP access decisions: 2xx means access, 401/403 means 
 
 The public website targets developers and small teams, with account creation as the primary action. It includes an interactive illustrative preview, a feature guide, dedicated access-control/load-testing/mocking pages, getting-started documentation and an FAQ. Preview interactions use sample data and send no API requests. Login/OTP resistance testing and fuzzing are labelled as planned.
 
-`pnpm build` generates complete HTML for all seven public routes, plus `sitemap.xml`, `robots.txt`, a noindex `app.html` shell and a real `404.html`. The public entry loads the workspace bundle only when visitors open `/home` or `/docs/:token`. Set `VITE_SITE_URL` before building to change the canonical origin; it defaults to the confirmed production origin, `https://silkkite.arogio.com`. Docker accepts the same build argument.
+`pnpm build` generates complete HTML for all eleven public routes, plus `sitemap.xml`, `robots.txt`, a noindex `app.html` shell and a real `404.html`. The public entry loads the workspace bundle only when visitors open `/home` or `/docs/:token`. Set `VITE_SITE_URL` before building to change the canonical origin; it defaults to the confirmed production origin, `https://silkkite.arogio.com`. Docker accepts the same build argument.
 
 Deploy the supplied Nginx configuration with the generated files. On another host, map public routes to their generated `index.html`, `/home` and `/docs/*` to `app.html`, and unknown routes to `404.html` with an HTTP 404 status. Do not use a blanket fallback to the marketing homepage. Rebuild after changing public content or the canonical origin.
 
@@ -88,3 +88,8 @@ Account and workspace flows now show bounded connection failures, field-specific
 
 
 Sidebar position and collection/folder/example expansion choices follow the signed-in account across devices. Choices save in the background and reload at sign-in, on window focus and after reconnecting. Browser caches and queued edits are scoped to the account; failed syncs expose **Retry sync**. Another device receives changes on its next sign-in, refresh or window focus. Deploy backend migration 018 and the rebuilt backend before uploading the rebuilt frontend `dist/`; see backend `OPERATIONS.md` for rollout and rollback details.
+
+
+Copper/sand is shared by the website and app. **Appearance** in the header selects theme, density and side-by-side/stacked request/response layout; these settings follow the account through backend migration 019 and `/me/preferences`. Smaller screens stack automatically. Ctrl/Cmd+Enter sends, Ctrl/Cmd+S saves, Ctrl/Cmd+PageUp/PageDown switch requests and Ctrl/Cmd+K opens the keyboard-accessible command palette. Referenced variables show effective values and scope and support inline save/retry; global variables remain device-local. Deploy/restart the rebuilt backend before uploading the rebuilt frontend.
+
+Public website routes include `/about`, `/contact`, `/privacy` and `/terms`, linked from every footer and pre-rendered for shared hosting. SilkKite identifies Incretive Pvt. Ltd. as its operator. Privacy and Terms are explicitly review drafts, carry `noindex`, and are excluded from the sitemap pending confirmed contact, jurisdiction, retention and approved policy details. No support address or submission form is invented. Website cards use a warm-white surface with a sand border, distinct from the page background.

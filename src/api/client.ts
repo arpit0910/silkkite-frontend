@@ -149,10 +149,10 @@ export const postpeckerApi = {
       organisation: { id: string; name: string } | null;
     }>('/me'),
   getSidebarPreferences: async (signal?: AbortSignal) => SidebarPreferencesSchema.parse(
-    await apiFetch('/me/sidebar-preferences', { signal, cache: 'no-store' }),
+    await apiFetch('/me/preferences', { signal, cache: 'no-store' }),
   ),
   patchSidebarPreferences: async (patch: SidebarPreferencesPatch, signal?: AbortSignal) => SidebarPreferencesSchema.parse(
-    await apiFetch('/me/sidebar-preferences', { method: 'POST', body: JSON.stringify(patch), signal }),
+    await apiFetch('/me/preferences', { method: 'POST', body: JSON.stringify(patch), signal }),
   ),
   logout: () => apiFetch<{ ok: boolean }>('/auth/logout', { method: 'POST' }),
   listPersonalAccessTokens: () =>
@@ -370,8 +370,8 @@ export const postpeckerApi = {
   createRequest: (payload: Partial<RequestDefinition> & { workspaceId: string; collectionId: string; name: string }) =>
     apiFetch<RequestDefinition>('/requests', { method: 'POST', body: JSON.stringify(payload) }),
   updateRequest: (id: string, payload: Partial<RequestDefinition> & { expectedVersion?: number }) =>
-    apiFetch<RequestDefinition>(`/requests/${encodeURIComponent(id)}`, {
-      method: 'PATCH',
+    apiFetch<RequestDefinition>(`/requests/${encodeURIComponent(id)}/update`, {
+      method: 'POST',
       body: JSON.stringify(payload),
     }),
   deleteRequest: (id: string) =>

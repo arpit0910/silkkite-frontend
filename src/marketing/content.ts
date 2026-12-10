@@ -3,6 +3,24 @@ export const PUBLIC_PAGES = {
     title: 'SilkKite — Free API Testing, Access Checks & Load Testing',
     description: 'Free API testing in one workspace. Check access, run collection and load tests, simulate failures with mocks, and import existing collections. Every feature is free.',
   },
+  '/about': {
+    title: 'About SilkKite | API Development & Testing Workspace',
+    description: 'Learn how SilkKite brings API requests, response inspection, testing and team workflows into one free workspace.',
+  },
+  '/contact': {
+    title: 'Contact & Support | SilkKite',
+    description: 'Find SilkKite help, prepare an issue report and understand who manages your workspace or self-hosted deployment.',
+  },
+  '/privacy': {
+    title: 'Privacy Policy Draft | SilkKite',
+    description: 'Review draft of the SilkKite privacy policy. Operator details and policy decisions are pending.',
+    draft: true,
+  },
+  '/terms': {
+    title: 'Terms of Use Draft | SilkKite',
+    description: 'Review draft of the SilkKite terms of use. These terms have not been adopted as the service agreement.',
+    draft: true,
+  },
   '/features': {
     title: 'Free API Development & Testing Features | SilkKite',
     description: 'Explore all free SilkKite features: API client, collection runner, access checks, load testing, chaos mocks, response comparison, code generation and self-hosting.',

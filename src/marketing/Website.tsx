@@ -3,6 +3,7 @@ import { ArrowDown, ArrowRight, Check, ChevronDown, Code2, Gauge, Menu, Play, Sh
 import { SilkKiteMark } from '../components/SilkKiteLogo.js';
 import { CAPABILITIES, FEATURE_CATALOG, FEATURE_GROUPS, MARKETING_FAQS, PUBLIC_PAGES, WORKFLOW_PAGES, isPublicPath, type PublicPath } from './content.js';
 import { renderSeoHead } from './seo.js';
+import { CompanyPage, isCompanyPath } from './CompanyPages.js';
 import './website.css';
 
 type DemoMode = 'request' | 'security' | 'load' | 'mocks';
@@ -51,7 +52,7 @@ export function MarketingChrome({ path, children, ...actions }: Actions & { path
         <nav aria-label="Resources"><h2>Get moving</h2><a href="/help">Getting started</a><a href="/help#import">Import a collection</a><a href="/help#self-host">Self-hosting</a><a href="/faq">Questions & answers</a></nav>
         <div className="site-footer-action"><p>Keep your requests.<br />Expand your checks.</p><StartLink {...actions} className="site-text-link" /></div>
       </div>
-      <div className="site-footer-bottom"><span>SilkKite · API development & testing</span><span>HTTP / GraphQL / WebSocket / SSE / gRPC</span><a href="/sitemap.xml">Sitemap</a></div>
+      <div className="site-footer-bottom"><span>SilkKite · API development & testing</span><span>HTTP / GraphQL / WebSocket / SSE / gRPC</span><nav className="site-company-links" aria-label="Company and policies"><a href="/about">About</a><a href="/contact">Contact</a><a href="/privacy">Privacy (draft)</a><a href="/terms">Terms (draft)</a><a href="/sitemap.xml">Sitemap</a></nav></div>
     </div></footer>
   </div>;
 }
@@ -205,6 +206,7 @@ export function MarketingSite({ path = '/', ...actions }: Actions & { path?: str
     {publicPath === '/' ? <MarketingHome {...effectiveActions} />
       : publicPath === '/features' ? <FeaturesPage {...effectiveActions} />
       : publicPath && publicPath in WORKFLOW_PAGES ? <WorkflowPage path={publicPath as keyof typeof WORKFLOW_PAGES} {...effectiveActions} />
+      : publicPath && isCompanyPath(publicPath) ? <CompanyPage path={publicPath} />
       : publicPath === '/help' ? <HelpPage {...effectiveActions} />
       : publicPath === '/faq' ? <main id="main-content"><section className="site-page-hero site-container"><h1>Good questions.<br /><span>Clear answers.</span></h1><p>What SilkKite does, where to start, and the limits worth understanding.</p></section><section className="site-container site-faq-page" aria-label="Frequently asked questions"><FaqList /></section><FinalAction {...effectiveActions} /></main>
       : <main id="main-content" className="site-container site-not-found"><h1>This route<br /><span>does not exist.</span></h1><p>Find your next step in the features or getting-started guide.</p><a href="/" className="site-button">Back to SilkKite<ArrowRight size={17} /></a></main>}
