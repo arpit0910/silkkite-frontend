@@ -33,3 +33,20 @@ it('saves requests through POST so the Save shortcut works on shared hosting', a
   await postpeckerApi.updateRequest('req', { name: 'Updated', expectedVersion: 1 });
   expect(save).toHaveBeenCalledWith(expect.stringContaining('/requests/req/update'), expect.objectContaining({ method: 'POST', body: JSON.stringify({ name: 'Updated', expectedVersion: 1 }) }));
 });
+
+it('changes roles, revokes invitations and removes members using hosting-compatible POST routes', async () => {
+  const calls: string[] = [];
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+    if (init?.method !== 'POST') throw new TypeError('Blocked by host');
+    calls.push(String(input));
+    return new Response(JSON.stringify({ deleted: true }));
+  });
+  await postpeckerApi.updateOrgMemberRole('org space', 'member space', 'VIEWER');
+  await postpeckerApi.revokeInvitation('org space', 'invite space');
+  await postpeckerApi.removeOrgMember('org space', 'member space');
+  expect(calls).toEqual([
+    '/api/v1/organisations/org%20space/members/member%20space/update',
+    '/api/v1/organisations/org%20space/invitations/invite%20space/revoke',
+    '/api/v1/organisations/org%20space/members/member%20space/remove',
+  ]);
+});

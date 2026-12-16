@@ -78,16 +78,19 @@ export function AdminModal({ organisationId, invitationToken, onInvitationConsum
   });
 
   const createInviteMutation = useMutation({
+    onMutate: () => { setActionError(null); setFeedback(null); },
     mutationFn: () => postpeckerApi.createInvitation(organisationId, { email: inviteEmail, role: inviteRole }),
     onSuccess: (inv) => {
       setInviteEmail('');
-      setFeedback(inv.emailSent ? `Invitation emailed to ${inv.email}.` : `Invite created, but the email could not be sent. Share this token with ${inv.email}: ${inv.token}`);
+      setFeedback(inv.memberUpdated ? `Updated ${inv.email} to ${inv.role}.` : inv.emailSent ? `Invitation emailed to ${inv.email}.` : `Invite created, but the email could not be sent. Share this token with ${inv.email}: ${inv.token}`);
       queryClient.invalidateQueries({ queryKey: ['invitations', organisationId] });
+      queryClient.invalidateQueries({ queryKey: ['org-members', organisationId] });
     },
     onError: (err) => setActionError(err instanceof Error ? err.message : 'Failed to create invite'),
   });
 
   const revokeInviteMutation = useMutation({
+    onMutate: () => { setActionError(null); setFeedback(null); },
     onError: error => setActionError(error instanceof Error ? error.message : 'Could not revoke invitation.'),
     mutationFn: (inviteId: string) => postpeckerApi.revokeInvitation(organisationId, inviteId),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['invitations', organisationId] }),
@@ -136,11 +139,21 @@ export function AdminModal({ organisationId, invitationToken, onInvitationConsum
     },
   });
 
+  const updateRoleMutation = useMutation({
+    onMutate: () => { setActionError(null); setFeedback(null); },
+    mutationFn: ({ memberId, role }: { memberId: string; role: Role }) => postpeckerApi.updateOrgMemberRole(organisationId, memberId, role),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['org-members', organisationId] }),
+    onError: error => setActionError(error instanceof Error ? error.message : 'Could not update member role.'),
+  });
+
   const removeMutation = useMutation({
     onMutate: () => setActionError(null),
     onError: error => setActionError(error instanceof Error ? error.message : 'Could not remove member.'),
     mutationFn: (memberId: string) => postpeckerApi.removeOrgMember(organisationId, memberId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['org-members', organisationId] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['org-members', organisationId] });
+      queryClient.invalidateQueries({ queryKey: ['invitations', organisationId] });
+    },
   });
 
   useEffect(() => {
@@ -278,7 +291,7 @@ export function AdminModal({ organisationId, invitationToken, onInvitationConsum
                         <Badge tone={inv.status === 'accepted' ? 'success' : 'warning'}>{inv.status}</Badge>
                       </div>
                       <div className="flex items-center gap-1.5">
-                        <Button
+                        {inv.status === 'pending' ? <Button
                           size="sm"
                           variant="ghost"
                           onClick={() => {
@@ -287,11 +300,12 @@ export function AdminModal({ organisationId, invitationToken, onInvitationConsum
                           }}
                         >
                           <Copy className="h-3 w-3" /> Copy Token
-                        </Button>
+                        </Button> : null}
                         {inv.status === 'pending' ? (
                           <Button
                             size="sm"
                             variant="danger"
+                            disabled={revokeInviteMutation.isPending}
                             onClick={() => revokeInviteMutation.mutate(inv.id)}
                           >
                             Revoke
@@ -427,7 +441,15 @@ export function AdminModal({ organisationId, invitationToken, onInvitationConsum
                     <div className="text-[var(--pp-text-muted)]">{m.email}</div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Badge tone="neutral">{m.role}</Badge>
+                    <select
+                      aria-label={`Role for ${m.email}`}
+                      value={m.role}
+                      disabled={updateRoleMutation.isPending}
+                      onChange={event => updateRoleMutation.mutate({ memberId: m.id, role: event.target.value as Role })}
+                      className="rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2 py-1 text-[var(--pp-text)]"
+                    >
+                      {(['VIEWER', 'TESTER', 'EDITOR', 'ADMIN', 'OWNER'] as const).map(value => <option key={value} value={value}>{value}</option>)}
+                    </select>
                     <Button
                       size="sm"
                       variant="danger"

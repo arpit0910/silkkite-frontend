@@ -236,14 +236,14 @@ export const postpeckerApi = {
       `/organisations/${encodeURIComponent(orgId)}/invitations`,
     ),
   createInvitation: (orgId: string, payload: { email: string; role: Role }) =>
-    apiFetch<{ id: string; email: string; role: string; token: string; status: string; emailSent: boolean }>(
+    apiFetch<{ id: string; email: string; role: string; token: string; status: string; emailSent: boolean; memberUpdated: boolean }>(
       `/organisations/${encodeURIComponent(orgId)}/invitations`,
       { method: 'POST', body: JSON.stringify(payload) },
     ),
   revokeInvitation: (orgId: string, inviteId: string) =>
     apiFetch<{ deleted: boolean }>(
-      `/organisations/${encodeURIComponent(orgId)}/invitations/${encodeURIComponent(inviteId)}`,
-      { method: 'DELETE' },
+      `/organisations/${encodeURIComponent(orgId)}/invitations/${encodeURIComponent(inviteId)}/revoke`,
+      { method: 'POST' },
     ),
   acceptInvitation: (token: string) =>
     apiFetch<{ organisation: { id: string; name: string }; role: string; accessToken: string }>(
@@ -624,13 +624,13 @@ export const postpeckerApi = {
     }),
   updateOrgMemberRole: (orgId: string, memberId: string, role: Role) =>
     apiFetch<OrgMember>(
-      `/organisations/${encodeURIComponent(orgId)}/members/${encodeURIComponent(memberId)}`,
-      { method: 'PATCH', body: JSON.stringify({ role }) },
+      `/organisations/${encodeURIComponent(orgId)}/members/${encodeURIComponent(memberId)}/update`,
+      { method: 'POST', body: JSON.stringify({ role }) },
     ),
   removeOrgMember: (orgId: string, memberId: string) =>
     apiFetch<{ deleted: boolean }>(
-      `/organisations/${encodeURIComponent(orgId)}/members/${encodeURIComponent(memberId)}`,
-      { method: 'DELETE' },
+      `/organisations/${encodeURIComponent(orgId)}/members/${encodeURIComponent(memberId)}/remove`,
+      { method: 'POST' },
     ),
   listCatalog: () =>
     apiFetch<{
