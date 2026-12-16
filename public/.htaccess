@@ -19,6 +19,11 @@ ErrorDocument 404 /404.html
 </IfModule>
 
 <IfModule mod_headers.c>
+  # Revalidate entry HTML so browsers receive the current hashed JavaScript bundle.
+  <FilesMatch "\.html$">
+    Header always set Cache-Control "no-cache, must-revalidate"
+  </FilesMatch>
+
   Header always set X-Robots-Tag "noindex, nofollow, noarchive, nosnippet" "expr=%{REQUEST_URI} =~ m#^/(admin(?:/|$)|app\.html$)#"
   Header always set X-Content-Type-Options "nosniff"
   Header always set X-Frame-Options "DENY"
