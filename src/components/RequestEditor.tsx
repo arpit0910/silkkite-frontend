@@ -347,6 +347,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
   const queryClient = useQueryClient();
   const {
     openTabs: allOpenTabs,
+    userRole,
     activeTabId,
     setActiveTabId,
     openRequestTab,
@@ -370,6 +371,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
     globalVariablesByWorkspace,
   } = useAppStore();
 
+  const canCreateRequest = ['OWNER', 'ADMIN', 'EDITOR'].includes(userRole ?? '');
   const openTabs = allOpenTabs.filter((tab) => tab.draft.workspaceId === activeWorkspaceId);
 
   const [panel, setPanel] = useState<'docs' | 'params' | 'headers' | 'auth' | 'body' | 'scripts' | 'streams' | 'settings'>('params');
@@ -379,7 +381,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
     const shortcut = (event: KeyboardEvent) => {
       if (!(event.ctrlKey || event.metaKey) || event.altKey || event.repeat || document.querySelector('[role="dialog"], dialog[open], details[open]') || (event.target instanceof Element && event.target.closest('.variable-editor'))) return;
       const editor = document.querySelector('[aria-label="Request editor"]');
-      if (!editor) return;
+      if (!editor || !editor.getClientRects().length) return;
       const action = event.key === 'Enter' ? 'send' : event.key.toLowerCase() === 's' ? 'save' : null;
       if (action) { event.preventDefault(); editor.querySelector<HTMLButtonElement>(`[data-request-action="${action}"]`)?.click(); }
       if (event.key === 'PageDown' || event.key === 'PageUp') {
@@ -531,14 +533,10 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
     : null;
 
   const quickNewRequest = async () => {
-    let targetColId = collections[0]?.id;
-    if (!targetColId) {
-      const col = await postpeckerApi.createCollection({ workspaceId: activeWorkspaceId, name: 'Scratchpad' });
-      targetColId = col.id;
-    }
+    if (!canCreateRequest) return;
     const created = await postpeckerApi.createRequest({
       workspaceId: activeWorkspaceId,
-      collectionId: targetColId,
+      collectionId: null,
       folderId: null,
       name: 'New Request',
       method: 'GET',
@@ -649,6 +647,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
             </button>
           </div>
         ))}
+        {canCreateRequest && <>
         <button
           type="button"
           title="New request tab"
@@ -657,6 +656,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
         >
           <Plus className="h-3.5 w-3.5" />
         </button>
+        </>}
       </div>
 
       <select
@@ -762,7 +762,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
   const conflict = useAppStore.getState().activeConflict?.localDraft.id === req.id;
   const currentSave = saveMutation.variables?.id === req.id;
   const saveLabel = conflict ? 'Conflict · Resolve before saving' : currentSave && saveMutation.isPending ? 'Saving to server…' : currentSave && saveMutation.isError ? 'Save failed · Draft preserved' : activeTab.dirty ? persistence ? 'Saved locally · Not synced' : 'Only in memory · Recovery unavailable' : `Synced · v${activeTab.savedVersion}`;
-  const collectionName = collections.find((c) => c.id === req.collectionId)?.name ?? 'Collection';
+  const collectionName = collections.find((c) => c.id === req.collectionId)?.name ?? 'Workspace';
 
   const updateKVList = (
     field: 'queryParams' | 'headers',
@@ -892,18 +892,21 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
                 {(m.displayName || m.email).slice(0, 2).toUpperCase()}
               </span>
             ))}
+          {req.collectionId && <>
           <Button
             size="sm"
             variant="ghost"
             onClick={async () => {
+              if (!req.collectionId) return;
               const link = await postpeckerApi.shareCollection(req.collectionId);
               const docsUrl = `${window.location.origin}/docs/${link.token}`;
               navigator.clipboard?.writeText(docsUrl);
               setShareNote(`Docs Portal link copied (/docs/${link.token})`);
             }}
           >
-            <Share2 className="h-3.5 w-3.5" /> Share
+            <Share2 className="h-3.5 w-3.5" /> Share collection
           </Button>
+          </>}
 
         </div>
       </div>
@@ -1114,6 +1117,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
           );
           const isReadOnly = roleReadOnly || joinedReadOnly;
           return (
+            <>{!isReadOnly && req.collectionId && <Button size="sm" variant="ghost" onClick={() => window.dispatchEvent(new CustomEvent('silkkite:monitor-collection', { detail: req.collectionId }))}>Monitor collection</Button>}
             <Button
               variant="secondary"
               data-request-action="save"
@@ -1124,7 +1128,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
             >
               <Save className="h-3.5 w-3.5" />{' '}
               {isReadOnly ? 'View Only' : saveMutation.isPending ? 'Saving…' : 'Save'} <kbd className="hidden text-xs opacity-80 xl:inline">Ctrl S</kbd>
-            </Button>
+            </Button></>
           );
         })()}
         {environments.length >= 2 ? (
@@ -2168,6 +2172,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
                     <option value="javascript">JavaScript</option>
                     <option value="text">Plain Text</option>
                   </select>
+                  {req.body.language === 'json' && <Button size="sm" variant="ghost" onClick={() => { if (req.body.mode === 'raw') window.dispatchEvent(new CustomEvent('silkkite:json-tool', { detail: req.body.raw })); }}>Open in JSON tools</Button>}
                   {req.body.language === 'json' ? (
                     <Button
                       size="sm"

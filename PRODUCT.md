@@ -35,3 +35,7 @@ Working source in src/components, src/api and the backend engines. Access-contro
 ## Free professional workflows
 
 All current platform workflows remain free. Catalog offers 14 configurable starters with search, categories, favorites and selected-operation import, plus team metadata and independent-copy update notices. Specs supports approved baselines, workspace governance and a CI release gate. AI compares safe run measurements and drafts reviewed assertions. Managed runtime secrets, durable collection reviews/audit, monitor policies/history/private workers, Postman migration reports, ownership variants and bounded GET negative checks are supported. These checks provide bounded evidence, not complete security or compatibility assurance. The Local Agent is distributed as an unsigned portable npm package; signed native installers require external release infrastructure.
+
+## Request organisation
+
+Requests can be saved directly in a workspace or optionally inside collections. The sidebar + New menu offers both requests and collections. Moving a request keeps its history/examples and changes inherited authentication/variables to its destination. Folders remain collection-scoped.

@@ -1,9 +1,11 @@
+import { DeveloperTools } from './components/DeveloperTools.js';
+import { MonitoringDashboard } from './components/MonitoringDashboard.js';
 import { useSidebarPreferencesSync } from './store/useSidebarPreferencesSync.js';
 import { DraftRecoveryPanel } from './components/DraftRecoveryPanel.js';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
 import { io, type Socket } from 'socket.io-client';
-import { Activity, ArrowRightLeft, House, Clock, FileCode2, FolderKanban, Globe, Layers, Server, Sparkles, Terminal, Users, Webhook, Workflow } from 'lucide-react';
+import { Activity, Braces, House, Clock, FileCode2, FolderKanban, Globe, Layers, Server, Sparkles, Terminal, Webhook, Workflow } from 'lucide-react';
 import { StatusState } from './ui/index.js';
 import { ApiClientError, getSessionToken, postpeckerApi } from './api/client.js';
 import { flushOfflineQueue, loadOfflineQueue } from './api/offlineQueue.js';
@@ -43,6 +45,10 @@ const WebhookModal = lazy(() => import('./components/CatalogAndWebhooksModal.js'
 function defaultResponseHeight() { return Math.max(260, Math.min(440, Math.round(window.innerHeight * 0.44))); }
 
 function WorkspaceShell() {
+  const [toolInput, setToolInput] = useState({ owner: '', value: '', version: 0 });
+  const [monitorCollection, setMonitorCollection] = useState({ owner: '', id: '', version: 0 });
+  useEffect(() => { const open = (event: Event) => { const state = useAppStore.getState(); setToolInput(current => ({ owner: `${state.sessionToken}:${state.activeWorkspaceId}`, value: (event as CustomEvent<string>).detail, version: current.version + 1 })); state.setSidebarTab('tools'); }; window.addEventListener('silkkite:json-tool', open); return () => window.removeEventListener('silkkite:json-tool', open); }, []);
+  useEffect(() => { const open = (event: Event) => { const state = useAppStore.getState(); setMonitorCollection(current => ({ owner: `${state.sessionToken}:${state.activeWorkspaceId}`, id: (event as CustomEvent<string>).detail, version: current.version + 1 })); state.setSidebarTab('monitors'); }; window.addEventListener('silkkite:monitor-collection', open); return () => window.removeEventListener('silkkite:monitor-collection', open); }, []);
   const [emailAction, setEmailAction] = useState(() => readEmailAction(window.location.hash));
   const rqClient = useQueryClient();
   const {
@@ -54,7 +60,6 @@ function WorkspaceShell() {
     density,
     activeTabId,
     activeCollectionTabId,
-    setSidebarPosition,
     setSidebarTab,
     setAdminModalOpen,
     adminModalOpen,
@@ -534,6 +539,7 @@ function WorkspaceShell() {
                 ['collections', 'Collections', FolderKanban, 'text-[var(--pp-text-muted)]', 'Collections, folders & requests'],
                 ['environments', 'Envs', Layers, 'text-[var(--pp-text-muted)]', 'Environment variables & secrets'],
                 ['history', 'History', Clock, 'text-[var(--pp-text-muted)]', 'Past request runs & diffs'],
+                ['tools', 'Tools', Braces, 'text-[var(--pp-text-muted)]', 'JSON and SQL formatters'],
                 ['monitors', 'Monitors', Activity, 'text-[var(--pp-text-muted)]', 'Scheduled health checks & uptime'],
                 ['mocks', 'Mocks', Server, 'text-[var(--pp-text-muted)]', 'Mock server routes & logs'],
               ] as const).map(([key, label, Icon, colorClass, tooltip]) => (
@@ -541,7 +547,7 @@ function WorkspaceShell() {
                   key={key}
                   type="button"
                   title={tooltip}
-                  onClick={() => { setSidebarTab(key); setMobileNavOpen(key !== 'overview' && window.matchMedia('(max-width: 767px)').matches); }}
+                  onClick={() => { setSidebarTab(key); setMobileNavOpen(!['overview', 'tools', 'monitors'].includes(key) && window.matchMedia('(max-width: 767px)').matches); }}
                   className={`flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[11px] font-medium transition-colors ${sidebarTab === key
                     ? 'bg-[var(--sk-selected)] text-[var(--sk-brand)]'
                     : 'text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)]/60 hover:text-[var(--pp-text)]'
@@ -552,18 +558,6 @@ function WorkspaceShell() {
                 </button>
               ))}
               <div className="my-1 w-8 border-t border-[var(--pp-border)]" />
-              <button
-                type="button"
-                title="Team members, roles & invites"
-                onClick={() => {
-                  setMobileNavOpen(false);
-                  setAdminModalOpen(true);
-                }}
-                className="flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[11px] font-medium text-[var(--pp-text-muted)] transition-colors hover:bg-[var(--pp-surface-elevated)]/60 hover:text-[var(--pp-text)]"
-              >
-                <Users className="h-4 w-4 text-[var(--pp-text-muted)]" />
-                <span>Team</span>
-              </button>
               <button
                 type="button"
                 title="Feature Tests & API Flows"
@@ -624,18 +618,8 @@ function WorkspaceShell() {
                 <Globe className="h-4 w-4 text-[var(--pp-text-muted)]" />
                 <span>Catalog</span>
               </button>
-              <button
-                type="button"
-                title={`Move sidebar to ${sidebarPosition === 'left' ? 'right' : 'left'}`}
-                aria-label={`Move sidebar to ${sidebarPosition === 'left' ? 'right' : 'left'}`}
-                onClick={() => setSidebarPosition(sidebarPosition === 'left' ? 'right' : 'left')}
-                className="mt-auto flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[11px] font-medium text-[var(--pp-text-muted)] transition-colors hover:bg-[var(--pp-surface-elevated)]/60 hover:text-[var(--pp-text)]"
-              >
-                <ArrowRightLeft className="h-4 w-4" />
-                <span>Move</span>
-              </button>
             </nav>
-            {sidebarTab !== 'overview' && <Sidebar
+            {!['overview', 'tools', 'monitors'].includes(sidebarTab) && <Sidebar
               collections={treeQuery.data?.items ?? []}
               folders={treeQuery.data?.folders ?? []}
               requests={treeQuery.data?.requests ?? []}
@@ -648,7 +632,7 @@ function WorkspaceShell() {
               widthPx={sidebarWidth}
             />}
           </div>
-          {sidebarTab !== 'overview' && <div
+          {!['overview', 'tools', 'monitors'].includes(sidebarTab) && <div
             role="separator"
             aria-orientation="vertical"
             aria-label="Resize sidebar width"
@@ -674,7 +658,9 @@ function WorkspaceShell() {
             error={(treeQuery.error ?? historyQuery.error ?? workspacesQuery.error) as Error | null}
             onRefresh={() => { void treeQuery.refetch(); void historyQuery.refetch(); }}
           />}
-          <div className={sidebarTab === 'overview' ? 'hidden' : 'request-workspace flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden'}>
+          {sidebarTab === 'tools' && <DeveloperTools key={`${sessionToken}:${activeWorkspaceId}:${toolInput.version}`} initialInput={toolInput.owner === `${sessionToken}:${activeWorkspaceId}` ? toolInput.value : ''} />}
+          {sidebarTab === 'monitors' && <MonitoringDashboard key={`${sessionToken}:${activeWorkspaceId}:${monitorCollection.version}`} initialCollectionId={monitorCollection.owner === `${sessionToken}:${activeWorkspaceId}` ? monitorCollection.id : undefined} collections={treeQuery.data?.items ?? []} />}
+          <div className={['overview', 'tools', 'monitors'].includes(sidebarTab) ? 'hidden' : 'request-workspace flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden'}>
             <div className="request-pane flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
             <RequestEditor
               environments={envQuery.data?.items ?? []}

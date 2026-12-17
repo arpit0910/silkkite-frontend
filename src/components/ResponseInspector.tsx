@@ -614,6 +614,7 @@ export function ResponseInspector({ heightPx, onDebug }: { heightPx?: number; on
                     </button>
                   ))}
                 </div>
+                {res.contentType?.toLowerCase().includes('json') && <Button size="sm" variant="ghost" onClick={() => window.dispatchEvent(new CustomEvent('silkkite:json-tool', { detail: res.bodyText ?? '' }))}>Open in JSON tools</Button>}
                 {bodyView === 'pretty' && res.contentType?.toLowerCase().includes('json') && !formatted.invalidJson ? (
                   <details data-popup className="relative shrink-0">
                     <summary aria-label="JSON structure options" className="flex cursor-pointer list-none items-center rounded-md border border-[var(--pp-border)] px-2 py-1 text-[var(--pp-text-muted)]"><MoreHorizontal size={16} /></summary>

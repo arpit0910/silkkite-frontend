@@ -21,6 +21,8 @@ export const PUBLIC_PAGES = {
     description: 'Review draft of the SilkKite terms of use. These terms have not been adopted as the service agreement.',
     draft: true,
   },
+  '/tools/json-formatter': { title: 'JSON Formatter & Validator | SilkKite', description: 'Format, minify and validate JSON locally in your browser. Inspect a tree, find errors and validate against JSON Schema. No signup or uploads.' },
+  '/tools/sql-formatter': { title: 'SQL Formatter | SilkKite', description: 'Format PostgreSQL, MySQL, SQLite and SQL Server queries locally in your browser. Choose indentation and keyword case. No signup or database access.' },
   '/features': {
     title: 'Free API Development & Testing Features | SilkKite',
     description: 'Explore all free SilkKite features: API client, collection runner, access checks, load testing, chaos mocks, response comparison, code generation and self-hosting.',

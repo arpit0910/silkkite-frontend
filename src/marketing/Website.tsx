@@ -1,3 +1,4 @@
+import { PublicToolsPage } from '../components/PublicToolsPage.js';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowRight, Check, ChevronDown, Code2, Gauge, Menu, Play, ShieldCheck, X, Braces, Upload, KeyRound, FileCode2, GitCompareArrows, ListChecks, Timer, Layers, FlaskConical, Workflow, BookOpen, Radio, ScanLine, Terminal, Rocket } from 'lucide-react';
 import { SilkKiteMark } from '../components/SilkKiteLogo.js';
@@ -24,7 +25,7 @@ export function StartLink({ isSignedIn, onSignUp, onOpenWorkspace, className = '
     {label ?? (isSignedIn ? 'Open workspace' : 'Create free account')}<ArrowRight size={17} aria-hidden="true" />
   </ActionLink>;
 }
-const NAVIGATION = [['/features', 'Features'], ['/api-security-testing', 'Security testing'], ['/help', 'Docs'], ['/faq', 'FAQ']] as const;
+const NAVIGATION = [['/features', 'Features'], ['/api-security-testing', 'Security testing'], ['/tools/json-formatter', 'Tools'], ['/help', 'Docs'], ['/faq', 'FAQ']] as const;
 
 export function MarketingChrome({ path, children, ...actions }: Actions & { path: string; children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -49,7 +50,7 @@ export function MarketingChrome({ path, children, ...actions }: Actions & { path
     <footer className="site-footer"><div className="site-container">
       <div className="site-footer-top"><div><a href="/" className="site-logo"><SilkKiteMark size={32} /><span>SilkKite.</span></a><p>Your next API.<br />Better tested.</p></div>
         <nav aria-label="Product links"><h2>Explore</h2><a href="/features">All features</a><a href="/api-security-testing">Access-control testing</a><a href="/api-load-testing">API load testing</a><a href="/api-mocking">Mock APIs</a></nav>
-        <nav aria-label="Resources"><h2>Get moving</h2><a href="/help">Getting started</a><a href="/help#import">Import a collection</a><a href="/help#self-host">Self-hosting</a><a href="/faq">Questions & answers</a><a href="/sitemap.xml">Sitemap</a></nav>
+        <nav aria-label="Resources"><h2>Get moving</h2><a href="/tools/json-formatter">JSON formatter</a><a href="/tools/sql-formatter">SQL formatter</a><a href="/help">Getting started</a><a href="/help#import">Import a collection</a><a href="/help#self-host">Self-hosting</a><a href="/faq">Questions & answers</a><a href="/sitemap.xml">Sitemap</a></nav>
         <nav aria-label="Company and policies"><h2>Company</h2>{([['/about', 'About'], ['/contact', 'Contact'], ['/privacy', 'Privacy (draft)'], ['/terms', 'Terms (draft)']] as const).map(([href, label]) => <a key={href} href={href} aria-current={path === href ? 'page' : undefined}>{label}</a>)}</nav>
       </div>
       <div className="site-footer-bottom"><div><span>SilkKite · API development & testing</span><span>HTTP / GraphQL / WebSocket / SSE / gRPC</span></div><StartLink {...actions} className="site-text-link" /></div>
@@ -202,6 +203,7 @@ export function MarketingSite({ path = '/', ...actions }: Actions & { path?: str
   }, [path]);
   const effectiveActions = { ...actions, isSignedIn: actions.isSignedIn ?? storedSession };
   const publicPath: PublicPath | null = isPublicPath(path) ? path : null;
+  if (path === '/tools/json-formatter' || path === '/tools/sql-formatter') return <PublicToolsPage kind={path === '/tools/sql-formatter' ? 'sql' : 'json'} />;
   return <MarketingChrome path={path} {...effectiveActions}>
     {publicPath === '/' ? <MarketingHome {...effectiveActions} />
       : publicPath === '/features' ? <FeaturesPage {...effectiveActions} />

@@ -1,3 +1,4 @@
+import { FeatureDialog } from './FeatureDialog.js';
 import { MonitorDetails } from './MonitorDetails.js';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -103,7 +104,7 @@ export function Sidebar({
     userRole,
   } = useAppStore();
   const isSignedIn = Boolean(sessionToken);
-  const canEditWorkspace = userRole !== 'VIEWER' && userRole !== 'TESTER';
+  const canEditWorkspace = ['OWNER', 'ADMIN', 'EDITOR'].includes(userRole ?? '');
   const expanded = sidebarExpandedByWorkspace[activeWorkspaceId] ?? {};
   const setExpanded = (updater: (current: Record<string, boolean>) => Record<string, boolean>) =>
     setSidebarExpanded(activeWorkspaceId, updater);
@@ -119,11 +120,15 @@ export function Sidebar({
   const [bulkEnvText, setBulkEnvText] = useState('');
   const [bulkEnvMode, setBulkEnvMode] = useState<'merge' | 'replace'>('merge');
   const [bulkEnvError, setBulkEnvError] = useState<string | null>(null);
-  const [newRequestTarget, setNewRequestTarget] = useState<{ collectionId: string; folderId: string | null } | null>(null);
+  const [newRequestTarget, setNewRequestTarget] = useState<{ collectionId: string | null; folderId: string | null } | null>(null);
+  const [movingRequest, setMovingRequest] = useState<RequestDefinition | null>(null);
+  const [moveCollectionId, setMoveCollectionId] = useState('');
+  const [moveFolderId, setMoveFolderId] = useState('');
+  const [moveError, setMoveError] = useState('');
   const [newRequestName, setNewRequestName] = useState('New Request');
   const [newRequestKind, setNewRequestKind] = useState<'http' | 'graphql' | 'websocket' | 'sse' | 'grpc'>('http');
   const [newRequestMethod, setNewRequestMethod] = useState<'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS'>('GET');
-  const [dragItem, setDragItem] = useState<{ kind: 'request' | 'folder'; id: string; collectionId: string } | null>(null);
+  const [dragItem, setDragItem] = useState<{ kind: 'request' | 'folder'; id: string; collectionId: string | null } | null>(null);
   const [dropTarget, setDropTarget] = useState<{ kind: 'collection' | 'folder'; id: string } | null>(null);
 
   const isDescendantFolder = (candidateParentId: string, draggedFolderId: string): boolean => {
@@ -295,9 +300,10 @@ export function Sidebar({
 
   const createRequestMutation = useMutation({
     mutationFn: (vars: {
-      collectionId: string;
+      collectionId: string | null;
       folderId: string | null;
       name: string;
+      protocol?: RequestDefinition['protocol'];
       method?: string;
       urlTemplate?: string;
       body?: RequestDefinition['body'];
@@ -307,31 +313,40 @@ export function Sidebar({
         collectionId: vars.collectionId,
         folderId: vars.folderId,
         name: vars.name,
+        protocol: vars.protocol ?? newRequestKind,
         method: vars.method ?? 'GET',
         urlTemplate: vars.urlTemplate ?? 'http://127.0.0.1:4000/api/v1/health/live',
         ...(vars.body ? { body: vars.body } : {}),
       }),
     onSuccess: (req) => {
-      setExpanded((e) => ({ ...e, [req.collectionId]: true }));
+      if (req.collectionId) setExpanded((e) => ({ ...e, [req.collectionId!]: true }));
       setNewRequestTarget(null);
       invalidateTree();
       openRequestTab(req);
     },
-    onError: showError('Create Request Failed'),
   });
 
-  const openNewRequestDialog = (collectionId: string, folderId: string | null) => {
+  const openNewRequestDialog = (collectionId: string | null, folderId: string | null) => {
     setNewRequestTarget({ collectionId, folderId });
+    createRequestMutation.reset();
     setNewRequestName('New Request');
     setNewRequestKind('http');
     setNewRequestMethod('GET');
   };
 
   const updateRequestMetaMutation = useMutation({
-    mutationFn: (vars: { id: string; patch: Partial<RequestDefinition> }) =>
-      postpeckerApi.updateRequest(vars.id, vars.patch),
-    onSuccess: invalidateTree,
-    onError: showError('Update Request Failed'),
+    mutationFn: (vars: { id: string; patch: Partial<RequestDefinition>; expectedVersion?: number }) => {
+      const expectedVersion = vars.expectedVersion ?? requests.find(request => request.id === vars.id)?.version;
+      if (!expectedVersion) throw new Error('Refresh the request list before updating this request.');
+      return postpeckerApi.updateRequest(vars.id, { ...vars.patch, expectedVersion });
+    },
+    onSuccess: saved => {
+      useAppStore.getState().syncRequestMetadata(saved);
+      setMovingRequest(null);
+      if (saved.collectionId) setExpanded(current => ({ ...current, [saved.collectionId!]: true }));
+      invalidateTree();
+    },
+    onError: error => { setMoveError(error.message); if (!movingRequest) showError('Update Request Failed')(error); },
   });
 
   const updateFolderMetaMutation = useMutation({
@@ -347,6 +362,7 @@ export function Sidebar({
         ...req,
         id: undefined,
         name: `${req.name} (Copy)`,
+        version: 1, createdAt: undefined, updatedAt: undefined,
       }),
     onSuccess: (req) => {
       invalidateTree();
@@ -452,12 +468,12 @@ export function Sidebar({
     }
   };
 
-  const renderFolderBranch = (collectionId: string, parentFolderId: string | null, depth: number) => {
+  const renderFolderBranch = (collectionId: string | null, parentFolderId: string | null, depth: number) => {
     const childFolders = folders.filter(
       (f) => f.collectionId === collectionId && f.parentFolderId === parentFolderId,
     );
     const childRequests = requests.filter(
-      (r) => r.collectionId === collectionId && r.folderId === parentFolderId,
+      (r) => r.collectionId === collectionId && r.folderId === parentFolderId && (collectionId !== null || !sidebarSearch.trim() || r.name.toLowerCase().includes(sidebarSearch.trim().toLowerCase())),
     );
 
     return (
@@ -475,7 +491,7 @@ export function Sidebar({
                 draggable={canEditWorkspace}
                 onDragStart={(e) => {
                   e.stopPropagation();
-                  setDragItem({ kind: 'folder', id: folder.id, collectionId });
+                  setDragItem({ kind: 'folder', id: folder.id, collectionId: folder.collectionId });
                   e.dataTransfer.effectAllowed = 'move';
                 }}
                 onDragEnd={() => {
@@ -505,7 +521,7 @@ export function Sidebar({
                   if (dragItem.kind === 'request') {
                     updateRequestMetaMutation.mutate({
                       id: dragItem.id,
-                      patch: { collectionId, folderId: folder.id },
+                      patch: { collectionId: folder.collectionId, folderId: folder.id },
                     });
                     setExpanded((prev) => ({ ...prev, [folder.id]: true }));
                   } else if (
@@ -515,7 +531,7 @@ export function Sidebar({
                   ) {
                     updateFolderMetaMutation.mutate({
                       id: dragItem.id,
-                      patch: { collectionId, parentFolderId: folder.id },
+                      patch: { collectionId: folder.collectionId, parentFolderId: folder.id },
                     });
                     setExpanded((prev) => ({ ...prev, [folder.id]: true }));
                   }
@@ -557,7 +573,7 @@ export function Sidebar({
                       const name = await uiPrompt('Subfolder name');
                       if (name?.trim()) {
                         createFolderMutation.mutate({
-                          collectionId,
+                          collectionId: folder.collectionId,
                           parentFolderId: folder.id,
                           name: name.trim(),
                         });
@@ -570,7 +586,7 @@ export function Sidebar({
                   <button
                     type="button"
                     title="New request in folder"
-                    onClick={() => openNewRequestDialog(collectionId, folder.id)}
+                    onClick={() => openNewRequestDialog(folder.collectionId, folder.id)}
                     className="rounded p-0.5 text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)]"
                   >
                     <Plus className="h-3 w-3" />
@@ -680,7 +696,7 @@ export function Sidebar({
                   </Badge>
                   <span className="truncate text-[var(--pp-text)]">{req.name}</span>
                 </button>
-                <div className="pointer-events-none absolute right-1 top-1/2 flex -translate-y-1/2 items-center gap-0.5 rounded bg-[var(--pp-surface-elevated)] pl-1.5 opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100">
+                {canEditWorkspace && req.workspaceId === activeWorkspaceId && <div className="pointer-events-none absolute right-1 top-1/2 flex -translate-y-1/2 items-center gap-0.5 rounded bg-[var(--pp-surface-elevated)] pl-1.5 opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100">
                   <button
                     type="button"
                     title="Rename request"
@@ -700,21 +716,15 @@ export function Sidebar({
                   >
                     <Copy className="h-3 w-3" />
                   </button>
+                  <button type="button" title="Download request JSON" aria-label={`Download request ${req.name}`} onClick={() => {
+                    const url = URL.createObjectURL(new Blob([JSON.stringify({ request: req, examples: reqExamples }, null, 2)], { type: 'application/json' }));
+                    const link = document.createElement('a'); link.href = url; link.download = `${req.name.replace(/[^a-z0-9_-]+/gi, '-') || 'request'}.request.json`; link.click(); URL.revokeObjectURL(url);
+                  }} className="rounded p-0.5 text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)]"><Download className="h-3 w-3" /></button>
                   <button
                     type="button"
-                    title="Move request to folder or root"
-                    onClick={async () => {
-                      const target = await uiPrompt('Move Request', {
-                        message: 'Target folder ID (leave blank for collection root)',
-                        defaultValue: req.folderId ?? '',
-                      });
-                      if (target !== null) {
-                        updateRequestMetaMutation.mutate({
-                          id: req.id,
-                          patch: { folderId: target.trim() || null },
-                        });
-                      }
-                    }}
+                    title="Move request"
+                    aria-label={`Move request ${req.name}`}
+                    onClick={() => { setMovingRequest(req); setMoveCollectionId(req.collectionId ?? ''); setMoveFolderId(req.folderId ?? ''); setMoveError(''); }}
                     className="rounded p-0.5 text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)]"
                   >
                     <ArrowRightLeft className="h-3 w-3" />
@@ -727,7 +737,7 @@ export function Sidebar({
                   >
                     <Trash2 className="h-3 w-3" />
                   </button>
-                </div>
+                </div>}
               </div>
               {reqExamples.length > 0 && examplesOpen ? (
                 <div className="ml-4 space-y-0.5 border-l border-[var(--pp-border)] pl-2">
@@ -804,26 +814,13 @@ export function Sidebar({
             <span className="truncate text-xs font-semibold text-[var(--pp-text)]">{workspaceName}</span>
           </div>
           <div className="flex flex-wrap items-center gap-1">
-            <Button
-              size="sm"
-              variant="secondary"
-              title="Create a new collection"
-              onClick={async () => {
-                if (!isSignedIn) {
-                  setAuthModalOpen(true, 'login');
-                  return;
-                }
-                const name = await uiPrompt('Collection name', {
-                  defaultValue: 'New Collection',
-                  placeholder: 'e.g. Payments API',
-                  confirmLabel: 'Create Collection',
-                  required: true,
-                });
-                if (name?.trim()) createColMutation.mutate(name.trim());
-              }}
-            >
-              <Plus className="h-3 w-3" /> New
-            </Button>
+              {canEditWorkspace && <details data-popup className="relative">
+                <summary aria-label="Add request or collection" title="Add request or collection" className="flex min-h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-[var(--pp-border)] bg-[var(--sk-btn-secondary-bg)] px-2.5 py-1 text-[13px] font-medium text-[var(--sk-btn-secondary-text)] hover:bg-[var(--sk-btn-secondary-hover)]"><Plus className="h-3.5 w-3.5" />New<ChevronDown className="h-3 w-3" /></summary>
+                <div className="absolute left-0 top-full z-40 mt-2 grid w-48 gap-1 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-surface)] p-1.5 shadow-lg">
+                  <button type="button" className="rounded px-3 py-2 text-left text-xs hover:bg-[var(--pp-surface-elevated)]" onClick={event => { event.currentTarget.closest('details')?.removeAttribute('open'); openNewRequestDialog(null, null); }}>New request</button>
+                  <button type="button" className="rounded px-3 py-2 text-left text-xs hover:bg-[var(--pp-surface-elevated)]" onClick={async event => { event.currentTarget.closest('details')?.removeAttribute('open'); const name = await uiPrompt('Collection name', { defaultValue: 'New Collection' }); if (name?.trim()) createColMutation.mutate(name.trim()); }}>New collection</button>
+                </div>
+              </details>}
             <Button
               size="sm"
               variant="secondary"
@@ -872,17 +869,7 @@ export function Sidebar({
         {sidebarTab === 'collections' ? (
           <div className="space-y-2.5">
             <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                title="New Collection"
-                onClick={async () => {
-                  const name = await uiPrompt('Collection name', { defaultValue: 'New Collection' });
-                  if (name?.trim()) createColMutation.mutate(name.trim());
-                }}
-                className="rounded border border-[var(--pp-border)] p-1 text-[var(--pp-text-muted)] hover:text-[var(--pp-text)]"
-              >
-                <Plus className="h-3.5 w-3.5" />
-              </button>
+
               <button
                 type="button"
                 aria-label="Merge Collections"
@@ -903,8 +890,8 @@ export function Sidebar({
               </button>
               <input
                 type="search"
-                aria-label="Filter collections"
-                placeholder="Search collections"
+                aria-label="Filter requests and collections"
+                placeholder="Search requests & collections"
                 value={sidebarSearch}
                 onChange={(e) => setSidebarSearch(e.target.value)}
                 className="min-w-0 flex-1 rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2 py-1 text-xs text-[var(--pp-text)]"
@@ -915,14 +902,15 @@ export function Sidebar({
               <StatusState kind="loading" title="Loading collections" />
             ) : error ? (
               <StatusState kind="error" title="Failed to load collections" description={error.message} />
-            ) : collections.length === 0 ? (
+            ) : collections.length === 0 && !requests.some(request => request.collectionId === null) ? (
               <StatusState
                 kind="empty"
-                title="No collections yet"
-                description="Create a collection or import a Postman v2.1 / cURL fixture to get started."
+                title="Your workspace is ready"
+                description="Use + to add a request or collection, or import existing work."
               />
             ) : (
               <div className="space-y-2">
+                {renderFolderBranch(null, null, 0)}
                 {collections
                   .filter((col) => {
                     const q = sidebarSearch.trim().toLowerCase();
@@ -1649,16 +1637,16 @@ export function Sidebar({
       </div>
 
       {monitorDetails ? <MonitorDetails key={`${activeWorkspaceId}:${monitorDetails.id}`} id={monitorDetails.id} name={monitorDetails.name} workspaceId={activeWorkspaceId} onClose={() => setMonitorDetails(null)} /> : null}
+      {movingRequest && <FeatureDialog title="Move request" onClose={() => setMovingRequest(null)}><form className="space-y-4 p-6" onSubmit={event => { event.preventDefault(); setMoveError(''); updateRequestMetaMutation.mutate({ id: movingRequest.id, expectedVersion: movingRequest.version, patch: { collectionId: moveCollectionId || null, folderId: moveCollectionId ? moveFolderId || null : null } }); }}>
+        <p className="text-sm">Choose a new location for <strong>{movingRequest.name}</strong>.</p>
+        <label className="block space-y-2 text-xs"><span>Collection</span><select aria-label="Move to collection" value={moveCollectionId} onChange={event => { setMoveCollectionId(event.target.value); setMoveFolderId(''); }} className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] p-2"><option value="">Workspace (no collection)</option>{collections.filter(collection => collection.workspaceId === activeWorkspaceId).map(collection => <option key={collection.id} value={collection.id}>{collection.name}</option>)}</select></label>
+        {moveCollectionId && <label className="block space-y-2 text-xs"><span>Folder</span><select aria-label="Move to folder" value={moveFolderId} onChange={event => setMoveFolderId(event.target.value)} className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] p-2"><option value="">Collection root</option>{folders.filter(folder => folder.collectionId === moveCollectionId).map(folder => <option key={folder.id} value={folder.id}>{folder.name}</option>)}</select></label>}
+        <p className="text-xs leading-relaxed text-[var(--pp-text-muted)]">Inherited authentication and variables will follow the new location. Examples and history stay with this request. Unsaved edits stay in your open tab.</p>
+        {moveError && <p role="alert" className="text-xs text-[var(--pp-danger)]">{moveError}</p>}
+        <div className="flex justify-end gap-2"><Button onClick={() => setMovingRequest(null)}>Cancel</Button><Button type="submit" variant="primary" disabled={updateRequestMetaMutation.isPending}>{updateRequestMetaMutation.isPending ? 'Moving…' : 'Move request'}</Button></div>
+      </form></FeatureDialog>}
       {newRequestTarget ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Add Request"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setNewRequestTarget(null);
-          }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm"
-        >
+        <FeatureDialog title="Add Request" onClose={() => setNewRequestTarget(null)}>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -1707,19 +1695,8 @@ export function Sidebar({
                 });
               }
             }}
-            className="w-full max-w-md space-y-4 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-5 shadow-2xl"
+            className="space-y-4 p-5"
           >
-            <div className="flex items-center justify-between border-b border-[var(--pp-border)] pb-3">
-              <h2 className="m-0 text-sm font-bold text-[var(--pp-text)]">Add Request</h2>
-              <button
-                type="button"
-                aria-label="Close add request modal"
-                onClick={() => setNewRequestTarget(null)}
-                className="rounded p-1 text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)] hover:text-[var(--pp-text)]"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
             <label className="block text-xs">
               <span className="block mb-1.5 font-medium text-[var(--pp-text-muted)]">Request Name</span>
               <input
@@ -1731,6 +1708,7 @@ export function Sidebar({
                 className="w-full rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2 text-xs text-[var(--pp-text)] focus:border-[var(--pp-accent)] focus:outline-none"
               />
             </label>
+            <label className="block text-xs"><span className="mb-1.5 block font-medium text-[var(--pp-text-muted)]">Save to</span><select aria-label="Request location" value={newRequestTarget.collectionId ?? ''} onChange={event => setNewRequestTarget({ collectionId: event.target.value || null, folderId: null })} className="w-full rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2 text-xs text-[var(--pp-text)]"><option value="">Workspace (no collection)</option>{collections.filter(collection => collection.workspaceId === activeWorkspaceId).map(collection => <option key={collection.id} value={collection.id}>{collection.name}</option>)}</select>{newRequestTarget.folderId && <p className="mt-1 text-[var(--pp-text-muted)]">Folder: {folders.find(folder => folder.id === newRequestTarget.folderId)?.name}</p>}</label>
             <label className="block text-xs">
               <span className="block mb-1.5 font-medium text-[var(--pp-text-muted)]">Request Type</span>
               <select
@@ -1769,6 +1747,7 @@ export function Sidebar({
                 </select>
               </label>
             ) : null}
+            {createRequestMutation.isError && <p role="alert" className="text-xs text-[var(--pp-danger)]">{createRequestMutation.error instanceof Error ? createRequestMutation.error.message : 'Could not create the request.'}</p>}
             <div className="flex items-center justify-end gap-2 border-t border-[var(--pp-border)] pt-3">
               <Button type="button" size="sm" variant="ghost" onClick={() => setNewRequestTarget(null)}>
                 Cancel
@@ -1783,7 +1762,7 @@ export function Sidebar({
               </Button>
             </div>
           </form>
-        </div>
+        </FeatureDialog>
       ) : null}
 
       {bulkEnvTarget ? (

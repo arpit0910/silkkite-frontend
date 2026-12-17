@@ -1,3 +1,4 @@
+import type { HttpMonitorInput } from '../contracts/http-monitor.js';
 import { SidebarPreferencesSchema, type SidebarPreferencesPatch } from '../contracts/sidebar-preferences.js';
 import type {
   ApiError,
@@ -367,7 +368,7 @@ export const postpeckerApi = {
   deleteFolder: (id: string) =>
     apiFetch<{ deleted: boolean }>(`/folders/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 
-  createRequest: (payload: Partial<RequestDefinition> & { workspaceId: string; collectionId: string; name: string }) =>
+  createRequest: (payload: Partial<RequestDefinition> & { workspaceId: string; collectionId: string | null; name: string }) =>
     apiFetch<RequestDefinition>('/requests', { method: 'POST', body: JSON.stringify(payload) }),
   updateRequest: (id: string, payload: Partial<RequestDefinition> & { expectedVersion?: number }) =>
     apiFetch<RequestDefinition>(`/requests/${encodeURIComponent(id)}/update`, {
@@ -739,10 +740,11 @@ export const postpeckerApi = {
       `/sync/pull?workspaceId=${encodeURIComponent(workspaceId)}&since=${since}`,
     ),
 
-  monitorHistory: (id: string, workspaceId: string) => apiFetch<{ policy: { runnerId: string | null; runnerTokenRef: string | null; failureThreshold: number; cooldownMinutes: number; notifyRecovery: boolean; maintenanceUntil: string | null }; failures: number; incidentOpen: boolean; lastNotifiedAt: string | null; items: Array<{ id: number; status: string; totalMs: number; failedRequests: number; failedAssertions: number; createdAt: string }> }>(`/monitors/${encodeURIComponent(id)}/history?workspaceId=${encodeURIComponent(workspaceId)}`),
-  updateMonitorPolicy: (id: string, workspaceId: string, policy: { runnerId: string | null; runnerTokenRef: string | null; failureThreshold: number; cooldownMinutes: number; notifyRecovery: boolean; maintenanceUntil: string | null }) => apiFetch<{ policy: unknown }>(`/monitors/${encodeURIComponent(id)}/policy?workspaceId=${encodeURIComponent(workspaceId)}`, { method: 'PATCH', body: JSON.stringify(policy) }),
+  monitorHistory: (id: string, workspaceId: string) => apiFetch<{ notifications: { emailEnabled: boolean; webhookConfigured: boolean }; policy: { runnerId: string | null; runnerTokenRef: string | null; failureThreshold: number; cooldownMinutes: number; notifyRecovery: boolean; maintenanceUntil: string | null }; failures: number; incidentOpen: boolean; lastNotifiedAt: string | null; items: Array<{ id: number; status: string; totalMs: number; failedRequests: number; failedAssertions: number; createdAt: string; reason: string | null; statusCode: number | null }> }>(`/monitors/${encodeURIComponent(id)}/history?workspaceId=${encodeURIComponent(workspaceId)}`),
+  updateMonitorPolicy: (id: string, workspaceId: string, policy: { runnerId: string | null; runnerTokenRef: string | null; failureThreshold: number; cooldownMinutes: number; notifyRecovery: boolean; maintenanceUntil: string | null }) => apiFetch<{ policy: unknown }>(`/monitors/${encodeURIComponent(id)}/policy/update?workspaceId=${encodeURIComponent(workspaceId)}`, { method: 'POST', body: JSON.stringify(policy) }),
   listMonitors: (workspaceId: string) =>
     apiFetch<{
+      schedulerEnabled: boolean;
       items: Array<{
         id: string;
         workspaceId: string;
@@ -755,10 +757,16 @@ export const postpeckerApi = {
         nextRunAt: string | null;
         running: boolean;
         lastAlertStatus: string | null;
+        kind: 'website' | 'api' | 'collection';
+        displayUrl: string | null;
+        version: number;
       }>;
     }>(`/monitors?workspaceId=${encodeURIComponent(workspaceId)}`),
-  createMonitor: (payload: { workspaceId: string; collectionId: string; name: string; intervalMinutes: number; alertWebhookUrl?: string }) =>
+  createMonitor: (payload: { workspaceId: string; collectionId: string; name: string; intervalMinutes: number; alertWebhookUrl?: string; notifyEmail?: boolean; policy?: { failureThreshold: number; cooldownMinutes: number; notifyRecovery: boolean } }) =>
     apiFetch<{ id: string }>('/monitors', { method: 'POST', body: JSON.stringify(payload) }),
+  updateMonitorNotifications: (id: string, workspaceId: string, input: { expectedVersion: number; notifyEmail: boolean; alertWebhookUrl?: string | null }) => apiFetch<{ updated: boolean }>(`/monitors/${encodeURIComponent(id)}/notifications/update?workspaceId=${encodeURIComponent(workspaceId)}`, { method: 'POST', body: JSON.stringify(input) }),
+  createHttpMonitor: (payload: { workspaceId: string; name: string; intervalMinutes: number; target: HttpMonitorInput; alertWebhookUrl?: string; notifyEmail: boolean; policy: { failureThreshold: number; cooldownMinutes: number; notifyRecovery: boolean } }) => apiFetch<{ id: string }>('/monitors/http', { method: 'POST', body: JSON.stringify(payload) }),
+  updateMonitor: (id: string, workspaceId: string, input: { enabled: boolean; intervalMinutes: number; name: string; expectedVersion: number }) => apiFetch<{ updated: boolean }>(`/monitors/${encodeURIComponent(id)}/update?workspaceId=${encodeURIComponent(workspaceId)}`, { method: 'POST', body: JSON.stringify(input) }),
   triggerMonitor: (id: string, workspaceId: string) =>
     apiFetch<{ monitorId: string; summary: { status: string; passedRequests: number; totalRequests: number } }>(
       `/monitors/${encodeURIComponent(id)}/trigger?workspaceId=${encodeURIComponent(workspaceId)}`,
@@ -766,8 +774,8 @@ export const postpeckerApi = {
     ),
   deleteMonitor: (id: string, workspaceId: string) =>
     apiFetch<{ deleted: boolean }>(
-      `/monitors/${encodeURIComponent(id)}?workspaceId=${encodeURIComponent(workspaceId)}`,
-      { method: 'DELETE' },
+      `/monitors/${encodeURIComponent(id)}/remove?workspaceId=${encodeURIComponent(workspaceId)}`,
+      { method: 'POST' },
     ),
 
   listRevisions: (requestId: string) =>

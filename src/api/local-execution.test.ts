@@ -43,3 +43,11 @@ it('explains Browser Direct limitations for self-signed HTTPS and scripts', () =
   expect(inspectRequestPreflight(draft, scopes, 'browser-direct').issues.map(issue => issue.code)).toEqual(['browser-tls', 'browser-scripts']);
   expect(inspectRequestPreflight(draft, scopes, 'local-agent').issues).toEqual([]);
 });
+
+it('uses workspace auth for a standalone Browser Direct request even when collections exist', async () => {
+  vi.spyOn(postpeckerApi,'listWorkspaceTree').mockResolvedValue({folders:[],requests:[],items:[{id:'c',auth:{type:'bearer',token:'collection-secret',prefix:'Bearer'}} as Collection]});
+  vi.spyOn(postpeckerApi,'listWorkspaces').mockResolvedValue({items:[{id:'w',defaultAuth:{type:'bearer',token:'workspace-secret',prefix:'Bearer'}} as Workspace]});
+  const send = vi.spyOn(globalThis,'fetch').mockResolvedValue(new Response('{}'));
+  const result = await executeRequestRun({request:{...request,collectionId:null,auth:{type:'inherit'}},executionMode:'browser-direct',environmentVariables:[{id:'base',key:'baseUrl',value:'http://127.0.0.1:3000',enabled:true,isSecret:false}]});
+  expect(result?.status).toBe('completed');expect(new Headers(send.mock.calls[0]?.[1]?.headers).get('authorization')).toBe('Bearer workspace-secret');
+});
