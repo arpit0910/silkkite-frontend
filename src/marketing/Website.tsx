@@ -1,13 +1,15 @@
 import { PublicToolsPage } from '../components/PublicToolsPage.js';
 import { useEffect, useState, type ReactNode } from 'react';
-import { ArrowDown, ArrowRight, Check, ChevronDown, Code2, Gauge, Menu, Play, ShieldCheck, X, Braces, Upload, KeyRound, FileCode2, GitCompareArrows, ListChecks, Timer, Layers, FlaskConical, Workflow, BookOpen, Radio, ScanLine, Terminal, Rocket } from 'lucide-react';
+import { ArrowDown, ArrowRight, Check, ChevronDown, Code2, Gauge, Mail, Menu, Play, ShieldCheck, X, Braces, Upload, KeyRound, FileCode2, GitCompareArrows, ListChecks, Timer, Layers, FlaskConical, Workflow, BookOpen, Radio, ScanLine, Terminal, Rocket } from 'lucide-react';
 import { SilkKiteMark } from '../components/SilkKiteLogo.js';
 import { CAPABILITIES, FEATURE_CATALOG, FEATURE_GROUPS, MARKETING_FAQS, PUBLIC_PAGES, WORKFLOW_PAGES, isPublicPath, type PublicPath } from './content.js';
 import { renderSeoHead } from './seo.js';
 import { CompanyPage, isCompanyPath } from './CompanyPages.js';
+import { DeveloperJourney, PRODUCT_AREAS, ProductAreas, ProductUniverse } from './LaunchProduct.js';
 import './website.css';
+import './launch.css';
 
-type DemoMode = 'request' | 'security' | 'load' | 'mocks';
+type DemoMode = 'request' | 'security' | 'load' | 'mocks' | 'email' | 'monitor';
 interface Actions {
   isSignedIn?: boolean;
   onSignIn?: () => void;
@@ -25,11 +27,12 @@ export function StartLink({ isSignedIn, onSignUp, onOpenWorkspace, className = '
     {label ?? (isSignedIn ? 'Open workspace' : 'Create free account')}<ArrowRight size={17} aria-hidden="true" />
   </ActionLink>;
 }
-const NAVIGATION = [['/features', 'Features'], ['/api-security-testing', 'Security testing'], ['/tools/json-formatter', 'Tools'], ['/help', 'Docs'], ['/faq', 'FAQ']] as const;
+const NAVIGATION = [['/features', 'Product'], ['/#workflows', 'Workflows'], ['/tools/json-formatter', 'Tools'], ['/help', 'Guides']] as const;
 
 export function MarketingChrome({ path, children, ...actions }: Actions & { path: string; children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
-  return <div className="site">
+  useEffect(() => { const escape = (e: KeyboardEvent) => { if (e.key === 'Escape' && menuOpen) { setMenuOpen(false); document.querySelector<HTMLButtonElement>('.site-menu-button')?.focus(); } }; window.addEventListener('keydown', escape); return () => window.removeEventListener('keydown', escape); }, [menuOpen]);
+  return <div className="site site-launch">
     <a className="site-skip" href="#main-content">Skip to content</a>
     <header className="site-header">
       <div className="site-container site-nav">
@@ -48,8 +51,8 @@ export function MarketingChrome({ path, children, ...actions }: Actions & { path
     </header>
     {children}
     <footer className="site-footer"><div className="site-container">
-      <div className="site-footer-top"><div><a href="/" className="site-logo"><SilkKiteMark size={32} /><span>SilkKite.</span></a><p>Your next API.<br />Better tested.</p></div>
-        <nav aria-label="Product links"><h2>Explore</h2><a href="/features">All features</a><a href="/api-security-testing">Access-control testing</a><a href="/api-load-testing">API load testing</a><a href="/api-mocking">Mock APIs</a></nav>
+      <div className="site-footer-top"><div><a href="/" className="site-logo"><SilkKiteMark size={32} /><span>SilkKite.</span></a><p>Your requests. Your evidence.<br />The whole testing story.</p></div>
+        <nav aria-label="Product links"><h2>Explore</h2><a href="/features">All features</a><a href="/features#author">API workspace</a><a href="/api-security-testing">Access-control testing</a><a href="/api-load-testing">API load testing</a><a href="/api-mocking">Mock APIs</a><a href="/api-monitoring">API monitoring</a><a href="/email-testing">Email testing</a></nav>
         <nav aria-label="Resources"><h2>Get moving</h2><a href="/tools/json-formatter">JSON formatter</a><a href="/tools/sql-formatter">SQL formatter</a><a href="/help">Getting started</a><a href="/help#import">Import a collection</a><a href="/help#self-host">Self-hosting</a><a href="/faq">Questions & answers</a><a href="/sitemap.xml">Sitemap</a></nav>
         <nav aria-label="Company and policies"><h2>Company</h2>{([['/about', 'About'], ['/contact', 'Contact'], ['/privacy', 'Privacy (draft)'], ['/terms', 'Terms (draft)']] as const).map(([href, label]) => <a key={href} href={href} aria-current={path === href ? 'page' : undefined}>{label}</a>)}</nav>
       </div>
@@ -58,11 +61,13 @@ export function MarketingChrome({ path, children, ...actions }: Actions & { path
   </div>;
 }
 
-const DEMO_MODES: Array<{ id: DemoMode; label: string; icon: typeof Code2 }> = [
-  { id: 'request', label: 'Send a request', icon: Code2 },
-  { id: 'security', label: 'Check access', icon: ShieldCheck },
-  { id: 'load', label: 'Test the load', icon: Gauge },
-  { id: 'mocks', label: 'Mock a failure', icon: Play },
+const DEMO_MODES: Array<{ id: DemoMode; label: string; shortLabel: string; icon: typeof Code2 }> = [
+  { id: 'request', label: 'Send a request', shortLabel: 'Requests', icon: Code2 },
+  { id: 'security', label: 'Check access', shortLabel: 'Access', icon: ShieldCheck },
+  { id: 'load', label: 'Test the load', shortLabel: 'Load', icon: Gauge },
+  { id: 'mocks', label: 'Mock a failure', shortLabel: 'Mocks', icon: Play },
+  { id: 'email', label: 'Capture an email', shortLabel: 'Email', icon: Mail },
+  { id: 'monitor', label: 'Monitor an endpoint', shortLabel: 'Monitor', icon: Radio },
 ];
 
 export function ProductPreview({ initialMode = 'request' }: { initialMode?: DemoMode }) {
@@ -71,21 +76,27 @@ export function ProductPreview({ initialMode = 'request' }: { initialMode?: Demo
   const [accessBug, setAccessBug] = useState(false);
   const [traffic, setTraffic] = useState(5);
   const [mock, setMock] = useState<'healthy' | 'slow' | 'unavailable'>('healthy');
+  const [emailSent, setEmailSent] = useState(true);
+  const [emailView, setEmailView] = useState<'html' | 'text' | 'headers'>('html');
+  const [monitorFailed, setMonitorFailed] = useState(false);
   const loadPassed = traffic <= 15;
   return <section className="site-demo" id="product-preview" aria-label="Interactive product preview">
     <div className="site-demo-tabs" role="tablist" aria-label="Preview workflows">
-      {DEMO_MODES.map(({ id, label, icon: Icon }) => <button key={id} type="button" id={`preview-tab-${id}`} role="tab" aria-selected={mode === id} aria-controls="preview-panel" tabIndex={mode === id ? 0 : -1}
+      {DEMO_MODES.map(({ id, label, shortLabel, icon: Icon }) => <button key={id} type="button" id={`preview-tab-${id}`} role="tab" aria-label={label} aria-selected={mode === id} aria-controls="preview-panel" tabIndex={mode === id ? 0 : -1}
         onKeyDown={(event) => {
           const index = DEMO_MODES.findIndex((item) => item.id === mode);
-          const next = event.key === 'ArrowRight' ? (index + 1) % 4 : event.key === 'ArrowLeft' ? (index + 3) % 4 : event.key === 'Home' ? 0 : event.key === 'End' ? 3 : -1;
+          const count = DEMO_MODES.length;
+          const next = event.key === 'ArrowRight' ? (index + 1) % count : event.key === 'ArrowLeft' ? (index + count - 1) % count : event.key === 'Home' ? 0 : event.key === 'End' ? count - 1 : -1;
           if (next >= 0) { event.preventDefault(); const selected = DEMO_MODES[next]!.id; setMode(selected); document.getElementById(`preview-tab-${selected}`)?.focus(); }
-        }} onClick={() => setMode(id)}><Icon size={16} aria-hidden="true" />{label}</button>)}
+        }} onClick={() => setMode(id)}><Icon size={16} aria-hidden="true" /><span>{shortLabel}</span></button>)}
     </div>
-    <div className="site-demo-label"><span><span className="site-status-dot" />SilkKite / Orders API</span><span>Illustrative preview · No requests are sent</span></div>
+    <div className="site-demo-label"><span>SilkKite / {mode === 'email' ? 'Signup flow' : 'Orders API'}</span><span>Illustrative preview · No requests are sent</span></div>
     <div id="preview-panel" className="site-demo-body" role="tabpanel" aria-labelledby={`preview-tab-${mode}`} tabIndex={0}>
       <aside className="site-demo-sidebar"><span>Orders collection</span><div className="site-demo-request"><b>GET</b> Get an order</div><div><b>POST</b> Create an order</div><div><b>GET</b> List orders</div><div className="site-demo-env">Environment <span>Staging</span></div></aside>
       <div className="site-demo-main">
-        <div className="site-demo-url"><span>GET</span><code>https://api.example.com/orders/42</code><span className="site-sample-tag">SAMPLE</span></div>
+        <div className="site-demo-url"><span>{mode === 'email' ? 'POST' : 'GET'}</span><code>{mode === 'email' ? 'https://api.example.test/signup' : 'https://api.example.com/orders/42'}</code><span className="site-sample-tag">SAMPLE</span></div>
+        {mode === 'monitor' && <div className="site-demo-content"><div className="site-demo-control"><div><div className="site-demo-subheading">A check that keeps checking.</div><p>Inspect a sample endpoint history and try its failure state.</p></div><label className="site-demo-toggle"><input type="checkbox" checked={monitorFailed} onChange={event => setMonitorFailed(event.target.checked)} />Simulate a failed check</label></div><div className="launch-monitor-history" aria-live="polite">{[['Earlier check','200 OK','Passed'],['Previous check','200 OK','Passed'],['Latest check',monitorFailed?'503 Service Unavailable':'200 OK',monitorFailed?'Needs attention':'Passed']].map(([label,status,result])=><div key={label}><span>{label}</span><code>{status}</code><strong className={result==='Passed'?'site-status-good':'site-status-review'}>{result}</strong></div>)}</div><p className="site-demo-note">Illustrative history, not a live uptime measurement. Automatic checks depend on your server’s scheduler configuration.</p></div>}
+        {mode === 'email' && <div className="site-email-demo"><div className="site-email-request"><h3>Run a request</h3><p>Trigger the signup event in your application.</p><pre>{'{\n  "email": "jamie@example.test",\n  "name": "Jamie",\n  "sendWelcomeEmail": true\n}'}</pre><button className="site-demo-button" onClick={() => setEmailSent(!emailSent)}><Play size={14} />{emailSent ? 'Reset sample' : 'Run signup sample'}</button><div className="site-email-result" aria-live="polite"><span>{emailSent ? '201 Created' : 'Ready to run'}</span><p>{emailSent ? 'Sample account created. Welcome email captured.' : 'Run the sample to see the request and captured email together.'}</p></div></div><div className="site-email-message"><h3>Captured email</h3>{emailSent ? <><div className="site-email-envelope"><Mail size={19} /><div><strong>Welcome, Jamie.</strong><span>App &lt;hello@example.test&gt;</span></div></div><div className="site-email-views" role="group" aria-label="Sample email content">{(['html','text','headers'] as const).map(tab => <button key={tab} aria-pressed={emailView === tab} onClick={() => setEmailView(tab)}>{tab === 'html' ? 'HTML' : tab === 'text' ? 'Text' : 'Headers'}</button>)}</div><div className="site-email-paper" aria-live="polite">{emailView === 'html' ? <><strong>Welcome, Jamie.</strong><p>Your account is ready. Your next good idea starts here.</p><span className="site-email-note"><Check size={15} />Captured in your private test inbox</span></> : <pre>{emailView === 'text' ? 'Welcome, Jamie.\n\nYour account is ready.\nYour next good idea starts here.' : 'From: hello@example.test\nTo: jamie@example.test\nSubject: Welcome, Jamie.\nContent-Type: text/html'}</pre>}</div></> : <div className="site-email-waiting"><Mail size={28} /><p>No sample email yet.</p></div>}<p className="site-demo-note">Private SMTP capture. No delivery to real recipients.</p></div></div>}
         {mode === 'request' && <div className="site-demo-content site-request-preview">
           <div><div className="site-demo-subheading">A request is just the beginning.</div><p>Inspect the response. Compare changes. Check the contract. Keep the context.</p><button className="site-demo-button" onClick={() => setHasRun(!hasRun)}><Play size={14} />{hasRun ? 'Reset sample' : 'Run sample request'}</button></div>
           <div className="site-code-preview" aria-live="polite"><div><span className={hasRun ? 'site-status-good' : ''}>{hasRun ? '200 OK' : 'Ready to send'}</span><span>Example response</span></div><pre>{hasRun ? '{\n  "id": 42,\n  "status": "confirmed",\n  "owner": "user_a",\n  "total": 129.00\n}' : 'GET /orders/42\nAccept: application/json\nAuthorization: Bearer ••••••\n\n// Try the sample request'}</pre></div>
@@ -141,7 +152,7 @@ export function FeatureExplorer({ headingLevel = 3 }: { headingLevel?: 2 | 3 }) 
       const visual = FEATURE_VISUALS[index]!;
       return <section className="site-feature-panel" id={`feature-panel-${group.id}`} key={group.id} role="tabpanel" aria-labelledby={`feature-tab-${group.id}`} tabIndex={0} hidden={interactive && selected !== index}>
         <div className="site-feature-panel-heading"><Heading>{group.title}</Heading><p>{group.description}</p></div>
-        <dl>{group.items.map(([name, detail], itemIndex) => { const Icon = visual.icons[itemIndex]!; return <div key={name}><Icon size={21} aria-hidden="true" /><dt>{name}</dt><dd>{detail}</dd></div>; })}</dl>
+        <dl>{group.items.map(([name, detail], itemIndex) => { const Icon = visual.icons[itemIndex % visual.icons.length]!; return <div key={name}><Icon size={21} aria-hidden="true" /><dt>{name}</dt><dd>{detail}</dd></div>; })}</dl>
         <div className="site-feature-panel-footer"><p>{visual.note}</p><a href={visual.href} className="site-text-link">{visual.link}<ArrowRight size={16} aria-hidden="true" /></a></div>
       </section>;
     })}</div>
@@ -149,25 +160,20 @@ export function FeatureExplorer({ headingLevel = 3 }: { headingLevel?: 2 | 3 }) 
 }
 
 export function MarketingHome(actions: Actions) {
-  return <main id="main-content">
-    <section className="site-hero site-container"><h1>Build. Test.<br /><span>Know before you ship.</span></h1><div className="site-hero-bottom"><p>An API workspace for the whole picture.<br />{' '}Send requests, check access, test the load, and mock the unexpected.<span className="site-free-note"><Check size={15} aria-hidden="true" />Every feature is free to use.</span></p><div className="site-hero-actions"><StartLink {...actions} /><a className="site-text-link" href="#product-preview">Explore the product <ArrowDown size={16} /></a></div></div><ProductPreview /></section>
-    <div className="site-compatibility site-container"><span>Bring what you already use.</span><ul aria-label="Supported import formats">{['Postman', 'OpenAPI', 'cURL', 'HAR', 'Insomnia', 'Bruno'].map((format) => <li key={format}>{format}</li>)}</ul><a href="/help#import" aria-label="Learn about importing API collections"><ArrowRight size={20} /></a></div>
-    <section className="site-section site-container" id="features"><div className="site-section-heading"><h2>One collection.<br /><span>Every feature. All free.</span></h2><p>Stay close to the requests you are building.<br />Every SilkKite feature is free to use.</p></div>
-      <div className="site-capability-list">{CAPABILITIES.slice(0, 3).map((feature, index) => <article key={feature.title}><span className="site-feature-symbol" aria-hidden="true">{index === 0 ? <ShieldCheck size={28} /> : index === 1 ? <Gauge size={28} /> : <Code2 size={28} />}</span><h3>{feature.title}</h3><div><p>{feature.description}</p><a href={feature.href} className="site-text-link">{feature.label}<ArrowRight size={16} /></a></div></article>)}</div>
-      <div className="site-directory-heading"><h3>Explore the full platform.</h3><a className="site-text-link" href="/features">All features, in detail<ArrowRight size={16} /></a></div>
-      <FeatureExplorer />
-    </section>
-    <section className="site-security-story"><div className="site-container"><div><h2>“It returned 200.”<br /><span>For which user?</span></h2><p>Move beyond checking whether an endpoint works. Use different test identities to check who should be able to reach it.</p><a href="/api-security-testing" className="site-text-link">Meet access-control testing<ArrowRight size={17} /></a></div><div className="site-identity-story"><div><span>Resource owner</span><b>200</b><span>Expected access<Check size={14} /></span></div><div><span>Another tenant</span><b>200</b><span>Unexpected access<X size={14} /></span></div><div><span>Guest</span><b>401</b><span>Expected denial<Check size={14} /></span></div><p>Illustrative access-check results. Investigate status evidence in your own API.</p></div></div></section>
-    <section className="site-section site-container" id="workflow"><div className="site-section-heading"><h2>From first request<br /><span>to the next release.</span></h2><a className="site-text-link" href="/help">Your getting-started guide<ArrowRight size={16} /></a></div><ol className="site-workflow"><li><span>01</span><h3>Bring your API.</h3><p>Import an existing collection or start with a cURL command. Add your environment and test credentials.</p></li><li><span>02</span><h3>Test the assumptions.</h3><p>Check contracts and access, run a realistic workload, and try the failure states with mocks.</p></li><li><span>03</span><h3>Take the evidence with you.</h3><p>Inspect results in the workspace. Export collection reports as HTML or JUnit XML for your release workflow.</p></li></ol></section>
-    <section className="site-ownership site-container"><div><h2>Your workflow.<br /><span>Your environment.</span></h2><p>Work in your browser. Run requests through the backend or directly from your machine. Deploy SilkKite in your own infrastructure when that fits your team.</p><a className="site-text-link" href="/help#self-host">Explore self-hosting<ArrowRight size={16} /></a></div><ul>{CAPABILITIES.slice(3).map(({ title, description, href }) => <li key={title}><a href={href}><h3>{title}</h3><ArrowRight size={17} /></a><p>{description}</p></li>)}</ul></section>
-    <section className="site-section site-container site-home-faq"><div><h2>A few things<br /><span>you might be asking.</span></h2><a className="site-text-link" href="/faq">All questions<ArrowRight size={16} /></a></div><FaqList compact /></section>
-    <FinalAction {...actions} />
+  return <main id="main-content" className="launch-home">
+    <section className="launch-hero"><div className="site-container launch-hero-layout"><div className="launch-hero-copy"><h1>Build APIs.<br /><span>Stay in flow.</span></h1><p>Requests, tests, load, mocks, monitoring and email. Bring your whole developer workflow into one free workspace.</p><div className="launch-hero-actions"><StartLink {...actions} label={actions.isSignedIn?'Open workspace':'Start building — free'} /><a href="#product-preview" className="site-text-link">Try a sample<ArrowDown size={17}/></a></div><div className="launch-hero-notes"><span><Check size={15}/>Every feature is free to use.</span><a href="/help#import">Bring your existing collections<ArrowRight size={14}/></a></div></div><ProductUniverse /></div><nav className="site-container launch-product-index" aria-label="Product areas">{PRODUCT_AREAS.map(area=><a href={`#product-${area.id}`} key={area.id}>{area.short}<ArrowRight size={14}/></a>)}</nav></section>
+    <div className="site-compatibility site-container"><span>Your work comes with you.</span><ul aria-label="Supported import formats">{['Postman','OpenAPI','cURL','HAR','Insomnia','Bruno'].map(format=><li key={format}>{format}</li>)}</ul><a href="/help#import" aria-label="Learn about importing API collections"><ArrowRight size={20}/></a></div>
+    <section className="site-section site-container launch-product-section" id="workflows"><div className="site-section-heading"><h2>One workspace.<br/><span>Every angle covered.</span></h2><p>Build something, question it, watch it and share what you learn. Each part of your workflow has a place here.</p></div><ProductAreas /></section>
+    <section className="launch-playground"><div className="site-container"><div className="site-section-heading"><h2>Less reading about it.<br/><span>More trying it.</span></h2><p>Send a sample request, challenge an access rule or simulate a failure. These examples run locally and never contact your services.</p></div><ProductPreview /></div></section>
+    <section className="site-section site-container launch-flow"><div className="site-section-heading"><h2>Keep your momentum.<br/><span>Keep the context.</span></h2><p>Start small and take the useful work with you, from an imported collection to a repeatable team workflow.</p></div><DeveloperJourney /></section>
+    <section className="site-directory site-container" id="features"><div className="site-section-heading"><h2>There’s more in your toolkit.</h2><a className="site-text-link" href="/features">Every feature, in detail<ArrowRight size={16}/></a></div><FeatureExplorer /></section>
+    <section className="site-section site-container site-home-faq"><div><h2>Good questions.<br/><span>Clear answers.</span></h2><a className="site-text-link" href="/faq">All questions<ArrowRight size={16}/></a></div><FaqList compact /></section><FinalAction {...actions}/>
   </main>;
 }
 
 function FeaturesPage(actions: Actions) {
   const reasons = [
-    { icon: Check, title: 'Every feature is free.', detail: 'Access checks, load tests, mocks and team tools are all included. Choose the checks your API needs.' },
+    { icon: Check, title: 'Every feature is free.', detail: 'API requests, automated and load tests, mocks, monitoring, email capture and team tools are all included.' },
     { icon: Workflow, title: 'Keep the context together.', detail: 'Reuse saved requests across inspection, access checks, collection runs, mocks and documentation.' },
     { icon: Terminal, title: 'Work in your environment.', detail: 'Import existing work, choose where requests execute, self-host the workspace and take collection runs into CI.' },
   ];
@@ -179,17 +185,19 @@ function FeaturesPage(actions: Actions) {
       <aside className="site-roadmap"><div className="site-roadmap-icon"><FlaskConical size={26} aria-hidden="true" /></div><div><h2>More ways to test. On the way.</h2><p>Bounded login and OTP resistance checks, followed by automatic API fuzzing. These are planned capabilities; the current security release provides bearer-based access checks.</p><a className="site-text-link" href="/api-security-testing">See the current scope<ArrowRight size={15} /></a></div></aside></div><FinalAction {...actions} /></main>;
 }
 function WorkflowPage({ path, ...actions }: Actions & { path: keyof typeof WORKFLOW_PAGES }) {
-  const page = WORKFLOW_PAGES[path];
-  return <main id="main-content"><section className="site-page-hero site-container"><a className="site-back-link" href="/features">All features<ArrowRight size={14} /></a><h1>{page.title}</h1><p>{page.intro}</p><div className="site-inline-actions"><StartLink {...actions} /><a className="site-text-link" href="#workflow-details">How it works<ArrowDown size={16} /></a></div><ProductPreview initialMode={page.demo} /></section><section className="site-section site-container" id="workflow-details"><h2>{page.heading}</h2><ol className="site-workflow">{page.points.map(([title, body], index) => <li key={title}><span>0{index + 1}</span><h3>{title}</h3><p>{body}</p></li>)}</ol><p className="site-scope-note">{page.boundary}</p></section><section className="site-related site-container"><h2>Keep exploring.</h2>{CAPABILITIES.slice(0, 3).filter((item) => item.href !== path).map(({ title, href }) => <a key={href} className="site-text-link" href={href}>{title}<ArrowRight size={16} /></a>)}</section><FinalAction {...actions} /></main>;
+  const page=WORKFLOW_PAGES[path];
+  const illustration=page.demo==='email'?'email':page.demo==='monitor'?'observe':page.demo==='security'?'test':'simulate';
+  return <main id="main-content"><section className="site-page-hero site-container"><div className="launch-workflow-heading"><div><a className="site-back-link" href="/features">All features<ArrowRight size={14}/></a><h1>{page.title}</h1><p>{page.intro}</p><div className="site-inline-actions"><StartLink {...actions}/><a className="site-text-link" href="#workflow-details">How it works<ArrowDown size={16}/></a></div></div><img src={`/illustrations/${illustration}.webp`} width={640} height={640} alt="" /></div><ProductPreview initialMode={page.demo}/></section><section className="site-section site-container" id="workflow-details"><h2>{page.heading}</h2><ol className="site-workflow">{page.points.map(([title,body],index)=><li key={title}><span>0{index+1}</span><h3>{title}</h3><p>{body}</p></li>)}</ol><p className="site-scope-note">{page.boundary}</p></section><section className="site-related site-container"><h2>Keep exploring.</h2>{CAPABILITIES.filter(item=>item.href!==path).slice(0,3).map(({title,href})=><a key={href} className="site-text-link" href={href}>{title}<ArrowRight size={16}/></a>)}</section><FinalAction {...actions}/></main>;
 }
+
 function HelpPage(actions: Actions) {
-  return <main id="main-content"><section className="site-page-hero site-container"><h1>Your first request.<br /><span>Your next good habit.</span></h1><p>A practical route from an existing API to useful tests. Start small, then add checks that match the way your application behaves.</p><StartLink {...actions} /></section><div className="site-container site-docs-layout"><nav aria-label="Guide contents"><a href="#start">Get started</a><a href="#import">Import a collection</a><a href="#environment">Set an environment</a><a href="#security">Check access</a><a href="#load">Run a load test</a><a href="#self-host">Self-hosting</a></nav><div className="site-guide-content">
-    <section id="start"><h2>Start with a request.</h2><p>Create an account or sign in, create a collection and enter your endpoint. Configure the request method, authentication and body, then select Send. Inspect the status, body, headers and timings.</p><p>Account registration and SSO options depend on how your SilkKite deployment is configured.</p></section>
+  return <main id="main-content"><section className="site-page-hero site-container"><h1>Your first request.<br /><span>Your next good habit.</span></h1><p>A practical route from an existing API to useful tests. Start small, then add checks that match the way your application behaves.</p><StartLink {...actions} /></section><div className="site-container site-docs-layout"><nav aria-label="Guide contents"><a href="#start">Get started</a><a href="#import">Import a collection</a><a href="#environment">Set an environment</a><a href="#security">Check access</a><a href="#load">Run a load test</a><a href="#email">Capture test emails</a><a href="#self-host">Self-hosting</a></nav><div className="site-guide-content">
+    <section id="start"><h2>Start with a request.</h2><p>Create an account or sign in, create a request and enter your endpoint; collections are optional. Configure the request method, authentication and body, then select Send. Inspect the status, body, headers and timings.</p><p>Account registration and SSO options depend on how your SilkKite deployment is configured.</p></section>
     <section id="import"><h2>Bring your existing collection.</h2><p>Choose Import in the workspace. Select a Postman v2.1, OpenAPI, HAR, Insomnia or Bruno file, or paste a cURL command. Review the imported requests and approve any imported scripts you intend to execute.</p><p>Postman environments can be imported separately. Keep credentials in secret variables rather than embedding them in request URLs.</p></section>
     <section id="environment"><h2>Give each environment its own values.</h2><p>Create an environment for staging and define values such as <code>baseUrl</code>. Select it from the workspace toolbar and reference it with <code>{'{{baseUrl}}'}</code> in your requests. Mark sensitive values as secrets.</p><p>Backend Runner sends requests through the SilkKite server. Browser Direct sends requests from your browser and is subject to browser CORS and network restrictions.</p></section>
     <section id="security"><h2>Check the same resource as different users.</h2><p>Save an HTTP GET request for a resource belonging to a test user. Open Run Collection → Security, select the saved request and supply valid bearer tokens. Set the owner to Allow and another user and a guest to Deny. Confirm that you are authorised to test the target, then run the checks.</p><p>Review unexpected access in your server. A passing status check does not prove complete security, and an invalid or expired test token can produce a misleading denial.</p><a className="site-text-link" href="/api-security-testing">Understand access-check results<ArrowRight size={16} /></a></section>
     <section id="load"><h2>Set a threshold before you run.</h2><p>Open Run Collection → Load Test. Choose virtual users, iterations and a traffic profile. Set a maximum p95 latency and minimum pass rate that reflect your application’s requirements. Use authorised test targets and a bounded workload.</p><p>Inspect throughput, latency percentiles and HTTP status distribution together. Export functional collection run reports as HTML or JUnit XML for your team or CI workflow.</p><a className="site-text-link" href="/api-load-testing">Explore load-test reports<ArrowRight size={16} /></a></section>
-    <section id="self-host"><h2>Run SilkKite in your infrastructure.</h2><p>The frontend and backend deploy separately. Configure the frontend API URL, the backend’s allowed CORS origins, OIDC settings and required production secrets. Use the supplied Docker configurations and the deployment READMEs in your SilkKite source distribution.</p><p>The backend supports PostgreSQL or local SQLite. Configure its required Redis and object-storage services for your deployment. Where requests execute depends on the selected execution mode and your network policy.</p><p>Self-hosting provides deployment control; secure operation still depends on your authentication, infrastructure and configuration.</p></section>
+    <section id="email"><h2>Inspect the email your application sends.</h2><p>Open Email testing, create an inbox and open its SMTP settings. Copy the host, port, username and password into your test application. Use STARTTLS when the settings require it. Trigger a welcome message, reset or receipt through that SMTP transport.</p><p>Search captured messages, inspect HTML, plain text and headers, and download the original email or attachments. Settings show your storage limit and retention period. Captured emails are never forwarded to real recipients. Direct calls to an email provider’s HTTP API are not intercepted.</p><a className="site-text-link" href="/email-testing">Explore email testing<ArrowRight size={16}/></a></section><section id="self-host"><h2>Run SilkKite in your infrastructure.</h2><p>The frontend and backend deploy separately. Configure the frontend API URL, the backend’s allowed CORS origins, OIDC settings and required production secrets. Use the supplied Docker configurations and the deployment READMEs in your SilkKite source distribution.</p><p>The active backend stores workspace and captured email data in SQLite. Keep the database and its encryption key persistent and backed up. SMTP capture also needs an accessible TCP port and production TLS certificates. Where requests execute depends on the selected execution mode and your network policy.</p><p>Self-hosting provides deployment control; secure operation still depends on your authentication, infrastructure and configuration.</p></section>
   </div></div><FinalAction {...actions} /></main>;
 }
 
@@ -203,7 +211,7 @@ export function MarketingSite({ path = '/', ...actions }: Actions & { path?: str
   }, [path]);
   const effectiveActions = { ...actions, isSignedIn: actions.isSignedIn ?? storedSession };
   const publicPath: PublicPath | null = isPublicPath(path) ? path : null;
-  if (path === '/tools/json-formatter' || path === '/tools/sql-formatter') return <PublicToolsPage kind={path === '/tools/sql-formatter' ? 'sql' : 'json'} />;
+  if (path === '/tools/json-formatter' || path === '/tools/sql-formatter') return <MarketingChrome path={path} {...effectiveActions}><PublicToolsPage embedded kind={path === '/tools/sql-formatter' ? 'sql' : 'json'} /></MarketingChrome>;
   return <MarketingChrome path={path} {...effectiveActions}>
     {publicPath === '/' ? <MarketingHome {...effectiveActions} />
       : publicPath === '/features' ? <FeaturesPage {...effectiveActions} />

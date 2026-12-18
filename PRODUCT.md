@@ -9,7 +9,7 @@ web
 Developers and small engineering teams building and testing applications and websites. Confirmed by the user on 2026-12-06. The marketing website should attract these users and lead to account creation.
 
 ## Product Purpose
-SilkKite is an API development and testing workspace. Users author requests, run collections, inspect responses, check access decisions, evaluate load and develop against mock services.
+SilkKite is a developer workspace for API development, testing, monitoring, private email testing and collaboration. Users author requests, run collections, inspect responses, check access decisions, evaluate load, develop against mock services and investigate captured email.
 
 ## Positioning
 Bring an existing API collection into one workspace for functional checks, status-based access checks, load tests, mocks and inspection. Promote concrete working workflows rather than promising complete security.
@@ -39,3 +39,11 @@ All current platform workflows remain free. Catalog offers 14 configurable start
 ## Request organisation
 
 Requests can be saved directly in a workspace or optionally inside collections. The sidebar + New menu offers both requests and collections. Moving a request keeps its history/examples and changes inherited authentication/variables to its destination. Folders remain collection-scoped.
+
+## Private email testing and public website (18 December 2026)
+
+Email Testing captures authenticated SMTP submissions into private workspace inboxes. Inspect HTML, plain text, headers, original source and attachments; search messages; replace credentials; delete emails; and see quotas and retention. Captured mail is not relayed or forwarded. Applications must use the sandbox SMTP transport; provider HTTP APIs are not intercepted. Public inbound addresses, spam scoring, automated OTP assertions and email-client screenshots remain outside this release.
+
+The public site presents six equally weighted product areas: API building and inspection, testing and validation, load and mocks, monitoring, private email testing, and collaboration. Its modern illustrated identity uses a connected product stage with controllable motion, matching capability illustrations and interactive illustrative API, access, load, mock, monitoring and email examples. Features, workflow guides, help, FAQ, company pages and formatter tools share the public design. /email-testing and /api-monitoring are included in metadata and the sitemap. The authenticated application retains its own light/dark theme. The user rejected the earlier muted field-guide presentation and delegated the updated design direction on 18 December 2026.
+
+The public website uses SilkKite's existing copper, sand and warm charcoal palette. Colour adjustments preserve its six product areas, illustrations, interactive samples and motion controls.

@@ -20,7 +20,7 @@ export function renderSeoHead(path: string, origin = SITE_ORIGIN): string {
     '@context': 'https://schema.org', '@type': 'WebApplication', name: 'SilkKite',
     url: new URL('/', origin).href, description: PUBLIC_PAGES['/'].description,
     applicationCategory: 'DeveloperApplication', operatingSystem: 'Web browser', isAccessibleForFree: true,
-    featureList: ['API client', 'Collection testing', 'Bearer access-control checks', 'API load testing', 'API mocking', 'Response comparison'],
+    featureList: ['API client and response inspection', 'Collection and access-control testing', 'API load testing and mocking', 'Website and API monitoring', 'Private SMTP email testing', 'Team workspaces and CI workflows'],
   };
   return `<title>${escapeHtml(seo.title)}</title>
     <meta name="description" content="${escapeHtml(seo.description)}" />

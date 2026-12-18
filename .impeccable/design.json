@@ -1,258 +1,251 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-06T12:13:32.089048+00:00",
-  "title": "Design System: SilkKite Marketing",
+  "generatedAt": "2026-12-18T10:01:22.848635+00:00",
+  "title": "Design System: SilkKite",
   "extensions": {
     "colorMeta": {
       "paper": {
         "role": "neutral",
-        "displayName": "Warm Paper"
+        "displayName": "Sand surface"
+      },
+      "card": {
+        "role": "neutral",
+        "displayName": "Warm reading surface"
+      },
+      "card-hover": {
+        "role": "neutral",
+        "displayName": "Pale hover"
       },
       "ink": {
         "role": "neutral",
-        "displayName": "Charcoal Ink"
+        "displayName": "Warm ink"
       },
       "muted": {
         "role": "neutral",
-        "displayName": "Muted Charcoal"
+        "displayName": "Warm muted text"
       },
       "rule": {
         "role": "neutral",
-        "displayName": "Fine Rule"
+        "displayName": "Soft divider"
       },
-      "purple": {
+      "copper": {
         "role": "primary",
-        "displayName": "SilkKite Violet"
+        "displayName": "SilkKite copper"
       },
-      "purple-hover": {
+      "copper-hover": {
         "role": "primary",
-        "displayName": "Deep Violet"
+        "displayName": "Deep copper"
       },
       "white": {
         "role": "neutral",
-        "displayName": "White"
+        "displayName": "Action white"
       },
-      "story-paper": {
-        "role": "neutral",
-        "displayName": "Story Paper"
-      },
-      "story-muted": {
-        "role": "neutral",
-        "displayName": "Story Muted"
-      },
-      "final-purple": {
+      "selected": {
         "role": "primary",
-        "displayName": "Closing Violet"
+        "displayName": "Selected warm charcoal"
       },
-      "footer-paper": {
+      "selected-text": {
         "role": "neutral",
-        "displayName": "Footer Paper"
-      },
-      "preview-bg": {
-        "role": "neutral",
-        "displayName": "Preview Background"
-      },
-      "preview-tabs": {
-        "role": "neutral",
-        "displayName": "Preview Tabs"
-      },
-      "preview-rule": {
-        "role": "neutral",
-        "displayName": "Preview Rule"
-      },
-      "preview-muted": {
-        "role": "neutral",
-        "displayName": "Preview Muted"
-      },
-      "preview-control": {
-        "role": "neutral",
-        "displayName": "Preview Control"
-      },
-      "preview-control-border": {
-        "role": "neutral",
-        "displayName": "Preview Control Border"
-      },
-      "preview-control-text": {
-        "role": "neutral",
-        "displayName": "Preview Control Text"
-      },
-      "preview-focus": {
-        "role": "primary",
-        "displayName": "Preview Focus"
+        "displayName": "Selected light text"
       },
       "status-good": {
         "role": "semantic",
-        "displayName": "Expected Result"
+        "displayName": "Expected result"
       },
       "status-review": {
         "role": "semantic",
-        "displayName": "Review Result"
+        "displayName": "Review result"
+      },
+      "night": {
+        "role": "primary",
+        "displayName": "Warm charcoal"
+      },
+      "accent-light": {
+        "role": "primary",
+        "displayName": "Light copper"
+      },
+      "soft": {
+        "role": "neutral",
+        "displayName": "Dark-stage supporting text"
+      },
+      "action-ink": {
+        "role": "neutral",
+        "displayName": "Mint action ink"
       }
     },
     "typographyMeta": {
       "display": {
-        "displayName": "Display",
-        "purpose": "Desktop homepage hero; responsive overrides are documented in DESIGN.md."
-      },
-      "headline": {
-        "displayName": "Headline",
-        "purpose": "Fluid section headings."
-      },
-      "title": {
-        "displayName": "Title",
-        "purpose": "Default third-level headings, with editorial variants."
+        "displayName": "Launch headline",
+        "purpose": "Large two-line public hero; responsive sizing in DESIGN.md."
       },
       "body": {
-        "displayName": "Body",
-        "purpose": "Base marketing copy."
-      },
-      "label": {
-        "displayName": "Label",
-        "purpose": "Primary action labels."
-      },
-      "preview-code": {
-        "displayName": "Preview Code",
-        "purpose": "Illustrative response code."
+        "displayName": "Public body",
+        "purpose": "Space Grotesk for marketing; workspace remains Inter."
       }
     },
-    "shadows": [],
+    "shadows": [
+      {
+        "name": "product-hover",
+        "value": "0 18px 36px -24px #332b2755",
+        "purpose": "Gentle lift on product hover or focused link."
+      },
+      {
+        "name": "preview",
+        "value": "0 24px 50px -35px #332b2760",
+        "purpose": "Interactive playground depth."
+      },
+      {
+        "name": "button-hover",
+        "value": "0 7px 20px -10px #1d191670",
+        "purpose": "Public button hover."
+      }
+    ],
     "motion": [
       {
-        "name": "preview-reveal",
-        "value": "clip-path 0.65s cubic-bezier(.16,1,.3,1)",
-        "purpose": "Preview reveal from inset(3% 0 0 0 round 12px) to inset(0 round 12px). Disabled with reduced motion."
+        "name": "float",
+        "value": "5s ease-in-out infinite alternate",
+        "purpose": "Hero art; gated by running state."
       },
       {
-        "name": "action-transition",
-        "value": "background .2s, transform .2s",
-        "purpose": "Marketing button hover; translateY(-1px). Disabled with reduced motion."
+        "name": "packet",
+        "value": "9s linear infinite",
+        "purpose": "Packet paths; gated by running state."
       },
       {
-        "name": "faq-transition",
-        "value": "transform .2s",
-        "purpose": "FAQ chevron rotates 180 degrees when expanded. Disabled with reduced motion."
+        "name": "tilt",
+        "value": "transform .45s cubic-bezier(.16,1,.3,1)",
+        "purpose": "Pointer depth; no touch, paused or reduced motion."
+      },
+      {
+        "name": "panel",
+        "value": "250ms cubic-bezier(.16,1,.3,1)",
+        "purpose": "Journey/explorer reveal; disabled with reduced motion."
       }
     ],
     "breakpoints": [
       {
-        "name": "wide",
-        "value": "1800px"
+        "name": "ultrawide",
+        "value": "1600px"
       },
       {
-        "name": "compact-desktop",
-        "value": "1100px"
+        "name": "compact",
+        "value": "1150px"
       },
       {
         "name": "tablet",
-        "value": "800px"
+        "value": "900px"
       },
       {
-        "name": "mobile",
-        "value": "540px"
+        "name": "phone",
+        "value": "600px"
+      },
+      {
+        "name": "narrow",
+        "value": "360px"
       }
     ]
   },
   "components": [
     {
-      "name": "Primary Button",
+      "name": "Primary action",
       "kind": "button",
-      "refersTo": "button-primary",
-      "description": "Marketing account-creation link.",
-      "html": "<a class=\"ds-primary\" href=\"/home?auth=register\">Create your account<svg width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M5 12h14m-6-6 6 6-6 6\"/></svg></a>",
-      "css": ".ds-primary{font-family:'Space Grotesk',ui-sans-serif,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:18px;min-height:52px;padding:12px 23px;border:1px solid transparent;border-radius:6px;font-size:14px;font-weight:600;line-height:1.4;text-decoration:none;transition:background .2s,transform .2s;background:#5145cd;color:#fff;}.ds-primary:hover{background:#4034b3;transform:translateY(-1px)}.ds-primary:focus-visible{outline:2px solid #5145cd;outline-offset:5px;}@media(prefers-reduced-motion:reduce){.ds-primary{transition:none}}"
+      "description": "Primary action in the public launch system.",
+      "html": "<a class=\"ds-primary\" href=\"/home?auth=register\">Create your account</a>",
+      "css": ".ds-primary{font-family:'Space Grotesk',sans-serif;display:inline-flex;align-items:center;background:#984b34;color:#fff;padding:12px 20px;border:1px solid transparent;border-radius:9px;font-size:15px;font-weight:600;line-height:1.4;text-decoration:none;min-height:50px}.ds-primary:hover{background:#7e3d29}.ds-primary:focus-visible{outline:2px solid #984b34;outline-offset:4px}",
+      "refersTo": "button-primary"
     },
     {
-      "name": "Small Button",
+      "name": "Compact action",
       "kind": "button",
-      "refersTo": "button-small",
-      "description": "Compact header account action.",
-      "html": "<a class=\"ds-small\" href=\"/home?auth=register\">Get started<svg width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M5 12h14m-6-6 6 6-6 6\"/></svg></a>",
-      "css": ".ds-small{font-family:'Space Grotesk',ui-sans-serif,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:18px;min-height:52px;padding:12px 23px;border:1px solid transparent;border-radius:6px;font-size:14px;font-weight:600;line-height:1.4;text-decoration:none;transition:background .2s,transform .2s;background:#5145cd;color:#fff;min-height:40px;padding:9px 16px;font-size:13px;gap:14px;}.ds-small:hover{background:#4034b3;transform:translateY(-1px)}.ds-small:focus-visible{outline:2px solid #5145cd;outline-offset:5px;}@media(prefers-reduced-motion:reduce){.ds-small{transition:none}}"
+      "description": "Compact action in the public launch system.",
+      "html": "<a class=\"ds-small\" href=\"/home?auth=register\">Create your account</a>",
+      "css": ".ds-small{font-family:'Space Grotesk',sans-serif;display:inline-flex;align-items:center;background:#984b34;color:#fff;padding:10px 16px;border:1px solid transparent;border-radius:9px;font-size:15px;font-weight:600;line-height:1.4;text-decoration:none;min-height:42px}.ds-small:hover{background:#7e3d29}.ds-small:focus-visible{outline:2px solid #984b34;outline-offset:4px}",
+      "refersTo": "button-small"
     },
     {
-      "name": "Light Button",
+      "name": "Light action",
       "kind": "button",
-      "refersTo": "button-light",
-      "description": "Marketing account-creation link.",
-      "html": "<a class=\"ds-light\" href=\"/home?auth=register\">Create your account<svg width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M5 12h14m-6-6 6 6-6 6\"/></svg></a>",
-      "css": ".ds-light{font-family:'Space Grotesk',ui-sans-serif,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:18px;min-height:52px;padding:12px 23px;border:1px solid transparent;border-radius:6px;font-size:14px;font-weight:600;line-height:1.4;text-decoration:none;transition:background .2s,transform .2s;background:#f7f6f2;color:#302253;}.ds-light:hover{background:#e2dcff;transform:translateY(-1px)}.ds-light:focus-visible{outline:2px solid #5145cd;outline-offset:5px;}@media(prefers-reduced-motion:reduce){.ds-light{transition:none}}"
+      "description": "Light action in the public launch system.",
+      "html": "<a class=\"ds-light\" href=\"/home?auth=register\">Create your account</a>",
+      "css": ".ds-light{font-family:'Space Grotesk',sans-serif;display:inline-flex;align-items:center;background:#f5f0e9;color:#332b27;padding:12px 20px;border:1px solid transparent;border-radius:9px;font-size:15px;font-weight:600;line-height:1.4;text-decoration:none;min-height:50px}.ds-light:hover{background:#eee5da}.ds-light:focus-visible{outline:2px solid #984b34;outline-offset:4px}",
+      "refersTo": "button-light"
     },
     {
-      "name": "Text Link",
-      "kind": "button",
-      "description": "Unfilled secondary navigation action.",
-      "html": "<a class=\"ds-text-link\" href=\"/features\">Explore features<svg width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M5 12h14m-6-6 6 6-6 6\"/></svg></a>",
-      "css": ".ds-text-link{font-family:'Space Grotesk',ui-sans-serif,sans-serif;display:inline-flex;align-items:center;gap:12px;color:#232320;font-size:14px;font-weight:600;line-height:1.5;text-decoration:none;text-underline-offset:4px}.ds-text-link:hover{text-decoration:underline}.ds-text-link:focus-visible{outline:2px solid #5145cd;outline-offset:5px;}"
-    },
-    {
-      "name": "Navigation",
+      "name": "Public navigation",
       "kind": "nav",
-      "description": "Desktop marketing links with current-page emphasis.",
-      "html": "<nav class=\"ds-nav\" aria-label=\"Main navigation\"><a href=\"/features\" aria-current=\"page\">Features</a><a href=\"/api-security-testing\">Security testing</a><a href=\"/help\">Docs</a><a href=\"/faq\">FAQ</a></nav>",
-      "css": ".ds-nav{font-family:'Space Grotesk',ui-sans-serif,sans-serif;display:flex;flex-wrap:wrap;gap:30px;background:#f7f6f2;font-size:13px;font-weight:500}.ds-nav a{color:#232320;padding:12px 0;text-decoration:none}.ds-nav a:hover,.ds-nav [aria-current=\"page\"]{color:#5145cd}.ds-nav a:focus-visible{outline:2px solid #5145cd;outline-offset:5px;}"
+      "description": "Public navigation in the public launch system.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Public pages\"><a href=\"/features\" aria-current=\"page\">Features</a><a href=\"/email-testing\">Email testing</a><a href=\"/help\">Guides</a></nav>",
+      "css": ".ds-nav{font-family:'Space Grotesk',sans-serif;display:flex;flex-wrap:wrap;gap:24px;background:#1d1916;border-bottom:1px solid #d6c7b8}.ds-nav a{padding:14px 0;color:#d5c8bd;text-decoration:none}.ds-nav a:hover,.ds-nav [aria-current]{color:#e6a789;text-decoration:underline}.ds-nav a:focus-visible{outline:2px solid #984b34;outline-offset:4px}"
     },
     {
-      "name": "Preview Tabs",
-      "kind": "custom",
-      "refersTo": "preview-tab-active",
-      "description": "Dark preview workflow selectors; the violet tab is selected.",
-      "html": "<div class=\"ds-tabs\" role=\"tablist\" aria-label=\"Sample workflows\"><button role=\"tab\" aria-selected=\"true\">Send a request</button><button role=\"tab\" aria-selected=\"false\">Check access</button></div>",
-      "css": ".ds-tabs{display:flex;background:#25232f;border-bottom:1px solid #3a3748}.ds-tabs button{font-family:'Space Grotesk',ui-sans-serif,sans-serif;flex:1;background:transparent;color:#c4c1d0;border:0;border-right:1px solid #3a3748;min-height:52px;padding:13px 24px;font-size:12px;font-weight:500;cursor:pointer}.ds-tabs button[aria-selected=\"true\"]{color:#fff;background:#5145cd}.ds-tabs button:hover{background:#3d3657;color:#fff}.ds-tabs button[aria-selected=\"true\"]:hover{background:#5145cd}.ds-tabs button:focus-visible{outline:2px solid #c3b6ff;outline-offset:5px}"
+      "name": "Workflow tab",
+      "kind": "chip",
+      "description": "Workflow tab in the public launch system.",
+      "html": "<button class=\"ds-tab\" role=\"tab\" aria-selected=\"true\">Email</button>",
+      "css": ".ds-tab{font-family:'Space Grotesk',sans-serif;background:#4c3c32;color:#f2e8df;border:0;box-shadow:inset 0 -3px 0 #e6a789;padding:13px 12px;min-height:54px;font-size:13px;cursor:pointer}.ds-tab:hover{background:#eee5da}.ds-tab:focus-visible{outline:2px solid #984b34;outline-offset:4px}",
+      "refersTo": "preview-tab-active"
     },
     {
-      "name": "Preview Action",
-      "kind": "button",
-      "refersTo": "preview-action",
-      "description": "Compact inset request demonstration action.",
-      "html": "<button class=\"ds-preview-action\">Run sample request</button>",
-      "css": ".ds-preview-action{font-family:'Space Grotesk',ui-sans-serif,sans-serif;display:inline-flex;gap:7px;align-items:center;border:1px solid #67578f;background:#302843;color:#efe6ff;padding:7px 12px;border-radius:5px;margin-top:24px;font-size:11px;cursor:pointer}.ds-preview-action:hover{background:#4a3d65}.ds-preview-action:focus-visible{outline:2px solid #c3b6ff;outline-offset:5px}"
-    },
-    {
-      "name": "Mock Scenario Select",
+      "name": "Scenario select",
       "kind": "input",
-      "description": "Native labeled select within the dark preview.",
-      "html": "<label class=\"ds-select-label\">Sample scenario<select class=\"ds-select\"><option>Healthy response</option><option>Slow response</option><option>Service unavailable</option></select></label>",
-      "css": ".ds-select-label{font-family:'Space Grotesk',ui-sans-serif,sans-serif;font-size:11px;color:#d6cfe7}.ds-select{font-family:'Space Grotesk',ui-sans-serif,sans-serif;display:block;background:#302843;color:#eee7fa;border:1px solid #67578f;border-radius:4px;font-size:11px;padding:7px 10px;margin-top:4px;cursor:pointer}.ds-select:focus-visible{outline:2px solid #c3b6ff;outline-offset:5px}"
+      "description": "Scenario select in the public launch system.",
+      "html": "<label class=\"ds-field\">Sample scenario<select><option>Healthy response</option><option>Service unavailable</option></select></label>",
+      "css": ".ds-field{font-family:'Space Grotesk',sans-serif;color:#332b27;font-size:14px}.ds-field select{display:block;margin-top:6px;background:#f5f0e9;color:#332b27;border:1px solid #d6c7b8;border-radius:4px;padding:10px;font:inherit;min-height:44px}.ds-field select:hover{background:#eee5da}.ds-field select:focus-visible{outline:2px solid #984b34;outline-offset:4px}"
+    },
+    {
+      "name": "Product story",
+      "kind": "card",
+      "description": "Equal-weight product story; production uses matching generated art above this copy.",
+      "html": "<article class=\"ds-card\"><h2>Build &amp; inspect</h2><p>From a single request to a complete collection.</p><a href=\"/features#author\">Explore the API workspace \u2192</a></article>",
+      "css": ".ds-card{font-family:'Space Grotesk',sans-serif;background:#f4eee6;color:#332b27;border-radius:18px;padding:26px;transition:box-shadow .25s}.ds-card:hover,.ds-card:has(a:focus-visible){box-shadow:0 18px 36px -24px #332b2755}.ds-card h2{font-size:24px;line-height:1.25;font-weight:600;letter-spacing:-.025em;margin:0}.ds-card p{color:#705d51;font-size:15px;line-height:1.8}.ds-card a{color:#332b27;font-size:14px;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;min-height:36px}.ds-card a:hover{text-decoration:underline}.ds-card a:focus-visible{outline:2px solid #a65137;outline-offset:4px}@media(prefers-reduced-motion:reduce){.ds-card{transition:none}}"
+    },
+    {
+      "name": "Launch action",
+      "kind": "button",
+      "refersTo": "button-launch",
+      "description": "Mint conversion action on the dark product stage.",
+      "html": "<div class=\"ds-stage\"><a class=\"ds-launch-action\" href=\"/home?auth=register\">Start building \u2014 free</a></div>",
+      "css": ".ds-stage{background:#1d1916;padding:24px}.ds-launch-action{font-family:'Space Grotesk',sans-serif;display:inline-flex;align-items:center;background:#e6a789;color:#362117;padding:15px 22px;min-height:54px;border-radius:9px;font-size:16px;font-weight:600;text-decoration:none;transition:background .2s,transform .2s}.ds-launch-action:hover{background:#f0ba9d;transform:translateY(-2px)}.ds-launch-action:focus-visible{outline:2px solid #e6a789;outline-offset:4px}@media(prefers-reduced-motion:reduce){.ds-launch-action{transition:none}.ds-launch-action:hover{transform:none}}"
     }
   ],
   "narrative": {
-    "northStar": "Bold release poster",
-    "overview": "The marketing website is a bold release poster: warm white, oversized charcoal typography, violet accents and a wide interactive product preview. Space and thin rules organize the story; the preview supplies concrete API evidence for developers and small teams. The SilkKite name and kite mark remain the identity anchors.\n\nThis document owns public marketing surfaces rendered inside `.site`, with implementation in `src/marketing/website.css` and `src/marketing/Website.tsx`. The operational application keeps its existing Inter and JetBrains Mono typography, light/dark themes and `--pp-*` / `--sk-*` tokens in `src/ui/tokens.css`. These marketing tokens do not replace the application theme. Marketing is explicitly light themed, including its dark demonstration panel.",
+    "northStar": "A connected developer workspace in motion",
+    "overview": "The public website presents six equally prominent capability groups through a warm charcoal product stage, sculptural illustrations and a clear path into working samples. Sand surface sections, light copper actions and restrained copper details connect the launch to the existing SilkKite mark. Motion expresses relationships between capabilities while explicit controls preserve the reader's pace.\n\nThe frontmatter records the public launch system in `src/marketing/launch.css`, layered over `website.css` and rendered by `Website.tsx` and `LaunchProduct.tsx`. Supporting public routes inherit this identity. The authenticated operational workspace retains its independent copper/sand themes, Inter and JetBrains Mono. Public formatter editors retain operational typography within public chrome.",
     "keyCharacteristics": [
-      "Oversized, tightly tracked Space Grotesk headlines.",
-      "Warm paper, charcoal text and focused violet accents.",
-      "Flat editorial rows with fine dividers.",
-      "Dark, interactive evidence panels with illustrative results.",
-      "Scoped marketing styles that preserve the operational application."
+      "A large two-line headline beside six connected illustrated capability nodes.",
+      "Warm charcoal, cool paper and light copper, with copper retained for secondary brand cues.",
+      "Six equally weighted product stories with matching illustration scale and link hierarchy.",
+      "Rounded tonal surfaces, gentle shadows and controlled interactive depth.",
+      "Local illustrative samples and keyboard-accessible exploration with explicit motion control."
     ],
     "rules": [
       {
-        "name": "The Surface Ownership Rule",
-        "body": "Public marketing styles stay within `.site`; operational application tokens retain their own ownership.",
+        "name": "Surface Ownership",
+        "body": "Keep public tokens scoped to the public site. The authenticated workspace owns its semantic tokens, independent themes and saved appearance preference.",
         "section": "colors"
       },
       {
-        "name": "The Evidence Contrast Rule",
-        "body": "Keep the wide product preview dark against the warm page so interactive evidence has its own clear boundary.",
-        "section": "colors"
+        "name": "Equal Capability",
+        "body": "Build & inspect, Test & validate, Load & simulate, Monitor & debug, Capture & inspect email, and Collaborate & ship share the same node size, product-card structure and link hierarchy. Preserve that balance when adding content.",
+        "section": "layout"
       },
       {
-        "name": "The Flat Surface Rule",
-        "body": "Use tonal fills and thin dividers for depth; the marketing stylesheet defines no box shadows.",
+        "name": "Controlled Motion",
+        "body": "Hero floating and packet flow run only after hydration when the scene is onscreen, the document is visible, motion is unpaused and reduced motion is off. The visible Pause/Resume control owns user intent; reduced motion shows a static scene and a disabled Reduced motion control. Pointer tilt is gated by the same running state and ignores touch. Samples and content remain visible without animation.",
         "section": "elevation"
       }
     ],
     "dos": [
-      "Do keep marketing styling inside `.site` and preserve the operational application theme.",
-      "Do retain SilkKite\u2019s name and kite mark.",
-      "Do use violet for actions, selected states and deliberate headline emphasis.",
-      "Do label preview evidence as illustrative and distinguish status evidence from complete security.",
-      "Do preserve visible keyboard focus, semantic controls and reduced-motion behavior."
+      "Do preserve the public launch identity across marketing routes and formatter chrome.",
+      "Do preserve the operational copper/sand themes, Inter/JetBrains Mono, semantic outcomes and focus tokens.",
+      "Do give all six product groups equal visual weight and retain visible labels.",
+      "Do use the six shipping illustrations with their prompt provenance and retain the kite mark.",
+      "Do keep samples explicitly illustrative and honor pause, visibility and reduced-motion states."
     ],
     "donts": [
-      "Don't apply the marketing font, paper background or light color scheme to the operational application.",
-      "Don't add decorative shadows to the flat marketing surfaces.",
-      "Don't present sample metrics, customer proof or planned features as measured or released facts."
+      "Don't invent customer proof, benchmark evidence or promises about unreleased capabilities.",
+      "Don't apply the public scheme to the authenticated workspace or alter its saved appearance preference.",
+      "Don't replace the illustrated launch with the superseded static field-guide composition."
     ]
   }
 }

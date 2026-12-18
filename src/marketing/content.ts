@@ -1,7 +1,7 @@
 export const PUBLIC_PAGES = {
   '/': {
-    title: 'SilkKite — Free API Testing, Access Checks & Load Testing',
-    description: 'Free API testing in one workspace. Check access, run collection and load tests, simulate failures with mocks, and import existing collections. Every feature is free.',
+    title: 'SilkKite — Build, Test & Monitor APIs in One Free Workspace',
+    description: 'Build API requests, automate checks, test load, mock services, monitor endpoints, capture emails and collaborate with your team in one free developer workspace.',
   },
   '/about': {
     title: 'About SilkKite | API Development & Testing Workspace',
@@ -25,7 +25,15 @@ export const PUBLIC_PAGES = {
   '/tools/sql-formatter': { title: 'SQL Formatter | SilkKite', description: 'Format PostgreSQL, MySQL, SQLite and SQL Server queries locally in your browser. Choose indentation and keyword case. No signup or database access.' },
   '/features': {
     title: 'Free API Development & Testing Features | SilkKite',
-    description: 'Explore all free SilkKite features: API client, collection runner, access checks, load testing, chaos mocks, response comparison, code generation and self-hosting.',
+    description: 'Explore all free SilkKite features: API client, private email testing, collection runner, access checks, load testing, mocks, inspection and self-hosting.',
+  },
+  '/email-testing': {
+    title: 'Email Testing Sandbox & Private SMTP Inboxes | SilkKite',
+    description: 'Capture test emails in private workspace inboxes. Inspect HTML, plain text, headers, original source and attachments without delivering emails to real recipients.',
+  },
+  '/api-monitoring': {
+    title: 'Website & API Monitoring, Check History & Alerts | SilkKite',
+    description: 'Configure recurring website and API checks in SilkKite. Inspect check history, set alert policies and keep endpoint monitoring alongside your API workflow.',
   },
   '/api-security-testing': {
     title: 'API Access-Control & Security Testing | SilkKite',
@@ -58,6 +66,7 @@ export const CAPABILITIES = [
   { title: 'Check who has access', description: 'Run the same saved request as different bearer-token users and a guest. Compare expected permissions with HTTP status evidence.', href: '/api-security-testing', label: 'Explore access checks' },
   { title: 'Put performance to the test', description: 'Run collection load tests, inspect latency percentiles and throughput, and set p95 and pass-rate thresholds.', href: '/api-load-testing', label: 'Explore load testing' },
   { title: 'Build before the backend is ready', description: 'Turn saved responses into mock APIs. Add latency, failures and stateful data to exercise the unhappy paths.', href: '/api-mocking', label: 'Explore API mocking' },
+  { title: 'Follow the email, too', description: 'Capture SMTP test emails in private inboxes. Inspect HTML, plain text, headers and attachments without sending to real recipients.', href: '/email-testing', label: 'Explore email testing' },
   { title: 'Bring your existing work', description: 'Import Postman, OpenAPI, cURL, HAR, Insomnia and Bruno collections. Keep familiar requests close to new checks.', href: '/help#import', label: 'See how to import' },
   { title: 'Understand what changed', description: 'Compare JSON responses, validate contracts, inspect request timings and generate types from live API responses.', href: '/features#inspect', label: 'Explore inspection tools' },
   { title: 'Run it in your environment', description: 'Use a self-hostable workspace, backend execution, or browser-direct requests for services reachable from your machine.', href: '/help#self-host', label: 'Explore deployment' },
@@ -66,6 +75,7 @@ export const CAPABILITIES = [
 export const MARKETING_FAQS = [
   { question: 'Is SilkKite free?', answer: 'Yes. Every currently available SilkKite feature is free to use, including API requests, collection runs, access-control checks, load testing, mocks, response inspection and team workflows.' },
   { question: 'What is SilkKite?', answer: 'SilkKite is a web workspace for API development and testing. It brings request authoring, collection runs, access-control checks, load testing, mocks and response inspection into one place.' },
+  { question: 'Can I test application emails without sending them to real users?', answer: 'Yes. Create a private inbox in Email testing and configure your test application with its SMTP host, port and inbox credentials. Captured emails stay in SilkKite. Inspect their HTML, plain text, headers, original source and attachments. Provider HTTP APIs are not intercepted; public inbound addresses, spam scoring and real email-client screenshots are not included.' },
   { question: 'Can I bring my Postman collections?', answer: 'Yes. Import Postman v2.1 collections and environments, or start with OpenAPI, cURL, HAR, Insomnia or Bruno files. Review imported scripts before approving them for execution.' },
   { question: 'What do the security checks actually test?', answer: 'The current access-control checks send a saved HTTP GET request using supplied bearer tokens or no authentication. They compare expected access with 2xx, 401 and 403 responses. Other statuses are inconclusive. They do not establish complete security or validate that every supplied token belongs to an active user.' },
   { question: 'Does SilkKite include brute-force or OTP testing?', answer: 'Login and OTP resistance tests and automatic API fuzzing are planned. They are not part of the current access-control testing release.' },
@@ -76,6 +86,30 @@ export const MARKETING_FAQS = [
 ] as const;
 
 export const WORKFLOW_PAGES = {
+  '/api-monitoring': {
+    title: 'Keep an eye on the endpoints that matter.',
+    intro: 'A successful response is a moment. Recurring website and API checks help you follow what happens next, with useful history and configurable notifications.',
+    demo: 'monitor',
+    heading: 'From one check to a useful history.',
+    points: [
+      ['Choose what to watch', 'Create a website or API monitor in your workspace. Set the endpoint, expected behavior and cadence. Use targets you are authorised to check.'],
+      ['Define when to hear about it', 'Configure failure thresholds, cooldowns and recovery notifications. Email and webhook channels depend on your deployment settings.'],
+      ['Read the evidence', 'Inspect check history and safe failure reasons. Pause or resume a monitor, or run a manual check with the appropriate role.'],
+    ],
+    boundary: 'Automatic monitoring requires an enabled server scheduler and a reachable target. Recorded checks are evidence from that runner, not a guarantee of continuous uptime or a multi-location SLA.',
+  },
+  '/email-testing': {
+    title: 'Your email. Before their inbox.',
+    intro: 'Check welcome messages, password resets and receipts in a private SMTP inbox. Inspect what your application actually sends, without delivering it to real recipients.',
+    demo: 'email',
+    heading: 'From application event to captured message.',
+    points: [
+      ['Create a private inbox', 'Open Email testing in your workspace and create an inbox. Editors and administrators manage inboxes; read-only team members can inspect captured messages.'],
+      ['Connect your test application', 'Copy the SMTP host, port, username and password from inbox settings. Use STARTTLS when required. Trigger an email from your application using this SMTP transport.'],
+      ['Inspect the whole message', 'Read HTML and plain text, inspect headers and delivery-envelope recipients, and download the original .eml and attachments. Search messages or switch preview widths. Remote resources and scripts stay blocked.'],
+    ],
+    boundary: 'Private SMTP capture only; emails are not relayed or forwarded. Applications must use the sandbox SMTP settings. Inbox settings show your deployment’s storage limit and retention period. Public inbound addresses, spam analysis and real email-client screenshots are not included.',
+  },
   '/api-security-testing': {
     title: 'A successful request should not be everyone’s request.',
     intro: 'An endpoint returning 200 is only part of the story. Check the same resource as its owner, a different user and a guest to spot unexpected access.',
@@ -117,7 +151,7 @@ export const WORKFLOW_PAGES = {
 export const FEATURE_GROUPS = [
     { id: 'author', title: 'Build the request.', description: 'Keep the mechanics close, so you can concentrate on the API.', items: [['Five protocol families', 'HTTP, GraphQL, WebSocket, SSE and unary gRPC.'], ['Bring your collections', 'Import Postman v2.1, OpenAPI, cURL, HAR, Insomnia and Bruno. Review template variables, auth requirements and quarantined scripts before saving.'], ['Auth and environments', 'Use scoped variables and secret masking with Basic, bearer, API-key, OAuth 1.0/2.0, Digest and AWS SigV4 authentication.'], ['Snippets and types', 'Generate request snippets and TypeScript, Zod, Pydantic or Go types from responses.']] },
     { id: 'inspect', title: 'Understand the response.', description: 'Get useful context beyond a status code.', items: [['Response comparison', 'Compare JSON structurally against saved examples and previous responses.'], ['Contracts and visual tests', 'Validate status, content type and schema; build assertions visually.'], ['Timing and wire details', 'Inspect request headers, console output and DNS, TCP, TLS and response timings.'], ['Multi-environment checks', 'Compare the same request across explicitly selected environments.']] },
-    { id: 'test', title: 'Question the assumptions.', description: 'Exercise permissions, traffic and dependency behaviour.', items: [['Bearer access checks', 'Test saved GET requests as different identities. Compare expected access with HTTP status evidence.'], ['Collection and load runs', 'Run requests with iteration data and evaluate load-test latency and pass-rate thresholds.'], ['Failure-injected mocks', 'Generate mocks from responses and simulate latency, failures and stateful CRUD operations.'], ['Scripts and reports', 'Run approved scripts in a sandbox and export collection results as HTML or JUnit XML.']] },
+    { id: 'test', title: 'Question the assumptions.', description: 'Exercise permissions, traffic, emails and dependency behaviour.', items: [['Bearer access checks', 'Test saved GET requests as different identities. Compare expected access with HTTP status evidence.'], ['Collection and load runs', 'Run requests with iteration data and evaluate load-test latency and pass-rate thresholds.'], ['Failure-injected mocks', 'Generate mocks from responses and simulate latency, failures and stateful CRUD operations.'], ['Scripts and reports', 'Run approved scripts in a sandbox and export collection results as HTML or JUnit XML.'], ['Private email testing', 'Capture SMTP test emails and inspect HTML, plain text, headers, original source and attachments without delivering to real recipients.']] },
     { id: 'operate', title: 'Keep the team moving.', description: 'Carry the work into the rest of your development process.', items: [['Share API documentation', 'Publish interactive API reference pages from collections.'], ['Monitors and webhooks', 'Run recurring health checks, inspect incoming webhooks and replay events.'], ['Secret scanning', 'Find hardcoded credentials in collections and use secret variables for sensitive values.'], ['Self-hosting and CI', 'Deploy the workspace in your infrastructure and run collections through the CLI with scoped tokens.']] },
 ] as const;
 

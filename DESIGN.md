@@ -1,231 +1,174 @@
 ---
-name: SilkKite Marketing
-description: A bold release poster for an API development and testing workspace.
+name: SilkKite
+description: A connected developer workspace in motion.
 colors:
   paper: "#f5f0e9"
-  card: "#fffcf8"
-  card-hover: "#f0e3d5"
+  card: "#ffffff"
+  card-hover: "#eee5da"
   ink: "#332b27"
   muted: "#705d51"
   rule: "#d6c7b8"
   copper: "#984b34"
   copper-hover: "#7e3d29"
   white: "#ffffff"
-  story-paper: "#eddfd1"
-  story-muted: "#70513f"
-  final-copper: "#593322"
-  footer-paper: "#eee5da"
-  preview-bg: "#171620"
-  preview-tabs: "#25232f"
-  preview-rule: "#35323f"
-  preview-muted: "#b0aabd"
-  preview-control: "#302843"
-  preview-control-border: "#67578f"
-  preview-control-text: "#efe6ff"
-  preview-focus: "#c3b6ff"
-  status-good: "#89d5b7"
-  status-review: "#f5b59a"
+  night: "#1d1916"
+  accent-light: "#e6a789"
+  soft: "#c4afa0"
+  action-ink: "#362117"
+  selected: "#4c3c32"
+  selected-text: "#f2e8df"
+  status-good: "#984b34"
+  status-review: "#953e29"
 typography:
   display:
-    fontFamily: "Space Grotesk, ui-sans-serif, sans-serif"
-    fontSize: "clamp(3rem, 6.7vw, 6rem)"
+    fontFamily: "Space Grotesk, sans-serif"
+    fontSize: "clamp(50px, 6.1vw, 94px)"
     fontWeight: 600
-    lineHeight: 1.03
+    lineHeight: 1.04
     letterSpacing: "-0.04em"
   headline:
-    fontFamily: "Space Grotesk, ui-sans-serif, sans-serif"
-    fontSize: "clamp(2rem, 3.3vw, 3rem)"
+    fontFamily: "Space Grotesk, sans-serif"
+    fontSize: "clamp(30px, 3vw, 46px)"
     fontWeight: 600
-    lineHeight: 1.08
-    letterSpacing: "-0.04em"
+    lineHeight: 1.12
+    letterSpacing: "-0.035em"
   title:
-    fontFamily: "Space Grotesk, ui-sans-serif, sans-serif"
-    fontSize: "1.5rem"
+    fontFamily: "Space Grotesk, sans-serif"
+    fontSize: "23px"
     fontWeight: 600
-    lineHeight: 1.08
-    letterSpacing: "-0.025em"
+    lineHeight: 1.12
+    letterSpacing: "-0.02em"
   body:
-    fontFamily: "Space Grotesk, ui-sans-serif, sans-serif"
+    fontFamily: "Space Grotesk, sans-serif"
     fontSize: "16px"
-    fontWeight: 400
-    lineHeight: 1.6
+    lineHeight: 1.65
   label:
-    fontFamily: "Space Grotesk, ui-sans-serif, sans-serif"
-    fontSize: "14px"
+    fontFamily: "Space Grotesk, sans-serif"
+    fontSize: "15px"
     fontWeight: 600
     lineHeight: 1.4
   preview-code:
     fontFamily: "ui-monospace, monospace"
-    fontSize: "11px"
+    fontSize: "13px"
     lineHeight: 1.8
 rounded:
-  request-row: "4px"
-  preview-control: "5px"
-  button: "6px"
-  preview-mobile: "8px"
-  preview: "12px"
+  control: "4px"
+  button: "9px"
+  preview: "16px"
+  product: "18px"
+  closing: "22px"
 spacing:
   compact: "8px"
   control: "12px"
   small: "16px"
   medium: "24px"
-  row: "30px"
-  section: "100px"
+  section: "80px"
 components:
   button-primary:
     backgroundColor: "{colors.copper}"
     textColor: "{colors.white}"
     typography: "{typography.label}"
     rounded: "{rounded.button}"
-    padding: "12px 23px"
+    padding: "12px 20px"
+    height: "50px"
   button-primary-hover:
     backgroundColor: "{colors.copper-hover}"
   button-small:
     backgroundColor: "{colors.copper}"
     textColor: "{colors.white}"
     rounded: "{rounded.button}"
-    padding: "9px 16px"
+    padding: "10px 16px"
   button-light:
     backgroundColor: "{colors.paper}"
-    textColor: "#302253"
+    textColor: "{colors.ink}"
     rounded: "{rounded.button}"
-    padding: "12px 23px"
+    padding: "12px 20px"
   preview-tab-active:
-    backgroundColor: "{colors.copper}"
-    textColor: "{colors.white}"
-    padding: "13px 24px"
-  preview-action:
-    backgroundColor: "{colors.preview-control}"
-    textColor: "{colors.preview-control-text}"
-    rounded: "{rounded.preview-control}"
-    padding: "7px 12px"
+    backgroundColor: "{colors.selected}"
+    textColor: "{colors.selected-text}"
+    padding: "13px 12px"
+    height: "54px"
+  button-launch:
+    backgroundColor: "{colors.accent-light}"
+    textColor: "{colors.action-ink}"
+    rounded: "{rounded.button}"
+    padding: "15px 22px"
+    height: "54px"
 ---
 
-# Design System: SilkKite Marketing
+# Design System: SilkKite
 
 ## Overview
 
-**Creative North Star: "Bold release poster"**
+**Creative North Star: "A connected developer workspace in motion"**
 
-The marketing website is a bold release poster: warm white, oversized charcoal typography, copper accents and a wide interactive product preview. Space and thin rules organize the story; the preview supplies concrete API evidence for developers and small teams. The SilkKite name and kite mark remain the identity anchors.
+The public website presents six equally prominent capability groups through a warm charcoal product stage, sculptural illustrations and a clear path into working samples. Sand surfaces, light copper actions and restrained copper details connect the launch to the existing SilkKite mark. Motion expresses relationships between capabilities while explicit controls preserve the reader's pace.
 
-This document owns public marketing surfaces rendered inside `.site`, with implementation in `src/marketing/website.css` and `src/marketing/Website.tsx`. The operational application keeps its existing Inter and JetBrains Mono typography, light/dark themes and `--pp-*` / `--sk-*` tokens in `src/ui/tokens.css`. These marketing tokens do not replace the application theme. Marketing is explicitly light themed, including its dark demonstration panel.
+The frontmatter records the public launch system in `src/marketing/launch.css`, layered over `website.css` and rendered by `Website.tsx` and `LaunchProduct.tsx`. Supporting public routes inherit this identity. The authenticated operational workspace retains its independent copper/sand themes, Inter and JetBrains Mono. Public formatter editors retain operational typography within public chrome.
 
 **Key Characteristics:**
 
-- Oversized, tightly tracked Space Grotesk headlines.
-- Warm paper, charcoal text and focused copper accents.
-- Flat editorial rows with fine dividers.
-- Dark, interactive evidence panels with illustrative results.
-- Scoped marketing styles that preserve the operational application.
+- A large two-line headline beside six connected illustrated capability nodes.
+- Warm charcoal, sand and copper, with copper retained for secondary brand cues.
+- Six equally weighted product stories with matching illustration scale and link hierarchy.
+- Rounded tonal surfaces, gentle shadows and controlled interactive depth.
+- Local illustrative samples and keyboard-accessible exploration with explicit motion control.
 
 ## Colors
 
-The palette pairs warm neutral paper with charcoal ink and a focused copper accent. The frontmatter records reused marketing values, including literal colors from the preview; its names describe roles rather than new CSS variables.
+Primary launch actions use light copper on warm action ink in the header, hero and closing panel. Warm charcoal grounds those areas; soft text supports readable copy there. Copper remains the shared brand accent for ordinary public actions, light-surface focus and the footer mark. Ink, muted text, paper, white cards and pale hover surfaces form the neutral reading layer. Selected preview tabs use warm dark ink, light text and a copper underline. Success and review colors accompany text rather than replacing labels.
 
-### Primary
-
-- **SilkKite copper:** primary actions, headline emphasis, navigation hover/current state, selected preview tabs and keyboard focus.
-- **Deep copper:** primary action hover.
-- **Closing copper:** the final account-creation band, paired with a paper action.
-
-### Neutral
-
-- **Warm paper:** page background and light action fill.
-- **Charcoal ink:** headings and primary page text.
-- **Muted charcoal:** body copy and secondary navigation.
-- **Fine rule:** borders separating editorial rows, navigation and FAQ entries.
-- **Footer paper:** a slightly darker closing surface.
-- **Story paper and story muted:** the tinted access-control section and its supporting copy.
-- **Preview background, tabs and rules:** dark nested surfaces and separators inside the demonstration only.
-- **Preview muted, control and focus:** secondary evidence, inset controls and visible keyboard interaction within that panel.
-- **Status good and status review:** semantic result colors inside the preview, always paired with text or an icon.
-
-**The Surface Ownership Rule.** Public marketing styles stay within `.site`; operational application tokens retain their own ownership.
-
-**The Evidence Contrast Rule.** Keep the wide product preview dark against the warm page so interactive evidence has its own clear boundary.
+**The Surface Ownership Rule.** Keep public tokens scoped to the public site. The authenticated workspace owns its semantic tokens, independent themes and saved appearance preference.
 
 ## Typography
 
-**Display and Body Font:** locally hosted Space Grotesk, falling back to UI sans-serif and sans-serif. The variable font covers weights 300–700; the recurring hierarchy uses regular body, medium controls and semibold headings.
+Self-hosted Space Grotesk (300–700, swap loading) supplies public headings, body and controls with sans-serif fallback. The launch headline uses the frontmatter display role, a deliberate two-line break and light copper emphasis. It scales to `clamp(48px,6.5vw,72px)` below 1150px, `clamp(54px,8.5vw,78px)` below 900px and `clamp(42px,10.8vw,62px)` below 600px. Supporting workflow page headings have their own smaller responsive scale.
 
-**Label/Mono Font:** UI monospace for code, HTTP methods, step numbers and numerical status evidence. The operational application’s JetBrains Mono is outside this marketing system.
-
-### Hierarchy
-
-- **Display:** the frontmatter describes the desktop homepage hero. Its tightly tracked, balanced lines carry the opening proposition. At 800px and below it uses `clamp(3.2rem, 8vw, 4.5rem)`; at 540px and below it uses `clamp(2.7rem, 10vw, 3.7rem)` and line-height 1.08.
-- **Headline:** fluid section headings. Small screens use 32px and line-height 1.12; tinted story and final sections have their own observed larger heading treatments.
-- **Title:** default third-level heading. Editorial feature rows use 28px on desktop and 23px at smaller widths; workflow titles use 22px with line-height 1.2.
-- **Body:** the base role is in frontmatter. Section copy commonly uses 14px; the hero uses 17px with line-height 1.65. Paragraph width is capped at 70ch unless the component sets a narrower measure.
-- **Label:** action text uses sentence case. Desktop navigation uses 13px and medium weight; preview labels use 9–12px on desktop with component-specific mobile adjustments.
-- **Preview code:** monospace content with wrapping for long values; status and latency displays use tabular numerals.
+Hero copy uses 18px type with 1.75 line height and a 46ch measure on desktop; general body copy follows the frontmatter role. Product titles use 24px type with 1.25 line height; proof lines remain smaller supporting text. Public code uses UI monospace. The authenticated interface and formatter editors retain Inter and JetBrains Mono; Arial is limited to sandboxed email HTML.
 
 ## Layout
 
-The centered desktop container has a maximum width of 1200px and total horizontal inset of 96px. At a viewport of at least 1800px the maximum increases to 1280px. Total inset reduces to 64px at 1100px, 48px at 800px and 40px at 540px.
+The centered public container has a 1580px maximum and total horizontal inset of 88px, reducing to 56px at 1150px, 40px at 900px and 32px at 600px. Standard sections use 80px vertical rhythm, then 60px and 48px at the latter two breakpoints; the playground has its own 72/54/44px padding.
 
-The page uses broad section spacing (100px vertically), fine horizontal rules and asymmetric editorial columns. Feature rows use an icon rail, heading and explanatory text. Workflow steps use three columns; the story, ownership and FAQ areas use paired columns. Section spacing reduces to 70px at 800px and 55px at 540px. These are observed component rhythms, not an enforced universal spacing grid.
+The hero pairs `.95fr` copy with `1.05fr` illustration space, becoming equal columns below 1150px and stacking with centered copy below 900px. The six product index links use six desktop columns and three columns below 900px. The scene is 590px high on desktop, 630px above 1600px, 500px below 1150px, 510px below 900px, 360px below 600px and 320px below 360px.
 
-At 800px the desktop navigation becomes a disclosure menu and the preview sidebar disappears. At 540px the preview tabs become a two-column grid, request content and major editorial sections stack, and navigation retains the brand, account action and menu control. Preview controls reflow vertically; long code wraps. Public feature and help pages share the same container and type system, with help navigation stacking into wrapped links on small screens.
+**The Equal Capability Rule.** Build & inspect, Test & validate, Load & simulate, Monitor & debug, Capture & inspect email, and Collaborate & ship share the same node size, product-card structure and link hierarchy. Preserve that balance when adding content.
+
+Product cards use three columns, two below 1150px and one below 600px. Cards switch between illustration-above-copy and compact side-by-side arrangements; below 360px they stack again. The three-stage developer journey pairs selectors and a dark evidence panel on desktop, stacking below 900px. Supporting route headings reuse the matching capability illustration. Catalogue and help layouts keep readable content and sticky-header anchor offsets.
 
 ## Elevation & Depth
 
-Depth comes from tonal blocks, one-pixel boundaries and the dark product preview. The access-control story uses a pale copper field; the closing action uses a deeper copper field. No box-shadow vocabulary is defined by the marketing stylesheet.
+Depth combines a dark illustrated stage, radial illumination, fine packet paths, sculptural raster art and quiet drop shadows. Product hover uses a soft shadow and small illustration lift/rotation; public buttons lift by 2px. The preview uses a low diffuse shadow. This public depth does not change the operational workspace's layered neutral surfaces.
 
-**The Flat Surface Rule.** Use tonal fills and thin dividers for depth; the marketing stylesheet defines no box shadows.
+**The Controlled Motion Rule.** Hero floating and packet flow run only after hydration when the scene is onscreen, the document is visible, motion is unpaused and reduced motion is off. The visible Pause/Resume control owns user intent; reduced motion shows a static scene and a disabled Reduced motion control. Pointer tilt is gated by the same running state and ignores touch. Samples and content remain visible without animation.
 
-The preview reveals with a clipped inset over 0.65s using `cubic-bezier(.16,1,.3,1)`. Buttons transition background and transform over 0.2s; FAQ indicators rotate over 0.2s. Reduced-motion preferences remove marketing animation and transitions.
+Float motion runs over 5s, packet flow over 9s; tilt uses a 0.45s settling transition and journey/explorer panel changes use a 0.25s clipped reveal. Reduced motion removes animations/transitions through the shared public stylesheet and explicitly suppresses stage transforms and illustration hover movement. Smooth anchor scrolling applies only when reduced motion is off.
 
 ## Shapes
 
-Editorial sections remain open and rule-separated rather than enclosed in repeated cards. Primary actions have modest rounded corners; the preview has a more generous clipped frame, reduced on mobile. Small request rows and preview controls use tighter corners. The status dot is circular. Preserve the supplied kite mark rather than substituting a new geometric identity.
+Launch actions have 9px corners, preview frames 16px, product and journey panels 18px, and the closing conversion panel 22px (18px on phones). Small form controls retain 4px corners. Rounded tonal cards coexist with ruled evidence tables and code; avoid making every reading section a card.
+
+Six shipping 640×640 WebP illustrations live in `public/illustrations/`: `build`, `test`, `simulate`, `observe`, `email` and `collaborate`. Their exact generation prompts are stored beside the assets. Reuse these matched sculptural illustrations in the hero, product grid and relevant workflow headings. Retain the existing kite SVG as the central identity mark.
 
 ## Components
 
-### Buttons
+### Public actions and navigation
 
-Confident, compact actions with sentence-case labels and directional SVG icons.
+Header, hero and closing actions use light copper on warm charcoal sections; ordinary public actions retain copper and white. Buttons share rounded corners, hover lift and clear focus. Header actions have a 42px minimum height, standard actions 50px and hero actions 54px. Coarse-pointer rules raise relevant compact links and controls to 44px. Focus is a two-pixel outline offset 4px: mint in header/hero, copper on light surfaces. Preserve the skip link, active navigation and mobile disclosure.
 
-- **Primary:** copper fill, white text, transparent one-pixel border, minimum height 52px and an 18px internal gap. Hover deepens the fill and lifts the action by 1px.
-- **Small:** header variant with minimum height 40px, 13px type and a 14px internal gap; at narrow widths it uses 11px type and minimum height 36px.
-- **Light:** paper fill with deep copper text on the closing copper band; hover uses a pale copper fill.
-- **Text link:** unfilled, semibold, usually 14px with a 12px icon gap; hover underlines.
-- **Focus:** a two-pixel copper outline offset by 5px; the preview uses a lighter focus color. Disabled controls use a not-allowed cursor and 0.55 opacity.
-- **Account action:** “Create your account” links to `/home?auth=register`; a stored session changes this to “Open workspace” linking to `/home`.
+Account creation routes to `/home?auth=register`; signed-in users see Open workspace linking to `/home`. The sticky dark header is 82px high on desktop, 74px below 900px and 70px below 600px. Navigation, footers, catalogue and docs inherit launch styling without changing account theme preferences.
 
-### Navigation
+### Connected product stage and cards
 
-A rule-bordered paper header with the kite mark and wordmark, medium-weight text links and a compact account action. Desktop navigation uses copper on hover and for the current page. The mobile disclosure exposes semantic links in ruled rows with minimum height 48px and an expanded-state menu control. A keyboard-visible skip link targets the main content.
+Six labelled links orbit the kite mark and lead to matching product cards. Equal visual weight comes from shared node dimensions, art scale, card structure, proof lines and primary/secondary links. Decorative images have empty alt text because adjacent links and headings name each capability. Hero images load eagerly; product-card images load lazily. Hover/focus gives nodes depth and light copper label emphasis.
 
-### Interactive Product Preview
+### Illustrative playground and developer journey
 
-A wide dark demonstration with four semantic tabs: requests, access, load and mocks. The selected tab uses copper and white. Dark sidebar, URL strip, evidence area and footer are divided with fine rules. The request preview pairs descriptive text with code; access results use tabular rows; load results show three numerical columns; mock scenarios use a select control. All preview data is illustrative and interaction runs locally without sending requests.
+Six semantic preview tabs select Requests, Access, Load, Mocks, Email and Monitor, opening on Requests by default. This is a separate sample taxonomy from the six product groups. Selected tabs use warm charcoal fill, light text and a copper underline. Request outcomes, access comparisons, load settings, mock scenarios, email views and monitor history are local illustrative interactions: they send no real API or SMTP requests and do not establish production security or performance evidence.
 
-### Preview Controls
+The three-stage journey supports selection, Arrow keys, Home/End and a labelled evidence panel. Preview tabs preserve their keyboard behavior. Native labelled selects, ranges and checkboxes retain visible focus; phone selects use at least 44px height and 16px type. FAQ uses native details/summary. Keep email HTML/Text/Headers views and sample status labels explicit. SMTP capture copy does not imply forwarding, spam analysis, real email-client screenshots or public inbound addresses.
 
-Inset actions use a copper-dark fill, lighter border and compact monospace-adjacent labels. The mock select uses a four-pixel corner, 11px type and `7px 10px` padding. The range and checkbox retain native semantics with copper accent colors. Controls have associated labels; changing evidence uses polite live regions.
-
-### FAQ Rows
-
-Native details and summary elements sit between fine rules. Summary text is medium weight with a copper chevron that rotates when open. Supporting copy remains muted and inset from the right edge. Keyboard focus uses the shared marketing outline.
-
-## Do's and Don'ts
-
-### Do:
-
-- Do keep marketing styling inside `.site` and preserve the operational application theme.
-- Do retain SilkKite’s name and kite mark.
-- Do use copper for actions, selected states and deliberate headline emphasis.
-- Do label preview evidence as illustrative and distinguish status evidence from complete security.
-- Do preserve visible keyboard focus, semantic controls and reduced-motion behavior.
-
-### Don't:
-
-- Keep marketing typography and editorial spacing separate from the operational application. Both surfaces share the copper-and-sand palette; the workspace also supports dark mode.
-- Don't add decorative shadows to the flat marketing surfaces.
-- Don't present sample metrics, customer proof or planned features as measured or released facts.
-
-## Operational workspace
+### Operational workspace
 
 The workspace is an Operate surface: clean, calm and professional. Use neutral layered surfaces, copper for primary actions and selection, and semantic colors for success, warning, failure and informational status. Toolbar icons remain neutral. Marketing retains its separate typography and composition.
 
@@ -242,12 +185,30 @@ Body forms use a shared ruled Key / Value / Description grid with enable checkbo
 Free professional workflows use the existing neutral/copper workspace tokens in both themes. Catalog uses a searchable workflow list and one configuration preview, collapsing to a selector on narrow screens. Setup requirements precede import; importing never sends requests. Rules, vault and monitor forms label their scope and side effects. Report tables and code use readable tabular data and explicit outcome labels. Runtime credentials are masked inputs, with saved references shown separately from secret values.
 
 
-## Copper and sand workspace — 2026-12-10
+### Copper and sand workspace — 2026-12-10
 
-The public website and operational workspace share a muted copper brand (`#984B34`), sand surfaces (`#F5F0E9`), warm ink (`#332B27`) and a consistent kite mark. Marketing retains Space Grotesk, its release-poster composition and light appearance. The app retains Inter/JetBrains Mono and supports light, dark and system themes; dark mode uses warm charcoal surfaces and a lighter copper accent. Semantic green, amber, red and blue retain their outcome meanings.
+The operational workspace retains a muted copper brand (`#984B34`), sand surfaces (`#F5F0E9`) and warm ink (`#332B27`). The public website shares copper and the kite mark, while using its own charcoal stage, sand surfaces and copper actions and Space Grotesk launch composition. The app retains Inter/JetBrains Mono and supports light, dark and system themes; dark mode uses warm charcoal surfaces and a lighter copper accent. Semantic green, amber, red and blue retain their outcome meanings.
 
 Send is the dominant request action; Save, Import, Invite and variable saves use quieter neutral controls. Essential labels are at least 12px; compact tree rows are 34px, comfortable rows 42px, and coarse-pointer controls have 44px targets. Appearance preferences expose theme, density and side-by-side/stacked response layouts and follow the account. Side-by-side uses equal request/response columns from 1200px; smaller screens stack and retain response resizing.
 
 Variable cards show effective value and scope together, with environment-over-collection-over-global precedence. Secrets are masked and managed references direct users to workspace settings. A persistent inline editor owns Saving/Saved/Retry feedback; errors remain beside that edit. Global variables are explicitly identified as device-local. Request save errors stay beside Save; appearance sync failures stay in the appearance menu.
 
 Ctrl/Cmd+Enter sends, Ctrl/Cmd+S saves, Ctrl/Cmd+PageUp/PageDown switch open requests, and Ctrl/Cmd+K opens the command palette. The palette supports arrow navigation, Enter, Escape and contained Tab navigation, prioritizes open requests, and includes appearance actions. Shortcuts honor disabled controls and do not act behind dialogs or inside variable editors.
+
+
+Email inbox management uses native dialogs for settings and destructive confirmation, themed with workspace tokens. Responsive inbox list/reader layouts keep message selection, return navigation and controls accessible without introducing marketing tokens into the app.
+
+## Do's and Don'ts
+
+- Do preserve the public illustrated launch identity across marketing routes and formatter chrome.
+- Do preserve the operational copper/sand themes, Inter/JetBrains Mono, semantic outcomes and focus tokens.
+- Do give all six product groups equal visual weight and retain visible labels.
+- Do use the six shipping illustrations with their prompt provenance and retain the kite mark.
+- Do keep samples explicitly illustrative and honor pause, visibility and reduced-motion states.
+- Don't invent customer proof, benchmark evidence or promises about unreleased capabilities.
+- Don't apply the public scheme to the authenticated workspace or alter its saved appearance preference.
+- Don't replace the illustrated launch with the superseded static field-guide composition.
+
+### Website palette correction — 18 December 2026
+
+The public website uses the existing SilkKite copper/sand/charcoal palette. Teal and mint surfaces, actions, preview accents and illustration presentation have been replaced with warm theme colours. Public tokens remain scoped to `.site`; authenticated workspace theme preferences and semantic status colours are unchanged. The six illustrations retain their original files and prompt provenance; a scoped CSS colour treatment aligns their presentation with the theme.

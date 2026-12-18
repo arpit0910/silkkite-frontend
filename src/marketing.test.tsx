@@ -5,8 +5,41 @@ import { FEATURE_CATALOG, FEATURE_GROUPS, PUBLIC_PAGES, normalizePath } from './
 import { getPageSeo, renderSeoHead, robotsTxt, sitemapXml } from './marketing/seo.js';
 import viteConfig from '../vite.config.js';
 import entryHtml from '../index.html?raw';
+import { PRODUCT_AREAS } from './marketing/LaunchProduct.js';
 
 describe('public website and crawlable page contracts', () => {
+  it('gives six product areas equal structural prominence with real illustration assets', () => {
+    const html = renderToString(<MarketingSite path="/" />);
+    expect(PRODUCT_AREAS).toHaveLength(6);
+    for (const area of PRODUCT_AREAS) {
+      expect(html).toContain(`id="product-${area.id}"`);
+      expect(html).toContain(`src="/illustrations/${area.id}.webp"`);
+      expect(html).toContain(area.title.replaceAll('&', '&amp;'));
+      expect(html).toContain(`href="${area.href}"`);
+    }
+    expect(html).not.toContain('site-fieldguide');
+    expect(html).toContain('Pause motion');
+    expect(html).toContain('data-running="false"');
+  });
+
+  it('makes monitoring discoverable without promising a measured uptime guarantee', () => {
+    const html = renderToString(<MarketingSite path="/api-monitoring" />);
+    expect(html).toContain('Simulate a failed check');
+    expect(html).toContain('server scheduler');
+    expect(html).toContain('not a guarantee');
+    expect(sitemapXml()).toContain('/api-monitoring');
+  });
+  it('explains private SMTP capture and its limits on a crawlable email workflow page', () => {
+    const html = renderToString(<MarketingSite path="/email-testing" />);
+    expect(html).toContain('SMTP');
+    expect(html).toContain('STARTTLS');
+    expect(html).toContain('Captured email');
+    expect(html).toContain('original .eml');
+    expect(html).toContain('not relayed or forwarded');
+    expect(html).toContain('Illustrative preview');
+    expect(sitemapXml()).toContain('/email-testing');
+    expect(renderSeoHead('/email-testing')).toContain('Email Testing Sandbox');
+  });
   it('keeps public pages light without changing the saved dashboard theme', () => {
     const script = entryHtml.match(/<script>([\s\S]*?)<\/script>/)![1]!;
     const boot = new Function('window', 'document', 'localStorage', script);
@@ -146,15 +179,16 @@ describe('public website and crawlable page contracts', () => {
   });
 
   it('keeps footer destinations and guide anchors valid on every public page', () => {
+    const rendered = new Map(Object.keys(PUBLIC_PAGES).map(path => [path, renderToString(<MarketingSite path={path} />)]));
     for (const path of Object.keys(PUBLIC_PAGES)) {
-      const html = renderToString(<MarketingSite path={path} />);
+      const html = rendered.get(path)!;
       const footer = html.match(/<footer\b[\s\S]*?<\/footer>/)![0];
       for (const [, href] of footer.matchAll(/href="([^"]+)"/g)) {
         if (href!.startsWith('/home') || href === '/sitemap.xml') continue;
         const [destination, anchor] = href!.split('#');
         expect(Object.hasOwn(PUBLIC_PAGES, destination!)).toBe(true);
         if (anchor) {
-          const target = renderToString(<MarketingSite path={destination} />);
+          const target = rendered.get(destination!)!;
           expect(target).toContain(`id="${anchor}"`);
         }
       }

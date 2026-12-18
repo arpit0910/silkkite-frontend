@@ -366,6 +366,9 @@ function WorkspaceShell() {
     syncSocketRef.current = socket;
     socket.on('connect', () => {
       socket.emit('sync:subscribe', { workspaceId: activeWorkspaceId });
+      void rqClient.invalidateQueries({ queryKey: ['email-inboxes', activeWorkspaceId] });
+      void rqClient.invalidateQueries({ queryKey: ['email-messages'] });
+      void rqClient.invalidateQueries({ queryKey: ['email-inbox-settings'] });
       socket.emit('presence:focus', {
         workspaceId: activeWorkspaceId,
         requestId: useAppStore.getState().activeTabId,
@@ -376,7 +379,11 @@ function WorkspaceShell() {
     });
     socket.on('email:inbox-update', (payload: { inboxId?: string }) => {
       rqClient.invalidateQueries({ queryKey: ['email-inboxes'] });
-      if (payload.inboxId) rqClient.invalidateQueries({ queryKey: ['email-messages', payload.inboxId] });
+      if (payload.inboxId) {
+        void rqClient.invalidateQueries({ queryKey: ['email-messages', payload.inboxId] });
+        void rqClient.invalidateQueries({ queryKey: ['email-inbox-settings', payload.inboxId] });
+        void rqClient.invalidateQueries({ queryKey: ['email-message', payload.inboxId] });
+      }
     });
     socket.on('presence:state', (payload: { members?: Array<{ socketId: string; userId: string; email: string; displayName: string; requestId: string | null }> }) => {
       useAppStore.getState().setPresenceMembers(payload.members ?? []);
@@ -638,7 +645,7 @@ function WorkspaceShell() {
               widthPx={sidebarWidth}
             />}
           </div>
-          {sidebarTab === 'emails' && <EmailSandbox key={sessionToken} />}
+          {sidebarTab === 'emails' && <EmailSandbox key={`${sessionToken}:${activeWorkspaceId}`} />}
           {!['overview', 'tools', 'monitors', 'emails'].includes(sidebarTab) && <div
             role="separator"
             aria-orientation="vertical"

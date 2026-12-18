@@ -379,7 +379,7 @@ describe('postpecker-frontend', () => {
     expect(FEATURES_SECTIONS.length).toBeGreaterThanOrEqual(4);
     expect(HELP_GUIDES.length).toBeGreaterThanOrEqual(4);
     expect(FAQ_ITEMS.length).toBeGreaterThanOrEqual(5);
-    expect(LANDING_HIGHLIGHTS.length).toBe(6);
+    expect(LANDING_HIGHLIGHTS).toEqual(expect.arrayContaining([expect.objectContaining({ href: '/email-testing' })]));
   });
 
   it('opens typed-name confirmation and prompt modals via DialogModal store', async () => {

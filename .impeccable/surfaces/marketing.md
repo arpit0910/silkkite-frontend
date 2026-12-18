@@ -1,22 +1,23 @@
-# Marketing website
+# Developer product launch
 
-Mode: Persuade. Audience: developers and small teams. Primary action: create an account.
-FORM: modernist software release poster; seed:16ef5c512584adad. User selected this direction through the structured question on 2026-12-06 and chose code-first construction.
+Mode: Persuade. The user rejected the quiet, fixed field-guide page and requested a modern illustrated developer product with motion and similar prominence for features. Their standing direction is to choose the best approach and continue.
 
-Direction contract: warm white sheet, near-black oversized Space Grotesk headlines, SilkKite violet, restrained rules and editorial feature rows. A wide interactive product preview demonstrates requests, access checks, load reports and mocks. Keep the name and kite mark. Avoid simulated customer proof, unlabelled benchmark numbers and claims of complete security. Scope the website styling so the working application keeps its existing appearance.
+## Direction contract
 
-First viewport: a clear API testing proposition, working account-creation link, preview anchor and the beginning of the product demonstration. Visitor path: understand, explore the sample, examine a relevant workflow, create an account. Signature interaction: change the sample workflow and see the evidence change without sending requests.
+THESIS: A connected developer workspace in motion. Six equal illustrated product areas replace the email-led opening and give the breadth of the product immediate visibility.
 
-Cross-surface: public feature, workflow, help and FAQ pages share navigation, typography and real links. Static HTML supports crawlers and no-JavaScript reading; hydration adds preview interaction and mobile navigation.
+OWN-WORLD: Warm charcoal and sand surfaces with light copper and copper accents, the existing Space Grotesk and SilkKite mark. Six matching sculptural product illustrations are real raster assets. Supporting pages inherit the stronger contrast and polished controls.
 
-Risks: editorial display type must retain readable body content; sample results must never look like measured production benchmarks. The current access checks are status based and bearer-only GET requests.
+STORY: Understand the full product, explore a relevant capability, try an illustrative workflow and create a free account. The feature catalogue stays complete and crawlable.
 
-Challenger assessment: translucent colour lanes obscure product clarity; keep their disciplined relationships between states. Cel animation places scenery ahead of API evidence; keep its clear foreground hierarchy. Dense barcode data reduces readability; keep its numerical alignment. Phosphor terminal is familiar to developers but weakens a broader workspace story; keep keyboard clarity. Bauhaus exercises compete with actual product controls; keep their commitment to simple geometry and hierarchy. Noir shadow composition turns the product into a metaphor; keep its unmistakable headline scale. All declined in favour of the user-selected release poster.
+FIRST VIEWPORT: A large API-focused headline and account action share a dark product stage with six equally sized illustrated feature nodes connected to SilkKite. A visible pause control and static reduced-motion version keep the stage usable. Below it, six balanced illustrated product stories lead to the complete catalogue and examples.
 
-Feature discovery refinement (2026-12-07): the user requested a modern, icon-led presentation and improved mobile layout. An asymmetric access-check highlight introduces the three testing workflows. A four-category keyboard-accessible explorer (Build, Inspect, Test, Ship) replaces the flat directory on the homepage and features page. Each panel uses purposeful Lucide icons and plain feature descriptions; all sixteen descriptions stay in static HTML with a no-JavaScript reading fallback. Phones use a compact four-control row, stacked descriptions and comfortable targets. Category changes use a short visible-state entrance; reduced-motion users receive immediate state changes. Existing identity, free offering and planned/released boundaries remain the contract. Browser verification: 114 layout cases at eleven widths; actual touch navigation, preview and explorer; finish reviewer disposition: ship.
+MOTION: Packet flow and gentle object motion express relationships in the product stage. Motion pauses offscreen, when the document is hidden, on user request and under reduced motion. Hover depth and fast state transitions support interaction. There is no automatic carousel and no hidden-on-load content.
 
-Features-page expansion (2026-12-07): user explicitly requested every feature openly visible with reasons to choose SilkKite. The homepage retains its compact explorer. The Features page now opens with a truthful three-part value proposition (free access, shared request context, deployment choice), followed by a complete, visible icon-led catalogue grouped by the same four workflows. Category jump links stay within reach; group introductions explain benefits; body content is never hidden behind tabs. Optional external-service costs and deployment-dependent SSO are explicit. Roadmap capabilities stay separate.
+FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
 
-Final evidence: expanded catalogue finish review returned `disposition: ship` with no material fixes. All 57 catalogue entries are openly rendered; browser checks cover 114 layouts across 320–1440px, touch controls and keyboard navigation. Frontend suite: 45 tests; production build and ESLint pass. Import readiness is an initial productivity slice, not automatic credential configuration or API verification. No deployment was performed.
+Validation so far: 157 frontend tests passed, 61 browser assertions passed across 15 public routes at 320/768/1440px, including actual animation changes, pause/resume, offscreen and synthetic visibility pause, reduced-motion and keyboard behavior. Six illustration rasters total about 242 KiB, and provenance scan reports zero missing prompts.
 
-Productivity release: the visible catalogue now includes 63 capabilities, adding regression creation, lifecycle hooks, identity references, CI starter files, CLI watch and debug summaries. Guided imports and OpenAPI request impact descriptions were updated to match their implemented behaviour.
+Palette correction: the user requires the established copper/sand/charcoal theme on the website, with no teal/mint public UI. Preserve layout, motion, equal feature prominence and the separate application theme.
+
+Palette correction verified: typecheck, 157 frontend tests, 42 workspace contrast checks, 61 existing public-site browser assertions, and 105 public palette/contrast checks across all 15 public routes passed. Review captures are temporary files under `/tmp/silkkite-theme-review/`.
