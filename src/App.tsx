@@ -5,7 +5,7 @@ import { DraftRecoveryPanel } from './components/DraftRecoveryPanel.js';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
 import { io, type Socket } from 'socket.io-client';
-import { Activity, Braces, House, Clock, FileCode2, FolderKanban, Globe, Layers, Server, Sparkles, Terminal, Webhook, Workflow } from 'lucide-react';
+import { Activity, Braces, House, Clock, FileCode2, FolderKanban, Globe, Layers, Mail, Server, Sparkles, Terminal, Webhook, Workflow } from 'lucide-react';
 import { StatusState } from './ui/index.js';
 import { ApiClientError, getSessionToken, postpeckerApi } from './api/client.js';
 import { flushOfflineQueue, loadOfflineQueue } from './api/offlineQueue.js';
@@ -29,6 +29,7 @@ import { Sidebar } from './components/Sidebar.js';
 import { TopBar } from './components/TopBar.js';
 import { queryClient } from './api/queryClient.js';
 import { WorkspaceDashboard } from './components/WorkspaceDashboard.js';
+import { EmailSandbox } from './components/EmailSandbox.js';
 import { useAppStore } from './store/useAppStore.js';
 
 const AdminModal = lazy(() => import('./components/AdminModal.js').then(module => ({ default: module.AdminModal })));
@@ -373,6 +374,10 @@ function WorkspaceShell() {
     socket.on('sync:hint', () => {
       rqClient.invalidateQueries({ queryKey: ['workspace-tree', activeWorkspaceId] });
     });
+    socket.on('email:inbox-update', (payload: { inboxId?: string }) => {
+      rqClient.invalidateQueries({ queryKey: ['email-inboxes'] });
+      if (payload.inboxId) rqClient.invalidateQueries({ queryKey: ['email-messages', payload.inboxId] });
+    });
     socket.on('presence:state', (payload: { members?: Array<{ socketId: string; userId: string; email: string; displayName: string; requestId: string | null }> }) => {
       useAppStore.getState().setPresenceMembers(payload.members ?? []);
     });
@@ -541,13 +546,14 @@ function WorkspaceShell() {
                 ['history', 'History', Clock, 'text-[var(--pp-text-muted)]', 'Past request runs & diffs'],
                 ['tools', 'Tools', Braces, 'text-[var(--pp-text-muted)]', 'JSON and SQL formatters'],
                 ['monitors', 'Monitors', Activity, 'text-[var(--pp-text-muted)]', 'Scheduled health checks & uptime'],
+                ['emails', 'Email', Mail, 'text-[var(--pp-text-muted)]', 'SMTP email testing sandbox'],
                 ['mocks', 'Mocks', Server, 'text-[var(--pp-text-muted)]', 'Mock server routes & logs'],
               ] as const).map(([key, label, Icon, colorClass, tooltip]) => (
                 <button
                   key={key}
                   type="button"
                   title={tooltip}
-                  onClick={() => { setSidebarTab(key); setMobileNavOpen(!['overview', 'tools', 'monitors'].includes(key) && window.matchMedia('(max-width: 767px)').matches); }}
+                  onClick={() => { setSidebarTab(key); setMobileNavOpen(!['overview', 'tools', 'monitors', 'emails'].includes(key) && window.matchMedia('(max-width: 767px)').matches); }}
                   className={`flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[11px] font-medium transition-colors ${sidebarTab === key
                     ? 'bg-[var(--sk-selected)] text-[var(--sk-brand)]'
                     : 'text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)]/60 hover:text-[var(--pp-text)]'
@@ -619,7 +625,7 @@ function WorkspaceShell() {
                 <span>Catalog</span>
               </button>
             </nav>
-            {!['overview', 'tools', 'monitors'].includes(sidebarTab) && <Sidebar
+            {!['overview', 'tools', 'monitors', 'emails'].includes(sidebarTab) && <Sidebar
               collections={treeQuery.data?.items ?? []}
               folders={treeQuery.data?.folders ?? []}
               requests={treeQuery.data?.requests ?? []}
@@ -632,7 +638,8 @@ function WorkspaceShell() {
               widthPx={sidebarWidth}
             />}
           </div>
-          {!['overview', 'tools', 'monitors'].includes(sidebarTab) && <div
+          {sidebarTab === 'emails' && <EmailSandbox key={sessionToken} />}
+          {!['overview', 'tools', 'monitors', 'emails'].includes(sidebarTab) && <div
             role="separator"
             aria-orientation="vertical"
             aria-label="Resize sidebar width"
@@ -660,7 +667,7 @@ function WorkspaceShell() {
           />}
           {sidebarTab === 'tools' && <DeveloperTools key={`${sessionToken}:${activeWorkspaceId}:${toolInput.version}`} initialInput={toolInput.owner === `${sessionToken}:${activeWorkspaceId}` ? toolInput.value : ''} />}
           {sidebarTab === 'monitors' && <MonitoringDashboard key={`${sessionToken}:${activeWorkspaceId}:${monitorCollection.version}`} initialCollectionId={monitorCollection.owner === `${sessionToken}:${activeWorkspaceId}` ? monitorCollection.id : undefined} collections={treeQuery.data?.items ?? []} />}
-          <div className={['overview', 'tools', 'monitors'].includes(sidebarTab) ? 'hidden' : 'request-workspace flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden'}>
+          <div className={['overview', 'tools', 'monitors', 'emails'].includes(sidebarTab) ? 'hidden' : 'request-workspace flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden'}>
             <div className="request-pane flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
             <RequestEditor
               environments={envQuery.data?.items ?? []}
