@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Check, Pause, Play } from 'lucide-react';
+import { ArrowRight, Check } from 'lucide-react';
 import { SilkKiteMark } from '../components/SilkKiteLogo.js';
 
 export const PRODUCT_AREAS = [
@@ -14,7 +14,6 @@ export const PRODUCT_AREAS = [
 export function ProductUniverse() {
   const ref = useRef<HTMLElement>(null);
   const [ready, setReady] = useState(false);
-  const [paused, setPaused] = useState(false);
   const [visible, setVisible] = useState(true);
   const [hidden, setHidden] = useState(false);
   const [reduced, setReduced] = useState(false);
@@ -31,7 +30,7 @@ export function ProductUniverse() {
     return () => { observer.disconnect(); media.removeEventListener('change', preference); document.removeEventListener('visibilitychange', visibility); };
   }, []);
 
-  const running = ready && !paused && visible && !hidden && !reduced;
+  const running = ready && visible && !hidden && !reduced;
   return <figure ref={ref} className="launch-universe" data-running={running} onPointerMove={event => {
     if (!running || event.pointerType === 'touch') return;
     const rect = event.currentTarget.getBoundingClientRect();
@@ -43,7 +42,6 @@ export function ProductUniverse() {
       <div className="launch-core" aria-hidden="true"><SilkKiteMark size={64} /><span>SilkKite</span></div>
       {PRODUCT_AREAS.map((area, index) => <a key={area.id} href={`#product-${area.id}`} className={`launch-node launch-node-${area.id}`} style={{ left: `${area.x}%`, top: `${area.y}%`, animationDelay: `${index * -0.7}s` }}><img src={`/illustrations/${area.id}.webp`} width={640} height={640} alt="" loading="eager" draggable={false} /><span>{area.short}<ArrowRight size={12} aria-hidden="true" /></span></a>)}
     </div>
-    <figcaption><span><span className="launch-live-dot" />One connected developer workspace</span><button type="button" disabled={!ready || reduced} aria-pressed={paused} onClick={() => setPaused(!paused)}>{paused || reduced ? <Play size={13} /> : <Pause size={13} />}{reduced ? 'Reduced motion' : paused ? 'Resume motion' : 'Pause motion'}</button></figcaption>
   </figure>;
 }
 

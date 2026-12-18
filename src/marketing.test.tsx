@@ -18,7 +18,9 @@ describe('public website and crawlable page contracts', () => {
       expect(html).toContain(`href="${area.href}"`);
     }
     expect(html).not.toContain('site-fieldguide');
-    expect(html).toContain('Pause motion');
+    expect(html).not.toContain('Pause motion');
+    expect(html).not.toContain('One connected developer workspace');
+    expect(html).not.toContain('<figcaption>');
     expect(html).toContain('data-running="false"');
   });
 

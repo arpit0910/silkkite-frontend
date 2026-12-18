@@ -112,7 +112,7 @@ The frontmatter records the public launch system in `src/marketing/launch.css`, 
 - Warm charcoal, sand and copper, with copper retained for secondary brand cues.
 - Six equally weighted product stories with matching illustration scale and link hierarchy.
 - Rounded tonal surfaces, gentle shadows and controlled interactive depth.
-- Local illustrative samples and keyboard-accessible exploration with explicit motion control.
+- Local illustrative samples and keyboard-accessible exploration with bounded intro motion.
 
 ## Colors
 
@@ -140,9 +140,9 @@ Product cards use three columns, two below 1150px and one below 600px. Cards swi
 
 Depth combines a dark illustrated stage, radial illumination, fine packet paths, sculptural raster art and quiet drop shadows. Product hover uses a soft shadow and small illustration lift/rotation; public buttons lift by 2px. The preview uses a low diffuse shadow. This public depth does not change the operational workspace's layered neutral surfaces.
 
-**The Controlled Motion Rule.** Hero floating and packet flow run only after hydration when the scene is onscreen, the document is visible, motion is unpaused and reduced motion is off. The visible Pause/Resume control owns user intent; reduced motion shows a static scene and a disabled Reduced motion control. Pointer tilt is gated by the same running state and ignores touch. Samples and content remain visible without animation.
+**The Controlled Motion Rule.** Hero floating and packet flow are a four-second, single-pass intro after hydration, running only when the scene is onscreen, the document is visible and reduced motion is off. The hero has no caption/status row or visible motion control; reduced motion shows a static scene. Pointer tilt is gated by the same running state and ignores touch. Samples and content remain visible without animation.
 
-Float motion runs over 5s, packet flow over 9s; tilt uses a 0.45s settling transition and journey/explorer panel changes use a 0.25s clipped reveal. Reduced motion removes animations/transitions through the shared public stylesheet and explicitly suppresses stage transforms and illustration hover movement. Smooth anchor scrolling applies only when reduced motion is off.
+Float motion and packet flow each run once over 4s; tilt uses a 0.45s settling transition and journey/explorer panel changes use a 0.25s clipped reveal. Reduced motion removes animations/transitions through the shared public stylesheet and explicitly suppresses stage transforms and illustration hover movement. Smooth anchor scrolling applies only when reduced motion is off.
 
 ## Shapes
 
@@ -166,7 +166,7 @@ Six labelled links orbit the kite mark and lead to matching product cards. Equal
 
 Six semantic preview tabs select Requests, Access, Load, Mocks, Email and Monitor, opening on Requests by default. This is a separate sample taxonomy from the six product groups. Selected tabs use warm charcoal fill, light text and a copper underline. Request outcomes, access comparisons, load settings, mock scenarios, email views and monitor history are local illustrative interactions: they send no real API or SMTP requests and do not establish production security or performance evidence.
 
-The three-stage journey supports selection, Arrow keys, Home/End and a labelled evidence panel. Preview tabs preserve their keyboard behavior. Native labelled selects, ranges and checkboxes retain visible focus; phone selects use at least 44px height and 16px type. FAQ uses native details/summary. Keep email HTML/Text/Headers views and sample status labels explicit. SMTP capture copy does not imply forwarding, spam analysis, real email-client screenshots or public inbound addresses.
+The three-stage journey supports selection, Arrow keys, Home/End and a labelled evidence panel. Preview tabs preserve their keyboard behavior. Native labelled selects, ranges and checkboxes retain visible focus; phone selects use at least 44px height and 16px type. FAQ uses grouped native details/summary: the first answer opens by default, selecting another closes the previous answer, and the active answer stays open when selected again. Keep email HTML/Text/Headers views and sample status labels explicit. SMTP capture copy does not imply forwarding, spam analysis, real email-client screenshots or public inbound addresses.
 
 ### Operational workspace
 
@@ -204,7 +204,7 @@ Email inbox management uses native dialogs for settings and destructive confirma
 - Do preserve the operational copper/sand themes, Inter/JetBrains Mono, semantic outcomes and focus tokens.
 - Do give all six product groups equal visual weight and retain visible labels.
 - Do use the six shipping illustrations with their prompt provenance and retain the kite mark.
-- Do keep samples explicitly illustrative and honor pause, visibility and reduced-motion states.
+- Do keep samples explicitly illustrative and honor visibility and reduced-motion states.
 - Don't invent customer proof, benchmark evidence or promises about unreleased capabilities.
 - Don't apply the public scheme to the authenticated workspace or alter its saved appearance preference.
 - Don't replace the illustrated launch with the superseded static field-guide composition.

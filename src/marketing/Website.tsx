@@ -120,7 +120,8 @@ export function ProductPreview({ initialMode = 'request' }: { initialMode?: Demo
 }
 
 function FaqList({ compact = false }: { compact?: boolean }) {
-  return <div className="site-faq-list">{(compact ? MARKETING_FAQS.slice(0, 4) : MARKETING_FAQS).map(({ question, answer }) => <details key={question}><summary>{question}<ChevronDown size={19} aria-hidden="true" /></summary><p>{answer}</p></details>)}</div>;
+  const [openIndex, setOpenIndex] = useState(0);
+  return <div className="site-faq-list">{(compact ? MARKETING_FAQS.slice(0, 4) : MARKETING_FAQS).map(({ question, answer }, index) => <details key={question} name={compact ? 'home-faq' : 'faq-page'} open={openIndex === index}><summary onClick={event => { event.preventDefault(); setOpenIndex(index); }}>{question}<ChevronDown size={19} aria-hidden="true" /></summary><p>{answer}</p></details>)}</div>;
 }
 function FinalAction(actions: Actions) {
   return <section className="site-final"><div className="site-container"><h2>Your next release.<br /><span>Better tested.</span></h2><div><p>Every feature is free to use.<br />Bring a request. Build up the evidence.</p><StartLink {...actions} className="site-button site-button-light" /><a className="site-final-docs" href="/help">Read the getting-started guide <ArrowRight size={15} /></a></div></div></section>;
