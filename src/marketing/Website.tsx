@@ -56,7 +56,7 @@ export function MarketingChrome({ path, children, ...actions }: Actions & { path
         <nav aria-label="Resources"><h2>Get moving</h2><a href="/tools/json-formatter">JSON formatter</a><a href="/tools/sql-formatter">SQL formatter</a><a href="/help">Getting started</a><a href="/help#import">Import a collection</a><a href="/help#self-host">Self-hosting</a><a href="/faq">Questions & answers</a><a href="/sitemap.xml">Sitemap</a></nav>
         <nav aria-label="Company and policies"><h2>Company</h2>{([['/about', 'About'], ['/contact', 'Contact'], ['/privacy', 'Privacy (draft)'], ['/terms', 'Terms (draft)']] as const).map(([href, label]) => <a key={href} href={href} aria-current={path === href ? 'page' : undefined}>{label}</a>)}</nav>
       </div>
-      <div className="site-footer-bottom"><div><span>SilkKite · API development & testing</span><span>HTTP / GraphQL / WebSocket / SSE / gRPC</span></div><StartLink {...actions} className="site-text-link" /></div>
+      <div className="site-footer-bottom"><div><span>SilkKite · API development & testing</span><span>HTTP / GraphQL / WebSocket / SSE / raw gRPC</span></div><StartLink {...actions} className="site-text-link" /></div>
     </div></footer>
   </div>;
 }

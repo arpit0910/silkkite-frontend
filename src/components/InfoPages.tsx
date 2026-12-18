@@ -27,14 +27,14 @@ export const FEATURES_SECTIONS = [
         ],
       },
       {
-        title: 'WebSocket, SSE & gRPC Unary Streams',
+        title: 'WebSocket, SSE & raw gRPC frames',
         tier: 'Pro · Free',
         description:
-          'Test real-time persistent WebSocket connections, inspect Server-Sent Events (SSE) streams, and parse .proto definitions to invoke live gRPC Unary RPCs.',
+          'Test real-time persistent WebSocket connections, inspect Server-Sent Events (SSE) streams, and inspect .proto outlines and send raw UTF-8 payloads in a gRPC frame. Protobuf message encoding and decoding are not implemented.',
         howToUse: [
           'Open the Streams tab in the Request Editor and choose WebSocket, SSE, or gRPC.',
           'For WebSocket/SSE, enter ws://, wss://, or an SSE URL and click Connect to send and inspect messages.',
-          'For gRPC, paste or load your .proto schema, select the service/method, enter the JSON payload, and invoke the call.',
+          'For gRPC, paste or load your .proto schema, select the service/method, enter raw payload text, and inspect the frame exchange. This does not encode or decode Protobuf messages.',
         ],
       },
       {

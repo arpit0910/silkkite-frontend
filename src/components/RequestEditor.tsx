@@ -18,6 +18,7 @@ import { VisualTestBuilder } from './VisualTestBuilder.js';
 import { MultiEnvModal } from './MultiEnvModal.js';
 import { buildVariableSuggestions } from './VariableInput.js';
 import { parseCurlCommand } from '../api/curl.js';
+import { formatJsonText } from '../tools/json-text.js';
 
 const STANDARD_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
 
@@ -240,7 +241,7 @@ export function generateCodeSnippet(
 }
 
 export function beautifyJson(raw: string): string {
-  return JSON.stringify(JSON.parse(raw), null, 2);
+  return formatJsonText(raw);
 }
 
 export function resolveUrlPreview(
@@ -376,6 +377,11 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
 
   const [panel, setPanel] = useState<'docs' | 'params' | 'headers' | 'auth' | 'body' | 'scripts' | 'streams' | 'settings'>('params');
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [createRequestError, setCreateRequestError] = useState<string | null>(null);
+  const [creatingRequest, setCreatingRequest] = useState(false);
+  const requestSessionToken = useAppStore(state => state.sessionToken);
+  useEffect(() => { setCreateRequestError(null); }, [activeWorkspaceId, requestSessionToken]);
+  const creatingRequestRef = useRef(false);
   const connectionDialogRef = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
@@ -533,8 +539,13 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
     : null;
 
   const quickNewRequest = async () => {
-    if (!canCreateRequest) return;
-    const created = await postpeckerApi.createRequest({
+    if (!canCreateRequest || creatingRequestRef.current) return;
+    const scope = { workspaceId: activeWorkspaceId, token: useAppStore.getState().sessionToken };
+    creatingRequestRef.current = true;
+    setCreatingRequest(true);
+    setCreateRequestError(null);
+    try {
+      const created = await postpeckerApi.createRequest({
       workspaceId: activeWorkspaceId,
       collectionId: null,
       folderId: null,
@@ -542,8 +553,16 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
       method: 'GET',
       urlTemplate: 'http://127.0.0.1:4000/api/v1/health/live',
     });
-    queryClient.invalidateQueries({ queryKey: ['workspace-tree', activeWorkspaceId] });
-    openRequestTab(created);
+      queryClient.invalidateQueries({ queryKey: ['workspace-tree', scope.workspaceId] });
+      const current = useAppStore.getState();
+      if (current.activeWorkspaceId === scope.workspaceId && current.sessionToken === scope.token) openRequestTab(created);
+    } catch (error) {
+      const current = useAppStore.getState();
+      if (current.activeWorkspaceId === scope.workspaceId && current.sessionToken === scope.token) setCreateRequestError(error instanceof Error ? error.message : 'Unable to create request. Try again.');
+    } finally {
+      creatingRequestRef.current = false;
+      setCreatingRequest(false);
+    }
   };
 
   const handleCloseAllTabs = async () => {
@@ -651,6 +670,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
         <button
           type="button"
           title="New request tab"
+          disabled={creatingRequest}
           onClick={() => void quickNewRequest()}
           className="rounded p-1.5 text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)] hover:text-[var(--pp-text)]"
         >
@@ -658,6 +678,8 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
         </button>
         </>}
       </div>
+
+      {createRequestError ? <span role="alert" className="max-w-sm text-xs text-[var(--pp-danger)]">{createRequestError}</span> : null}
 
       <select
         aria-label="Environment selector"
@@ -2708,9 +2730,10 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
                   className="rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 py-1 font-mono text-xs text-[var(--pp-text)]"
                 />
               </div>
+              <p className="text-xs text-[var(--pp-text-muted)]">Raw frame inspection: payload text is sent as UTF-8 bytes. Protobuf message encoding and decoding are not implemented.</p>
               <textarea
                 rows={3}
-                aria-label="gRPC unary payload"
+                aria-label="gRPC raw payload"
                 placeholder='{"name":"world"}'
                 value={grpcPayload}
                 onChange={(e) => setGrpcPayload(e.target.value)}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Copy, RefreshCw, Trash2, Webhook, X } from 'lucide-react';
 import { Badge, Button, StatusState } from '../ui/index.js';
@@ -12,21 +12,32 @@ interface WebhookModalProps {
 }
 
 export function WebhookModal({ open, onClose }: WebhookModalProps) {
-  const [token, setToken] = useState('dev-hook-1');
+  const { activeWorkspaceId, sessionToken, userRole } = useAppStore();
+  const [token, setToken] = useState('');
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
+  const canManage = ['OWNER', 'ADMIN', 'EDITOR'].includes(userRole ?? '');
+  const canReplay = canManage || userRole === 'TESTER';
   const [replayTarget, setReplayTarget] = useState('http://localhost:3000/webhooks');
   const [replayNote, setReplayNote] = useState<string | null>(null);
   const eventsQuery = useQuery({
-    queryKey: ['webhook-events', token],
+    queryKey: ['webhook-events', activeWorkspaceId, token],
     queryFn: () => postpeckerApi.listWebhookEvents(token),
     enabled: open && Boolean(token.trim()),
   });
 
+  useEffect(() => { setToken(''); setReplayNote(null); setActionError(null); }, [activeWorkspaceId, sessionToken]);
+  async function perform<T>(operation: () => Promise<T>, success: (result: T) => void) {
+    if (busyRef.current) return;
+    busyRef.current = true; setBusy(true); setActionError(null); setReplayNote(null);
+    const currentScope = () => { const state = useAppStore.getState(); return state.sessionToken === sessionToken && state.activeWorkspaceId === activeWorkspaceId; };
+    try { const result = await operation(); if (currentScope()) success(result); }
+    catch (error) { if (currentScope()) setActionError(error instanceof Error ? error.message : 'Webhook operation failed. Try again.'); }
+    finally { busyRef.current = false; setBusy(false); }
+  }
   if (!open) return null;
-
-  const hookUrl =
-    typeof window !== 'undefined'
-      ? `${window.location.origin}/api/v1/hooks/${encodeURIComponent(token.trim())}`
-      : `/api/v1/hooks/${encodeURIComponent(token.trim())}`;
+  const hookUrl = token.trim() ? postpeckerApi.webhookCaptureUrl(token.trim()) : '';
 
   return (
     <div
@@ -57,25 +68,26 @@ export function WebhookModal({ open, onClose }: WebhookModalProps) {
             type="text"
             value={token}
             onChange={(e) => setToken(e.target.value)}
-            placeholder="hook-token"
+            placeholder="Paste a team capture token"
+            aria-label="Capture token"
+            disabled={busy}
             className="w-36 rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2 py-1 font-mono text-[var(--pp-text)]"
           />
           <code className="min-w-0 flex-1 truncate rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2.5 py-1 font-mono text-[11px] text-[var(--pp-text-muted)]">
             {hookUrl}
           </code>
-          <Button size="sm" variant="secondary" onClick={() => navigator.clipboard?.writeText(hookUrl)}>
+          {canManage ? <Button size="sm" variant="secondary" disabled={busy} onClick={() => void perform(() => postpeckerApi.registerWebhook(activeWorkspaceId), result => setToken(result.token))}>Create capture</Button> : null}
+          <Button size="sm" variant="secondary" disabled={!token.trim() || busy} onClick={() => navigator.clipboard?.writeText(hookUrl)}>
             <Copy className="h-3 w-3" /> Copy
           </Button>
-          <Button size="sm" variant="ghost" onClick={() => void eventsQuery.refetch()}>
+          <Button size="sm" variant="ghost" disabled={!token.trim() || busy} onClick={() => void eventsQuery.refetch()}>
             <RefreshCw className="h-3 w-3" /> Refresh
           </Button>
           <Button
             size="sm"
             variant="ghost"
-            onClick={async () => {
-              await postpeckerApi.clearWebhookEvents(token);
-              void eventsQuery.refetch();
-            }}
+            disabled={!token.trim() || busy || !canManage}
+            onClick={() => void perform(() => postpeckerApi.clearWebhookEvents(token), () => { void eventsQuery.refetch(); })}
           >
             <Trash2 className="h-3 w-3 text-[var(--pp-danger)]" /> Clear
           </Button>
@@ -90,14 +102,16 @@ export function WebhookModal({ open, onClose }: WebhookModalProps) {
             className="min-w-0 flex-1 rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2 py-1 font-mono text-[var(--pp-text)]"
           />
         </div>
+        <p className="m-0 text-xs text-[var(--pp-text-muted)]">Captures belong to this workspace, expire after one hour and reset when the backend restarts. Replay sends content headers without captured credentials and does not follow redirects.</p>
+        {actionError || eventsQuery.error ? <div role="alert" className="text-xs text-[var(--pp-danger)]">{actionError || (eventsQuery.error instanceof Error ? eventsQuery.error.message : 'Unable to load captured events.')}</div> : null}
         {replayNote ? <div className="rounded bg-emerald-500/15 p-2 text-xs text-[var(--pp-success)]">{replayNote}</div> : null}
 
         <div className="space-y-2 text-xs">
-          {(eventsQuery.data?.items ?? []).length === 0 ? (
+          {!eventsQuery.isError && (eventsQuery.data?.items ?? []).length === 0 ? (
             <StatusState
               kind="empty"
               title="No webhook events captured yet"
-              description="Send any HTTP request to the webhook URL above and click Refresh to inspect it."
+              description={token.trim() ? "Send a request to the capture URL, then refresh to inspect it." : "Create a capture or paste a token from your team to inspect its requests."}
             />
           ) : (
             eventsQuery.data?.items.map((ev) => (
@@ -110,10 +124,8 @@ export function WebhookModal({ open, onClose }: WebhookModalProps) {
                   <Button
                     size="sm"
                     variant="secondary"
-                    onClick={async () => {
-                      const res = await postpeckerApi.replayWebhookEvent(token, ev.id, replayTarget);
-                      setReplayNote(`Replayed to ${replayTarget} -> HTTP ${res.statusCode} (${res.durationMs} ms)`);
-                    }}
+                    disabled={busy || !canReplay}
+                    onClick={() => void perform(() => postpeckerApi.replayWebhookEvent(token, ev.id, replayTarget), res => setReplayNote(`Replay received HTTP ${res.statusCode} (${res.durationMs} ms)`))}
                   >
                     Replay
                   </Button>

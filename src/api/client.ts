@@ -752,6 +752,11 @@ export const postpeckerApi = {
     apiFetch<{
       items: Array<{ id: string; method: string; path: string; statusCode: number; stateful: boolean; timestamp: string }>;
     }>(`/mock-logs/${encodeURIComponent(workspaceId)}`),
+  registerWebhook: (workspaceId: string) => apiFetch<{ token: string; expiresAt: string }>('/hooks/register', { method: 'POST', body: JSON.stringify({ workspaceId }) }),
+  webhookCaptureUrl: (token: string) => {
+    const path = `${API_BASE.replace(/\/$/, '')}/hooks/${encodeURIComponent(token)}`;
+    return typeof window === 'undefined' ? path : new URL(path, window.location.origin).href;
+  },
   listWebhookEvents: (token: string) =>
     apiFetch<{
       items: Array<{

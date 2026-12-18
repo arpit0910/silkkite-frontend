@@ -11,6 +11,7 @@ import { useAppStore } from '../store/useAppStore.js';
 import { uiAlert, uiConfirm, uiPrompt } from './DialogModal.js';
 import { JsonTreeViewer } from './JsonTreeViewer.js';
 import { ResponseComparison } from './ResponseComparison.js';
+import { extractJsonPathText, formatJsonText } from '../tools/json-text.js';
 
 const MAX_INLINE_PREVIEW_CHARS = 250_000;
 
@@ -178,7 +179,7 @@ export function formatResponseBody(
   if (mode === 'pretty' && contentType?.toLowerCase().includes('json')) {
     try {
       return {
-        text: JSON.stringify(JSON.parse(source), null, 2),
+        text: formatJsonText(source),
         invalidJson: false,
         previewTruncated,
       };
@@ -214,7 +215,7 @@ export function extractJsonPathValue(obj: unknown, path: string): { found: boole
       if (Number.isNaN(idx) || idx < 0 || idx >= cur.length) return { found: false, value: undefined };
       cur = cur[idx];
     } else {
-      if (!(part in (cur as Record<string, unknown>))) return { found: false, value: undefined };
+      if (!Object.hasOwn(cur, part)) return { found: false, value: undefined };
       cur = (cur as Record<string, unknown>)[part];
     }
   }
@@ -800,9 +801,9 @@ export function ResponseInspector({ heightPx, onDebug }: { heightPx?: number; on
                   (!formatted.previewTruncated || showFullLargeBody)
                 ) {
                   try {
-                    const parsed = JSON.parse(res.bodyText);
+                    let source = res.bodyText;
                     if (jsonFilter.trim()) {
-                      const extracted = extractJsonPathValue(parsed, jsonFilter.trim());
+                      const extracted = extractJsonPathText(source, jsonFilter.trim(), true);
                       if (!extracted.found) {
                         return (
                           <pre className="m-0 rounded-md border border-[var(--pp-border)] bg-[var(--pp-surface)] p-3 font-mono text-xs text-[var(--pp-warning)]">
@@ -810,14 +811,14 @@ export function ResponseInspector({ heightPx, onDebug }: { heightPx?: number; on
                           </pre>
                         );
                       }
-                      return (
-                        <JsonTreeViewer
-                          data={extracted.value}
-                          indentSize={indentSize}
-                          wrapLines={wrapLines}
-                          collapseTrigger={collapseTrigger}
-                        />
-                      );
+                      source = extracted.value!;
+                    }
+                    const parsed = JSON.parse(source);
+                    // The object tree cannot represent duplicate fields or exact decimal tokens.
+                    // Keep the received spelling whenever conversion would change the display.
+                    const exactText = formatJsonText(source);
+                    if (formatJsonText(JSON.stringify(parsed)) !== exactText) {
+                      return <pre className={`response-code m-0 rounded-lg bg-[var(--sk-code-surface)] p-3 font-mono text-xs text-[var(--pp-text)] ${wrapLines ? 'whitespace-pre-wrap [overflow-wrap:anywhere]' : 'overflow-x-auto'}`}>{exactText}</pre>;
                     }
                     return (
                       <JsonTreeViewer
@@ -1221,7 +1222,7 @@ export function ResponseInspector({ heightPx, onDebug }: { heightPx?: number; on
                 extracted = hdr ? { found: true, value: hdr.value } : { found: false, value: undefined };
               } else if (res.bodyText) {
                 try {
-                  extracted = extractJsonPathValue(JSON.parse(res.bodyText), promotePath);
+                  extracted = extractJsonPathText(res.bodyText, promotePath);
                 } catch {
                   extracted = { found: false, value: undefined };
                 }

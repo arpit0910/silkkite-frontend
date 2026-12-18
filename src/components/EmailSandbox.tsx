@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Copy, Eye, EyeOff, Mail, MailPlus, Monitor, RefreshCw, Search, Settings2, Smartphone, Tablet, Trash2, X } from 'lucide-react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { postpeckerApi } from '../api/client.js';
 import { Button, StatusState } from '../ui/index.js';
 import { useAppStore } from '../store/useAppStore.js';
@@ -130,7 +130,16 @@ function EmailDialog({title,busy,onClose,children}:{title:string;busy:boolean;on
   const ref=useRef<HTMLDialogElement>(null);
   useEffect(()=>{const dialog=ref.current!;const previous=document.activeElement as HTMLElement|null;dialog.showModal();return()=>{dialog.close();if(previous?.isConnected)previous.focus();};},[]);
   useEffect(()=>{const dialog=ref.current;const target=dialog?.querySelector<HTMLElement>('input[autofocus]')??dialog?.querySelector<HTMLElement>('button');target?.focus();},[title]);
-  return <dialog ref={ref} className="email-dialog" aria-labelledby="email-dialog-title" onCancel={e=>{e.preventDefault();if(!busy)onClose();}} onClick={e=>{if(e.target===e.currentTarget&&!busy){const r=e.currentTarget.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)onClose();}}}><div className="email-dialog-heading"><h2 id="email-dialog-title">{title}</h2><Button size="sm" variant="ghost" aria-label={`Close ${title}`} disabled={busy} onClick={onClose}><X size={18}/></Button></div>{children}</dialog>;
+  const keepFocus=(event:KeyboardEvent<HTMLDialogElement>)=>{
+    if(event.key!=='Tab')return;
+    const dialog=event.currentTarget;
+    const controls=[...dialog.querySelectorAll<HTMLElement>('button, a[href], input, select, textarea, [tabindex], [contenteditable="true"]')].filter(element=>element.tabIndex>=0&&!element.matches(':disabled')&&element.getClientRects().length>0);
+    const first=controls[0],last=controls.at(-1);
+    if(!first){event.preventDefault();dialog.focus();return;}
+    if(event.shiftKey&&(document.activeElement===first||document.activeElement===dialog)){event.preventDefault();last?.focus();}
+    else if(!event.shiftKey&&(document.activeElement===last||document.activeElement===dialog)){event.preventDefault();first.focus();}
+  };
+  return <dialog ref={ref} tabIndex={-1} onKeyDown={keepFocus} className="email-dialog" aria-labelledby="email-dialog-title" onCancel={e=>{e.preventDefault();if(!busy)onClose();}} onClick={e=>{if(e.target===e.currentTarget&&!busy){const r=e.currentTarget.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)onClose();}}}><div className="email-dialog-heading"><h2 id="email-dialog-title">{title}</h2><Button size="sm" variant="ghost" aria-label={`Close ${title}`} disabled={busy} onClick={onClose}><X size={18}/></Button></div>{children}</dialog>;
 }
 function connectionText(s:Settings){return `Host: ${s.smtp.host}\nPort: ${s.smtp.port}\nEncryption: ${s.smtp.requireStartTls?'STARTTLS required (secure: false, requireTLS: true)':'Unencrypted local development'}\nUsername: ${s.smtp.username}\nPassword: ${s.password??'(unavailable)'}\nRecipient: ${s.address}`;}
 function setupExample(s:Settings,kind:'nodemailer'|'env'){
