@@ -208,7 +208,7 @@ interface AppState {
   activeWorkspaceId: string;
   activeEnvironmentId: string | null;
   executionMode: 'backend-runner' | 'browser-direct' | 'local-agent';
-  sidebarTab: 'overview' | 'collections' | 'environments' | 'history' | 'monitors' | 'mocks' | 'tools';
+  sidebarTab: 'overview' | 'collections' | 'environments' | 'history' | 'monitors' | 'mocks' | 'tools' | 'emails';
   sidebarSearch: string;
   sidebarPreferencesOwnerId: string | null;
   sidebarPendingPreferences: SidebarPreferencesPatch;
@@ -238,7 +238,7 @@ interface AppState {
   setActiveWorkspaceId: (id: string) => void;
   setActiveEnvironmentId: (id: string | null) => void;
   setExecutionMode: (mode: 'backend-runner' | 'browser-direct' | 'local-agent') => void;
-  setSidebarTab: (tab: 'overview' | 'collections' | 'environments' | 'history' | 'monitors' | 'mocks' | 'tools') => void;
+  setSidebarTab: (tab: 'overview' | 'collections' | 'environments' | 'history' | 'monitors' | 'mocks' | 'tools' | 'emails') => void;
   setSidebarSearch: (search: string) => void;
   openRequestTab: (req: RequestDefinition) => void;
   draftPersisted: boolean;
@@ -452,7 +452,7 @@ export const useAppStore = create<AppState>((set) => {
         const existing = state.openTabs.find((t) => t.id === req.id);
         if (existing) {
           persistStoredTabs(state.openTabs, req.id, state.openCollectionTabs, null);
-          return { activeTabId: req.id, activeCollectionTabId: null, sidebarTab: ['overview', 'tools', 'monitors'].includes(state.sidebarTab) ? 'collections' : state.sidebarTab };
+          return { activeTabId: req.id, activeCollectionTabId: null, sidebarTab: ['overview', 'tools', 'monitors', 'emails'].includes(state.sidebarTab) ? 'collections' : state.sidebarTab };
         }
         const nextTabs = [
           ...state.openTabs,
@@ -461,7 +461,7 @@ export const useAppStore = create<AppState>((set) => {
         persistStoredTabs(nextTabs, req.id, state.openCollectionTabs, null);
         return {
           openTabs: nextTabs,
-          sidebarTab: ['overview', 'tools', 'monitors'].includes(state.sidebarTab) ? 'collections' : state.sidebarTab,
+          sidebarTab: ['overview', 'tools', 'monitors', 'emails'].includes(state.sidebarTab) ? 'collections' : state.sidebarTab,
           activeTabId: req.id,
           activeCollectionTabId: null,
         };
@@ -518,7 +518,7 @@ export const useAppStore = create<AppState>((set) => {
     setActiveTabId: (id) =>
       set((state) => {
         persistStoredTabs(state.openTabs, id, state.openCollectionTabs, null);
-        return { activeTabId: id, activeCollectionTabId: null, sidebarTab: ['overview', 'tools', 'monitors'].includes(state.sidebarTab) ? 'collections' : state.sidebarTab };
+        return { activeTabId: id, activeCollectionTabId: null, sidebarTab: ['overview', 'tools', 'monitors', 'emails'].includes(state.sidebarTab) ? 'collections' : state.sidebarTab };
       }),
 
     openCollectionTab: (collectionId) =>
@@ -527,7 +527,7 @@ export const useAppStore = create<AppState>((set) => {
           ? state.openCollectionTabs
           : [...state.openCollectionTabs, collectionId];
         persistStoredTabs(state.openTabs, null, nextCols, collectionId);
-        return { openCollectionTabs: nextCols, activeCollectionTabId: collectionId, activeTabId: null, sidebarTab: ['overview', 'tools', 'monitors'].includes(state.sidebarTab) ? 'collections' : state.sidebarTab };
+        return { openCollectionTabs: nextCols, activeCollectionTabId: collectionId, activeTabId: null, sidebarTab: ['overview', 'tools', 'monitors', 'emails'].includes(state.sidebarTab) ? 'collections' : state.sidebarTab };
       }),
 
     closeCollectionTab: (collectionId) =>

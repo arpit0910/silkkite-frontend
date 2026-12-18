@@ -98,3 +98,5 @@ Public website routes include `/about`, `/contact`, `/privacy` and `/terms`, lin
 ## Team management release
 
 Both applications track built `dist/` files. Source changes alone do not update an upload-based deployment. Deploy and restart the rebuilt backend with the team POST aliases before uploading this frontend's complete rebuilt `dist/`, including `.htaccess`, HTML entry points and hashed assets. The frontend Apache rules revalidate HTML so new visits use the latest bundles. Purge any host/CDN HTML cache and refresh already-open tabs after rollout. See backend `OPERATIONS.md` for a safe unauthenticated route check that distinguishes an old backend (JSON 404) from the expected authentication response (JSON 401) and a host block (plain 403).
+
+The **Email** workspace tab opens the authenticated SMTP testing sandbox. Create an inbox there, copy the generated SMTP credentials (password shown once), and send to its generated address using a local SMTP client. See `../backend/README.md#email-testing-sandbox-phase-1` for backend setup and a Nodemailer example. Messages are sandboxed and never delivered externally.

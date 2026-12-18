@@ -130,7 +130,32 @@ export interface PlatformOverview {
 export interface PlatformUser { id: string; email: string; displayName: string; createdAt: string; verifiedAt: string | null; teamCount: number }
 export interface ApplicationCrash { releaseId?: string; requestId?: string | null; id: string; source: 'browser' | 'backend'; errorName: string; location: string; frames: string[]; createdAt: string }
 
+async function downloadEmailFile(path: string, fallbackName: string): Promise<void> {
+  const response = await fetch(`${API_BASE}${path}`, { headers: sessionToken ? { Authorization: `Bearer ${sessionToken}` } : {} });
+  if (!response.ok) throw new ApiClientError(response.status, 'Could not download email file');
+  const disposition = response.headers.get('Content-Disposition') ?? '';
+  const encodedName = /filename\*=UTF-8''([^;]+)/i.exec(disposition)?.[1];
+  const plainName = /filename="?([^";]+)"?/i.exec(disposition)?.[1];
+  const filename = encodedName ? decodeURIComponent(encodedName) : plainName ?? fallbackName;
+  const url = URL.createObjectURL(await response.blob()); const link = document.createElement('a');
+  link.href = url; link.download = filename; link.click(); URL.revokeObjectURL(url);
+}
+
 export const postpeckerApi = {
+  emailInboxes: (workspaceId:string) => apiFetch<Array<{ id: string; name: string; address: string; createdAt: string; messageCount: number; storageBytes: number; storageLimitBytes: number }>>(`/email-sandbox/inboxes?workspaceId=${encodeURIComponent(workspaceId)}`, { cache: 'no-store' }),
+  createEmailInbox: (name: string,workspaceId:string) => apiFetch<{ id: string; name: string; address: string; smtp: { host: string; port: number; username: string; requireStartTls: boolean }; password: string; storageLimitBytes: number; retentionDays: number }>('/email-sandbox/inboxes', { method: 'POST', body: JSON.stringify({ name,workspaceId }) }),
+  emailInboxSettings: (id: string) => apiFetch<{ id: string; name: string; address: string; smtp: { host: string; port: number; username: string; requireStartTls: boolean }; password: string | null; storageBytes: number; storageLimitBytes: number; retentionDays: number }>(`/email-sandbox/inboxes/${encodeURIComponent(id)}/settings`, { cache: 'no-store' }),
+  renameEmailInbox: (id: string, name: string) => apiFetch<{ ok: boolean }>(`/email-sandbox/inboxes/${encodeURIComponent(id)}`, { method:'PATCH', body:JSON.stringify({name}) }),
+  rotateEmailCredentials: (id: string) => apiFetch<{ smtp: { host:string;port:number;username:string;requireStartTls:boolean };password:string }>(`/email-sandbox/inboxes/${encodeURIComponent(id)}/credentials/rotate`, { method:'POST' }),
+  deleteEmailInbox: (id: string) => apiFetch<{ ok:boolean }>(`/email-sandbox/inboxes/${encodeURIComponent(id)}`, { method:'DELETE' }),
+  emailInboxMessages: (id: string, q: string, offset: number, limit=25) => apiFetch<{ items: Array<{ id: string; from: Array<{ name: string; address: string }>; to: Array<{ name: string; address: string }>; cc: Array<{ name: string; address: string }>; envelopeRecipients: string[]; subject: string; receivedAt: string }>; total:number;limit:number;offset:number }>(`/email-sandbox/inboxes/${encodeURIComponent(id)}/messages?q=${encodeURIComponent(q)}&offset=${offset}&limit=${limit}`, { cache: 'no-store' }),
+  emailMessage: (inboxId: string, messageId: string) => apiFetch<{ id: string; from: Array<{ name: string; address: string }>; to: Array<{ name: string; address: string }>; cc: Array<{ name: string; address: string }>; envelopeRecipients: string[]; subject: string; headers: Array<{ key: string; line: string }>; text: string; html: string; receivedAt: string; attachments: Array<{ id: string; filename: string; contentType: string; sizeBytes: number }> }>(`/email-sandbox/inboxes/${encodeURIComponent(inboxId)}/messages/${encodeURIComponent(messageId)}`, { cache: 'no-store' }),
+  deleteEmailMessage: (inboxId: string,messageId: string) => apiFetch<{ok:boolean}>(`/email-sandbox/inboxes/${encodeURIComponent(inboxId)}/messages/${encodeURIComponent(messageId)}`,{method:'DELETE'}),
+  clearEmailMessages: (inboxId: string) => apiFetch<{deleted:number}>(`/email-sandbox/inboxes/${encodeURIComponent(inboxId)}/messages`,{method:'DELETE'}),
+  async downloadEmailSource(inboxId:string,messageId:string):Promise<void>{await downloadEmailFile(`/email-sandbox/inboxes/${encodeURIComponent(inboxId)}/messages/${encodeURIComponent(messageId)}/source`,`${messageId}.eml`);},
+  async downloadEmailAttachment(inboxId: string, messageId: string, attachmentId: string): Promise<void> {
+    await downloadEmailFile(`/email-sandbox/inboxes/${encodeURIComponent(inboxId)}/messages/${encodeURIComponent(messageId)}/attachments/${encodeURIComponent(attachmentId)}`,'attachment');
+  },
   platformAdminLogin: (email: string, password: string, otp?: string) => apiFetch<{ accessToken: string }>('/platform-admin/login', { method: 'POST', body: JSON.stringify({ email, password, otp }) }),
   platformAdminMe: () => apiFetch<{ email: string; displayName: string; mfaEnabled: boolean; mfaVerified: boolean }>('/platform-admin/me', { cache: 'no-store' }),
   platformMfaSetup: () => apiFetch<{ secret: string; uri: string }>('/platform-admin/mfa/setup', { method: 'POST' }),

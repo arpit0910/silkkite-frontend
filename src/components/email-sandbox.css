@@ -1,0 +1,34 @@
+.email-sandbox-shell.feature-surface {
+  overflow: hidden;
+}
+
+.email-reader-body {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.email-reader-body.is-html-view {
+  overflow-y: auto;
+}
+
+.email-reader-content {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+}
+
+.email-reader-content.is-html {
+  flex: 0 0 auto;
+  overflow: visible;
+}
+
+.email-reader-content.is-source {
+  height: calc(100vh - 390px);
+  min-height: 240px;
+  max-height: 720px;
+  flex: 0 0 auto;
+  overflow: auto;
+}
