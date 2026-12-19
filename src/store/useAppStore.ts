@@ -316,7 +316,10 @@ export const useAppStore = create<AppState>((set) => {
     setAuthToken: (token) => {
       const changed = token !== getSessionToken() || token === null;
       setSessionToken(token);
-      if (!changed) return;
+      if (!changed) {
+        if (token) set({ sessionRevokedMessage: null });
+        return;
+      }
       queryClient.clear();
       try {
         if (typeof localStorage !== 'undefined') {
@@ -331,7 +334,7 @@ export const useAppStore = create<AppState>((set) => {
       applyThemeToDocument(resolveTheme(cachedSidebar.preferences.theme), cachedSidebar.preferences.theme);
       set({ themePreference: cachedSidebar.preferences.theme, theme: resolveTheme(cachedSidebar.preferences.theme), density: cachedSidebar.preferences.density, responseLayout: cachedSidebar.preferences.responseLayout, sidebarPreferencesOwnerId: owner, sidebarPosition: cachedSidebar.preferences.position,
         sidebarExpandedByWorkspace: cachedSidebar.preferences.expandedByWorkspace, sidebarPendingPreferences: cachedSidebar.pending,
-        sessionToken: token, userRole: null, openTabs: [], activeTabId: null,
+        sessionToken: token, ...(token ? { sessionRevokedMessage: null } : {}), userRole: null, openTabs: [], activeTabId: null,
         openCollectionTabs: [], activeCollectionTabId: null, activeEnvironmentId: null,
         successfulBaselinesByRequestId: {}, responsesByRequestId: {}, isSendingByRequestId: {}, consoleEntries: [],
         globalVariablesByWorkspace: {}, cookies: [], presenceMembers: [], activeConflict: null,

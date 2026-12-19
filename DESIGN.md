@@ -212,3 +212,9 @@ Email inbox management uses native dialogs for settings and destructive confirma
 ### Website palette correction — 18 December 2026
 
 The public website uses the existing SilkKite copper/sand/charcoal palette. Teal and mint surfaces, actions, preview accents and illustration presentation have been replaced with warm theme colours. Public tokens remain scoped to `.site`; authenticated workspace theme preferences and semantic status colours are unchanged. The six illustrations retain their original files and prompt provenance; a scoped CSS colour treatment aligns their presentation with the theme.
+
+### Email testing workspace — 19 December 2026
+
+The Email testing Operate surface uses one connected, ruled frame rather than three separated cards. Its compact workspace-inbox rail, bounded-width message list and flexible reader share the app’s existing copper/sand light and dark tokens, Inter typography and neutral controls. At wide sizes the inbox rail is 224–240px and the message list 360–400px; the reader owns remaining space. The reader shows practical connection/send/inspection steps when an inbox is empty, and a simple selection prompt when messages exist. No live SMTP-connection status is inferred from an empty inbox.
+
+Operational type uses a 24px page title, 20–22px reader heading, 13–14px content and 12px metadata. The connected frame has 12px corners, selected inbox items 8px, and compact control outlines 6–8px. These are workspace dimensions, independent from public marketing typography/radii. Email HTML remains isolated with its own Arial fallback. Keep token-based focus outlines, scrollbars, storage progress and disabled/loading/error states. Tablet selection exchanges the message list for the reader, with Back to emails; phones replace the rail with the inbox selector.
