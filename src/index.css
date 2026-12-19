@@ -71,6 +71,10 @@ select option {
 /* Copper workspace: stable typography with density applied to interaction spacing. */
 .workspace-shell { font-size: 13px; }
 .workspace-shell .sidebar-tree-row { min-height: 34px; }
+.workspace-shell .sidebar-tree-row button[title],
+.workspace-shell .sidebar-tree-row button[aria-label],
+.workspace-shell button[aria-label^='Close tab '],
+.workspace-shell button[aria-label^='Close collection tab '] { min-width: 24px; min-height: 24px; display: inline-flex; align-items: center; justify-content: center; }
 .workspace-shell[data-density='comfortable'] .sidebar-tree-row { min-height: 42px; }
 .workspace-shell[data-density='comfortable'] button:not([role='tab']) { min-height: 34px; }
 .workspace-shell [aria-label='Primary sections'] { width: 80px; overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; }

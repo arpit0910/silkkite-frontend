@@ -159,14 +159,12 @@ export function Sidebar({
 
   const removeCollectionFromCache = async (collectionId: string) => {
     await queryClient.cancelQueries({ queryKey: ['workspace-tree', activeWorkspaceId] });
-    const previous = queryClient.getQueriesData<WorkspaceTreeCache>({
-      queryKey: ['workspace-tree', activeWorkspaceId],
-    });
     queryClient.setQueriesData<WorkspaceTreeCache>(
       { queryKey: ['workspace-tree', activeWorkspaceId] },
       (old) =>
         old
           ? {
+            ...old,
             items: old.items.filter((c) => c.id !== collectionId),
             folders: old.folders.filter((f) => f.collectionId !== collectionId),
             requests: old.requests.filter((r) => r.collectionId !== collectionId),
@@ -179,7 +177,7 @@ export function Sidebar({
         state.closeTab(tab.id);
       }
     }
-    return previous;
+    if (state.openCollectionTabs.includes(collectionId)) state.closeCollectionTab(collectionId);
   };
 
   const createColMutation = useMutation({
@@ -238,13 +236,8 @@ export function Sidebar({
 
   const deleteColMutation = useMutation({
     mutationFn: (id: string) => postpeckerApi.deleteCollection(id),
-    onMutate: async (id) => ({ previous: await removeCollectionFromCache(id) }),
-    onError: (err, _id, ctx) => {
-      if (ctx?.previous) {
-        for (const [key, data] of ctx.previous) {
-          queryClient.setQueryData(key, data);
-        }
-      }
+    onSuccess: async (_data, id) => { await removeCollectionFromCache(id); },
+    onError: (err) => {
       void uiAlert(err instanceof Error ? err.message : 'Failed to delete collection', 'Delete Failed');
     },
     onSettled: () => {
@@ -255,13 +248,8 @@ export function Sidebar({
 
   const leaveColMutation = useMutation({
     mutationFn: (id: string) => postpeckerApi.leaveCollection(id),
-    onMutate: async (id) => ({ previous: await removeCollectionFromCache(id) }),
-    onError: (err, _id, ctx) => {
-      if (ctx?.previous) {
-        for (const [key, data] of ctx.previous) {
-          queryClient.setQueryData(key, data);
-        }
-      }
+    onSuccess: async (_data, id) => { await removeCollectionFromCache(id); },
+    onError: (err) => {
       void uiAlert(err instanceof Error ? err.message : 'Failed to remove collection', 'Remove Failed');
     },
     onSettled: () => {
@@ -565,7 +553,7 @@ export function Sidebar({
                     {folderItemCount}
                   </span>
                 </button>
-                <div className="pointer-events-none absolute right-1 top-1/2 flex -translate-y-1/2 items-center gap-1 rounded bg-[var(--pp-surface-elevated)] pl-1.5 opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100">
+                <div className="ml-1 hidden shrink-0 items-center gap-1 rounded bg-[var(--pp-surface-elevated)] pl-1.5 group-hover:flex group-focus-within:flex">
                   <button
                     type="button"
                     title="New subfolder"
@@ -696,7 +684,7 @@ export function Sidebar({
                   </Badge>
                   <span className="truncate text-[var(--pp-text)]">{req.name}</span>
                 </button>
-                {canEditWorkspace && req.workspaceId === activeWorkspaceId && <div className="pointer-events-none absolute right-1 top-1/2 flex -translate-y-1/2 items-center gap-0.5 rounded bg-[var(--pp-surface-elevated)] pl-1.5 opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100">
+                {canEditWorkspace && req.workspaceId === activeWorkspaceId && <div className="ml-1 hidden shrink-0 items-center gap-0.5 rounded bg-[var(--pp-surface-elevated)] pl-1.5 group-hover:flex group-focus-within:flex">
                   <button
                     type="button"
                     title="Rename request"
@@ -815,7 +803,7 @@ export function Sidebar({
           </div>
           <div className="flex flex-wrap items-center gap-1">
               {canEditWorkspace && <details data-popup className="relative">
-                <summary aria-label="Add request or collection" title="Add request or collection" className="flex min-h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-[var(--pp-border)] bg-[var(--sk-btn-secondary-bg)] px-2.5 py-1 text-[13px] font-medium text-[var(--sk-btn-secondary-text)] hover:bg-[var(--sk-btn-secondary-hover)]"><Plus className="h-3.5 w-3.5" />New<ChevronDown className="h-3 w-3" /></summary>
+                <summary aria-label="New request or collection" title="Add request or collection" className="flex min-h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-[var(--pp-border)] bg-[var(--sk-btn-secondary-bg)] px-2.5 py-1 text-[13px] font-medium text-[var(--sk-btn-secondary-text)] hover:bg-[var(--sk-btn-secondary-hover)]"><Plus className="h-3.5 w-3.5" />New<ChevronDown className="h-3 w-3" /></summary>
                 <div className="absolute left-0 top-full z-40 mt-2 grid w-48 gap-1 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-surface)] p-1.5 shadow-lg">
                   <button type="button" className="rounded px-3 py-2 text-left text-xs hover:bg-[var(--pp-surface-elevated)]" onClick={event => { event.currentTarget.closest('details')?.removeAttribute('open'); openNewRequestDialog(null, null); }}>New request</button>
                   <button type="button" className="rounded px-3 py-2 text-left text-xs hover:bg-[var(--pp-surface-elevated)]" onClick={async event => { event.currentTarget.closest('details')?.removeAttribute('open'); const name = await uiPrompt('Collection name', { defaultValue: 'New Collection' }); if (name?.trim()) createColMutation.mutate(name.trim()); }}>New collection</button>
@@ -1075,6 +1063,7 @@ export function Sidebar({
                               <button
                                 type="button"
                                 title="Remove joined collection from your account"
+                                disabled={deleteColMutation.isPending || leaveColMutation.isPending}
                                 onClick={async () => {
                                   const confirmed = await uiConfirm(
                                     `Remove "${col.name}" from your account? You can re-join later using its invite code.`,
@@ -1096,6 +1085,7 @@ export function Sidebar({
                               <button
                                 type="button"
                                 title="Delete collection"
+                                disabled={deleteColMutation.isPending || leaveColMutation.isPending}
                                 onClick={async () => {
                                   const confirmed = await uiConfirmWithTypedName({
                                     title: 'Delete Collection',

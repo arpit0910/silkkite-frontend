@@ -130,7 +130,7 @@ export function TopBar({
       <div className="hidden max-w-md flex-1 items-center md:flex">
         <div className="relative w-full">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--pp-text-muted)]" />
-          <button type="button" aria-label="Search SilkKite commands" onClick={onOpenCommandPalette} className="flex w-full items-center justify-between gap-2 rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] py-2 pl-8 pr-3 text-left text-xs text-[var(--pp-text-muted)]"><span>Search requests or actions</span><kbd>Ctrl K</kbd></button>
+          <button type="button" onClick={onOpenCommandPalette} className="flex w-full items-center justify-between gap-2 rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] py-2 pl-8 pr-3 text-left text-xs text-[var(--pp-text-muted)]"><span>Search requests or actions</span><kbd>Ctrl K</kbd></button>
         </div>
       </div>
 

@@ -8,6 +8,7 @@ import { io, type Socket } from 'socket.io-client';
 import { Activity, Braces, House, Clock, FileCode2, FolderKanban, Globe, Layers, Mail, Server, Sparkles, Terminal, Webhook, Workflow } from 'lucide-react';
 import { StatusState } from './ui/index.js';
 import { ApiClientError, getSessionToken, postpeckerApi } from './api/client.js';
+import { recoverWorkspaceConnection } from './api/connection-recovery.js';
 import { flushOfflineQueue, loadOfflineQueue } from './api/offlineQueue.js';
 import { readEmailAction } from './api/email-action.js';
 import { AuthModal } from './components/AuthModal.js';
@@ -274,6 +275,8 @@ function WorkspaceShell() {
   useEffect(() => {
     const onOnline = () => {
       setBrowserOnline(true);
+      const token = getSessionToken();
+      if (token) void recoverWorkspaceConnection(rqClient, token, activeWorkspaceId);
       if (activeWorkspaceId) {
         void flushOfflineQueue(activeWorkspaceId, postpeckerApi.pushSync).then((res) => {
           if (res.flushed > 0) {
@@ -366,6 +369,7 @@ function WorkspaceShell() {
     syncSocketRef.current = socket;
     socket.on('connect', () => {
       socket.emit('sync:subscribe', { workspaceId: activeWorkspaceId });
+      void recoverWorkspaceConnection(rqClient, sessionToken, activeWorkspaceId);
       void rqClient.invalidateQueries({ queryKey: ['email-inboxes', activeWorkspaceId] });
       void rqClient.invalidateQueries({ queryKey: ['email-messages'] });
       void rqClient.invalidateQueries({ queryKey: ['email-inbox-settings'] });

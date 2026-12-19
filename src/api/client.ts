@@ -77,10 +77,15 @@ async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (sessionToken) {
     headers.set('Authorization', `Bearer ${sessionToken}`);
   }
+  const targetMethod = init.method?.toUpperCase();
+  const method = targetMethod && ['DELETE', 'PATCH', 'PUT'].includes(targetMethod) ? 'POST' : init.method;
+  if (method === 'POST' && targetMethod && targetMethod !== 'POST') {
+    headers.set('X-HTTP-Method-Override', targetMethod);
+  }
 
   let res: Response;
   try {
-    res = await fetch(`${API_BASE}${path}`, { ...init, headers, signal });
+    res = await fetch(`${API_BASE}${path}`, { ...init, method, headers, signal });
   } catch (error) {
     if (init.signal?.aborted) throw error;
     if (deadline.aborted) throw new ApiClientError(408, 'SilkKite took too long to respond. Check the connection and refresh before retrying a save, import or run; the server may have completed it.');
@@ -97,6 +102,9 @@ async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
       parsed = undefined;
     }
     if (sessionToken !== requestToken) throw new ApiClientError(401, 'Session changed while the request was in progress');
+    if (res.status === 404 && headers.has('X-HTTP-Method-Override') && /^Cannot POST\b/.test(parsed?.message ?? '')) {
+      throw new ApiClientError(404, 'This action requires the updated SilkKite backend. Deploy and restart the backend before updating the frontend, then refresh.', parsed);
+    }
     if (res.status === 401 && (parsed?.code === 'SESSION_REVOKED' || parsed?.code === 'INVALID_TOKEN')) {
       setSessionToken(null);
       if (typeof window !== 'undefined') {
