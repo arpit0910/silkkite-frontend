@@ -101,14 +101,14 @@ it('syncs theme, density and layout together and restores them only for their ac
   vi.spyOn(postpeckerApi, 'getSidebarPreferences').mockImplementation(async () => remote);
   const patch = vi.spyOn(postpeckerApi, 'patchSidebarPreferences').mockImplementation(async changes => { remote = mergeSidebarPreferences(remote, changes); return remote; });
   stop = startSidebarPreferencesSync('alice', 'alice-session', vi.fn()).stop; await settle();
-  useAppStore.getState().setTheme('dark'); useAppStore.getState().setDensity('comfortable'); useAppStore.getState().setResponseLayout('stacked');
+  useAppStore.getState().setTheme('dark'); useAppStore.getState().setDensity('comfortable'); useAppStore.getState().setResponseLayout('right');
   await vi.advanceTimersByTimeAsync(400);
-  expect(patch.mock.calls[0]?.[0]).toEqual({ theme: 'dark', density: 'comfortable', responseLayout: 'stacked' });
-  expect(loadSidebarPreferences('alice').preferences).toMatchObject({ theme: 'dark', density: 'comfortable', responseLayout: 'stacked' });
+  expect(patch.mock.calls[0]?.[0]).toEqual({ theme: 'dark', density: 'comfortable', responseLayout: 'right' });
+  expect(loadSidebarPreferences('alice').preferences).toMatchObject({ theme: 'dark', density: 'comfortable', responseLayout: 'right' });
   useAppStore.getState().setSidebarPreferencesOwner('bob');
   expect(useAppStore.getState()).toMatchObject({ themePreference: 'system', density: 'compact', responseLayout: 'split' });
   useAppStore.getState().setSidebarPreferencesOwner('alice');
-  expect(useAppStore.getState()).toMatchObject({ themePreference: 'dark', density: 'comfortable', responseLayout: 'stacked' });
+  expect(useAppStore.getState()).toMatchObject({ themePreference: 'dark', density: 'comfortable', responseLayout: 'right' });
 });
 
 it('preserves a newer appearance choice while acknowledging an earlier save', () => {

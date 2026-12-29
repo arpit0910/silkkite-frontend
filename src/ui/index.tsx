@@ -3,7 +3,7 @@ import { clsx } from 'clsx';
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
-  size?: 'sm' | 'md';
+  size?: 'sm' | 'md' | 'lg';
 }
 
 export function Button({
@@ -14,21 +14,22 @@ export function Button({
   ...props
 }: ButtonProps) {
   const variantStyles: Record<NonNullable<ButtonProps['variant']>, string> = {
-    primary: 'bg-[var(--sk-brand)] text-[var(--pp-accent-contrast)] hover:bg-[var(--sk-brand-hover)] border-transparent',
+    primary: 'bg-[var(--pp-primary)] text-[var(--pp-accent-contrast)] hover:bg-[var(--sk-brand-hover)] border-transparent',
     secondary: 'bg-[var(--sk-btn-secondary-bg)] text-[var(--sk-btn-secondary-text)] border-[var(--pp-border)] hover:bg-[var(--sk-btn-secondary-hover)]',
-    ghost: 'bg-transparent text-[var(--pp-text)] border-transparent hover:bg-[var(--pp-surface-elevated)]',
+    ghost: 'bg-transparent text-[var(--pp-text)] border-transparent hover:bg-[var(--pp-muted)]',
     danger: 'bg-[var(--pp-danger)] text-[var(--pp-danger-contrast)] border-transparent hover:opacity-90',
   };
   const sizeStyles: Record<NonNullable<ButtonProps['size']>, string> = {
     sm: 'min-h-8 px-2.5 py-1 text-[13px]',
-    md: 'min-h-9 px-3.5 py-1.5 text-sm',
+    md: 'min-h-10 px-4 py-2 text-sm',
+    lg: 'min-h-12 px-5 py-3 text-base',
   };
 
   return (
     <button
       type={type}
       className={clsx(
-        'inline-flex items-center justify-center gap-1.5 rounded-md border font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer',
+        'inline-flex items-center justify-center gap-2 rounded-lg border font-medium transition-colors duration-150 enabled:active:brightness-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer',
         variantStyles[variant],
         sizeStyles[size],
         className,
@@ -55,7 +56,7 @@ export function Badge({ tone = 'neutral', children, className }: BadgeProps) {
   return (
     <span
       className={clsx(
-        'inline-flex items-center rounded border px-1.5 py-0.5 text-xs font-semibold tracking-wide',
+        'inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold',
         toneStyles[tone],
         className,
       )}
@@ -83,13 +84,13 @@ export function StatusState({ kind, title, description, action }: StatusStatePro
   return (
     <div
       role={kind === 'error' || kind === 'permission_denied' ? 'alert' : 'status'}
-      className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-[var(--pp-border)] bg-[var(--pp-surface)] p-6 text-center"
+      className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--pp-border)] bg-[var(--pp-surface)] p-6 text-center"
     >
       <Badge tone={kind === 'error' || kind === 'permission_denied' ? 'danger' : kind === 'offline' ? 'warning' : 'neutral'}>
         {labelMap[kind]}
       </Badge>
       <h3 className="m-0 text-sm font-semibold text-[var(--pp-text)]">{title}</h3>
-      {description ? <p className="m-0 max-w-md text-xs text-[var(--pp-text-muted)]">{description}</p> : null}
+      {description ? <p className="m-0 max-w-md text-[13px] leading-5 text-[var(--pp-text-muted)]">{description}</p> : null}
       {action ? <div className="mt-2">{action}</div> : null}
     </div>
   );

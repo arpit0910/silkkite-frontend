@@ -95,7 +95,7 @@ export function ConsoleDrawer() {
                 {isOpen ? (
                   <div className="space-y-2 bg-[var(--pp-bg)] px-6 py-2 text-[11px]">
                     {entry.errorMessage ? (
-                      <div className="rounded border border-rose-500/30 bg-rose-500/10 px-2 py-1 text-[var(--pp-danger)]">
+                      <div className="rounded border border-[var(--pp-danger)]/30 bg-[var(--pp-danger-bg)] px-2 py-1 text-[var(--pp-danger)]">
                         Error: {entry.errorMessage}
                       </div>
                     ) : null}

@@ -104,7 +104,7 @@ export function WebhookModal({ open, onClose }: WebhookModalProps) {
         </div>
         <p className="m-0 text-xs text-[var(--pp-text-muted)]">Captures belong to this workspace, expire after one hour and reset when the backend restarts. Replay sends content headers without captured credentials and does not follow redirects.</p>
         {actionError || eventsQuery.error ? <div role="alert" className="text-xs text-[var(--pp-danger)]">{actionError || (eventsQuery.error instanceof Error ? eventsQuery.error.message : 'Unable to load captured events.')}</div> : null}
-        {replayNote ? <div className="rounded bg-emerald-500/15 p-2 text-xs text-[var(--pp-success)]">{replayNote}</div> : null}
+        {replayNote ? <div className="rounded bg-[var(--pp-success-bg)] p-2 text-xs text-[var(--pp-success)]">{replayNote}</div> : null}
 
         <div className="space-y-2 text-xs">
           {!eventsQuery.isError && (eventsQuery.data?.items ?? []).length === 0 ? (

@@ -62,7 +62,7 @@ export function ProfileModal({ user, organisation }: ProfileModalProps) {
 
   return (
     <div
-      role="dialog"
+      role="dialog" aria-modal="true"
       onClick={(event) => { if (event.target === event.currentTarget) { setProfileModalOpen(false); } }}
       aria-label="User profile"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
@@ -107,7 +107,7 @@ export function ProfileModal({ user, organisation }: ProfileModalProps) {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 rounded border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-[11px] text-[var(--pp-success)]">
+          <div className="flex items-center gap-2 rounded border border-[var(--pp-success)]/30 bg-[var(--pp-success-bg)] px-3 py-2 text-[11px] text-[var(--pp-success)]">
             <ShieldCheck className="h-4 w-4 shrink-0" />
             <span>Single-device session protection is active: signing in elsewhere automatically signs out older sessions.</span>
           </div>
@@ -152,8 +152,8 @@ export function ProfileModal({ user, organisation }: ProfileModalProps) {
             {tokensQuery.isPending ? <p role="status" className="text-xs text-[var(--pp-text-muted)]">Loading personal tokens…</p> : tokensQuery.isError ? <p role="alert" className="text-xs text-[var(--pp-danger)]">Could not load tokens. <button type="button" className="underline" onClick={() => void tokensQuery.refetch()}>Retry tokens</button></p> : null}
 
             {createdToken ? (
-              <div className="space-y-1 rounded border border-amber-500/40 bg-amber-500/10 p-2 text-[11px]">
-                <div className="font-semibold text-[var(--pp-warning)] dark:text-amber-200">
+              <div className="space-y-1 rounded border border-[var(--pp-warning)]/40 bg-[var(--pp-warning-bg)] p-2 text-[11px]">
+                <div className="font-semibold text-[var(--pp-warning)]">
                   Copy this token now — it will not be shown again:
                 </div>
                 <div className="flex items-center gap-2">
@@ -193,7 +193,7 @@ export function ProfileModal({ user, organisation }: ProfileModalProps) {
                       type="button"
                       title="Revoke token"
                       onClick={() => revokeMutation.mutate(t.id)}
-                      className="rounded p-1 text-[var(--pp-text-muted)] hover:bg-rose-500/10 hover:text-[var(--pp-danger)]"
+                      className="rounded p-1 text-[var(--pp-text-muted)] hover:bg-[var(--pp-danger-bg)] hover:text-[var(--pp-danger)]"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>

@@ -429,7 +429,7 @@ export function WorkspaceModal({ workspaces }: WorkspaceModalProps) {
           </section>
 
           {error ? (
-            <div role="alert" className="rounded border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-[var(--pp-danger)]">
+            <div role="alert" className="rounded border border-[var(--pp-danger)]/40 bg-[var(--pp-danger-bg)] px-3 py-1.5 text-[var(--pp-danger)]">
               {error}
             </div>
           ) : null}

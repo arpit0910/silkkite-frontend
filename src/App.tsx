@@ -1,8 +1,9 @@
+import { PanelDivider } from './ui/PanelDivider.js';
 import { DeveloperTools } from './components/DeveloperTools.js';
 import { MonitoringDashboard } from './components/MonitoringDashboard.js';
 import { useSidebarPreferencesSync } from './store/useSidebarPreferencesSync.js';
 import { DraftRecoveryPanel } from './components/DraftRecoveryPanel.js';
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
 import { io, type Socket } from 'socket.io-client';
 import { Activity, Braces, House, Clock, FileCode2, FolderKanban, Globe, Layers, Mail, Server, Sparkles, Terminal, Webhook, Workflow } from 'lucide-react';
@@ -59,6 +60,7 @@ function WorkspaceShell() {
     openTabs,
     sidebarTab,
     sidebarPosition,
+    responseLayout,
     density,
     activeTabId,
     activeCollectionTabId,
@@ -108,68 +110,38 @@ function WorkspaceShell() {
     }
   });
 
-  const startSidebarResize = (e: React.PointerEvent) => {
-    if (e.button !== 0) return;
-    e.preventDefault();
-    e.currentTarget.setPointerCapture(e.pointerId);
-    const startX = e.clientX;
-    const startWidth = sidebarWidth;
-    document.body.style.cursor = 'col-resize';
-    document.body.style.userSelect = 'none';
-    const onMove = (moveEvent: PointerEvent) => {
-      const next = Math.max(180, Math.min(560, startWidth + (moveEvent.clientX - startX) * (sidebarPosition === 'right' ? -1 : 1)));
-      setSidebarWidth(next);
-      try {
-        localStorage.setItem('sk_sidebar_width', String(next));
-      } catch {
-        // ignore storage errors
-      }
-    };
-    const onUp = () => {
-      document.body.style.cursor = '';
-      document.body.style.userSelect = '';
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', onUp);
-      window.removeEventListener('blur', onUp);
-    };
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-    window.addEventListener('pointercancel', onUp);
-    window.addEventListener('blur', onUp);
-  };
+  const [responseWidth, setResponseWidth] = useState<number | undefined>(() => {
+    try {
+      const saved = Number(localStorage.getItem('sk_response_width'));
+      return Number.isFinite(saved) && saved >= 320 ? saved : undefined;
+    } catch {
+      return undefined;
+    }
+  });
+  const [workspaceSize, setWorkspaceSize] = useState({ width: 0, height: 0 });
+  const observeWorkspace = useCallback((node: HTMLDivElement | null) => {
+    if (!node) return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) setWorkspaceSize({ width: entry.contentRect.width, height: entry.contentRect.height });
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  // Both legacy values (including the old default "split") displayed the response below.
+  const responseRight = responseLayout === 'right' && workspaceSize.width >= 800;
 
-  const startResponseResize = (e: React.PointerEvent) => {
-    if (e.button !== 0) return;
-    e.preventDefault();
-    e.currentTarget.setPointerCapture(e.pointerId);
-    const startY = e.clientY;
-    const workspace = e.currentTarget.parentElement!;
-    const startHeight = workspace.querySelector('.response-inspector')!.getBoundingClientRect().height;
-    const maxHeight = Math.max(140, workspace.clientHeight - 186);
-    document.body.style.cursor = 'row-resize';
-    document.body.style.userSelect = 'none';
-    const onMove = (moveEvent: PointerEvent) => {
-      const next = Math.max(140, Math.min(maxHeight, startHeight + (startY - moveEvent.clientY)));
-      setResponseHeight(next);
-      try {
-        localStorage.setItem('sk_response_height', String(next));
-      } catch {
-        // ignore storage errors
-      }
-    };
-    const onUp = () => {
-      document.body.style.cursor = '';
-      document.body.style.userSelect = '';
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', onUp);
-      window.removeEventListener('blur', onUp);
-    };
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-    window.addEventListener('pointercancel', onUp);
-    window.addEventListener('blur', onUp);
+  const saveSidebarWidth = (width: number) => {
+    setSidebarWidth(width);
+    try { localStorage.setItem('sk_sidebar_width', String(width)); } catch { /* Device storage unavailable */ }
+  };
+  const saveResponseSize = (size?: number) => {
+    const next = responseRight ? size : size ?? defaultResponseHeight();
+    if (responseRight) setResponseWidth(size);
+    else if (next !== undefined) setResponseHeight(next);
+    try {
+      if (next === undefined) localStorage.removeItem('sk_response_width');
+      else localStorage.setItem(responseRight ? 'sk_response_width' : 'sk_response_height', String(next));
+    } catch { /* Device storage unavailable */ }
   };
   const [catalogOpen, setCatalogOpen] = useState(false);
 
@@ -177,6 +149,7 @@ function WorkspaceShell() {
     const dismiss = (event: PointerEvent | KeyboardEvent) => {
       if (event instanceof KeyboardEvent && event.key !== 'Escape') return;
       document.querySelectorAll<HTMLDetailsElement>('details[data-popup][open]').forEach(popup => {
+        if (event instanceof KeyboardEvent && popup.contains(document.activeElement)) popup.querySelector('summary')?.focus();
         if (event instanceof KeyboardEvent || !popup.contains(event.target as Node)) popup.open = false;
       });
     };
@@ -442,7 +415,7 @@ function WorkspaceShell() {
   }
 
   return (
-    <div data-density={density} className="workspace-shell flex h-screen flex-col bg-[var(--pp-bg)] text-[var(--pp-text)]">
+    <div data-density={density} className="workspace-shell flex h-dvh flex-col bg-[var(--pp-bg)] text-[var(--pp-text)]">
       {!showLanding ? (
         <TopBar
           workspaces={workspaces}
@@ -563,14 +536,15 @@ function WorkspaceShell() {
                 <button
                   key={key}
                   type="button"
+                  aria-current={sidebarTab === key ? 'page' : undefined}
                   title={tooltip}
                   onClick={() => { setSidebarTab(key); setMobileNavOpen(!['overview', 'tools', 'monitors', 'emails'].includes(key) && window.matchMedia('(max-width: 767px)').matches); }}
                   className={`flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[11px] font-medium transition-colors ${sidebarTab === key
-                    ? 'bg-[var(--sk-selected)] text-[var(--sk-brand)]'
-                    : 'text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)]/60 hover:text-[var(--pp-text)]'
+                    ? 'bg-[var(--sk-selected)] text-[var(--pp-accent)]'
+                    : 'text-[var(--pp-text-muted)] hover:bg-[var(--pp-muted)]/60 hover:text-[var(--pp-text)]'
                     }`}
                 >
-                  <Icon className={`h-4 w-4 ${sidebarTab === key ? 'text-[var(--sk-brand)]' : colorClass}`} />
+                  <Icon className={`h-4 w-4 ${sidebarTab === key ? 'text-[var(--pp-accent)]' : colorClass}`} />
                   <span>{label}</span>
                 </button>
               ))}
@@ -582,7 +556,7 @@ function WorkspaceShell() {
                   setMobileNavOpen(false);
                   setFlowsOpen(true);
                 }}
-                className="flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[11px] font-medium text-[var(--pp-text-muted)] transition-colors hover:bg-[var(--pp-surface-elevated)]/60 hover:text-[var(--pp-text)]"
+                className="flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[11px] font-medium text-[var(--pp-text-muted)] transition-colors hover:bg-[var(--pp-muted)]/60 hover:text-[var(--pp-text)]"
               >
                 <Workflow className="h-4 w-4 text-[var(--pp-text-muted)]" />
                 <span>Tests</span>
@@ -594,7 +568,7 @@ function WorkspaceShell() {
                   setMobileNavOpen(false);
                   setSpecsOpen(true);
                 }}
-                className="flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[11px] font-medium text-[var(--pp-text-muted)] transition-colors hover:bg-[var(--pp-surface-elevated)]/60 hover:text-[var(--pp-text)]"
+                className="flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[11px] font-medium text-[var(--pp-text-muted)] transition-colors hover:bg-[var(--pp-muted)]/60 hover:text-[var(--pp-text)]"
               >
                 <FileCode2 className="h-4 w-4 text-[var(--pp-text-muted)]" />
                 <span>Specs</span>
@@ -606,7 +580,7 @@ function WorkspaceShell() {
                   setMobileNavOpen(false);
                   setAiOpen(true);
                 }}
-                className="flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[11px] font-medium text-[var(--pp-text-muted)] transition-colors hover:bg-[var(--pp-surface-elevated)]/60 hover:text-[var(--pp-text)]"
+                className="flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[11px] font-medium text-[var(--pp-text-muted)] transition-colors hover:bg-[var(--pp-muted)]/60 hover:text-[var(--pp-text)]"
               >
                 <Sparkles className="h-4 w-4 text-[var(--pp-text-muted)]" />
                 <span>AI</span>
@@ -618,7 +592,7 @@ function WorkspaceShell() {
                   setMobileNavOpen(false);
                   setWebhooksOpen(true);
                 }}
-                className="flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[11px] font-medium text-[var(--pp-text-muted)] transition-colors hover:bg-[var(--pp-surface-elevated)]/60 hover:text-[var(--pp-text)]"
+                className="flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[11px] font-medium text-[var(--pp-text-muted)] transition-colors hover:bg-[var(--pp-muted)]/60 hover:text-[var(--pp-text)]"
               >
                 <Webhook className="h-4 w-4 text-[var(--pp-text-muted)]" />
                 <span>Hooks</span>
@@ -630,7 +604,7 @@ function WorkspaceShell() {
                   setMobileNavOpen(false);
                   setCatalogOpen(true);
                 }}
-                className="flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[11px] font-medium text-[var(--pp-text-muted)] transition-colors hover:bg-[var(--pp-surface-elevated)]/60 hover:text-[var(--pp-text)]"
+                className="flex w-14 flex-col items-center gap-1 rounded-lg py-2 text-[11px] font-medium text-[var(--pp-text-muted)] transition-colors hover:bg-[var(--pp-muted)]/60 hover:text-[var(--pp-text)]"
               >
                 <Globe className="h-4 w-4 text-[var(--pp-text-muted)]" />
                 <span>Catalog</span>
@@ -650,21 +624,16 @@ function WorkspaceShell() {
             />}
           </div>
           {sidebarTab === 'emails' && <EmailSandbox key={`${sessionToken}:${activeWorkspaceId}`} />}
-          {!['overview', 'tools', 'monitors', 'emails'].includes(sidebarTab) && <div
-            role="separator"
-            aria-orientation="vertical"
-            aria-label="Resize sidebar width"
-            title="Drag to resize sidebar (double-click to reset)"
-            onPointerDown={startSidebarResize}
-            onDoubleClick={() => {
-              setSidebarWidth(248);
-              try {
-                localStorage.setItem('sk_sidebar_width', '248');
-              } catch {
-                // ignore
-              }
-            }}
-            className="relative z-10 hidden w-1.5 touch-none shrink-0 cursor-col-resize bg-[var(--pp-border)] transition-colors hover:bg-[var(--pp-accent)]/40 active:bg-[var(--pp-accent)] md:block"
+          {!['overview', 'tools', 'monitors', 'emails'].includes(sidebarTab) && <PanelDivider
+            label="Resize sidebar width"
+            vertical
+            before={sidebarPosition === 'left'}
+            className="hidden md:block"
+            min={180}
+            max={Math.min(560, window.innerWidth - 440)}
+            size={sidebarWidth}
+            onResize={saveSidebarWidth}
+            onReset={() => saveSidebarWidth(248)}
           />}
           {sidebarTab === 'overview' && <WorkspaceDashboard
             onOpenCatalog={() => setCatalogOpen(true)}
@@ -678,7 +647,7 @@ function WorkspaceShell() {
           />}
           {sidebarTab === 'tools' && <DeveloperTools key={`${sessionToken}:${activeWorkspaceId}:${toolInput.version}`} initialInput={toolInput.owner === `${sessionToken}:${activeWorkspaceId}` ? toolInput.value : ''} />}
           {sidebarTab === 'monitors' && <MonitoringDashboard key={`${sessionToken}:${activeWorkspaceId}:${monitorCollection.version}`} initialCollectionId={monitorCollection.owner === `${sessionToken}:${activeWorkspaceId}` ? monitorCollection.id : undefined} collections={treeQuery.data?.items ?? []} />}
-          <div className={['overview', 'tools', 'monitors', 'emails'].includes(sidebarTab) ? 'hidden' : 'request-workspace flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden'}>
+          <div ref={observeWorkspace} className={['overview', 'tools', 'monitors', 'emails'].includes(sidebarTab) ? 'hidden' : `request-workspace flex min-h-0 min-w-0 flex-1 overflow-hidden ${responseRight ? 'flex-row' : 'flex-col'}`}>
             <div className="request-pane flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
             <RequestEditor
               environments={envQuery.data?.items ?? []}
@@ -687,30 +656,24 @@ function WorkspaceShell() {
             />
             </div>
             {activeTabId && !activeCollectionTabId && openTabs.some(tab => tab.id === activeTabId && tab.draft.workspaceId === activeWorkspaceId) ? <>
-            <div
-              role="separator"
-              aria-orientation="horizontal"
-              aria-label="Resize response inspector height"
-              title="Drag to resize response panel (double-click to reset)"
-              onPointerDown={startResponseResize}
-              onDoubleClick={() => {
-                setResponseHeight(defaultResponseHeight());
-                try {
-                  localStorage.setItem('sk_response_height', String(defaultResponseHeight()));
-                } catch {
-                  // ignore
-                }
-              }}
-              className="response-resizer relative z-10 h-1.5 touch-none shrink-0 cursor-row-resize bg-[var(--pp-border)] transition-colors hover:bg-[var(--pp-accent)]/40 active:bg-[var(--pp-accent)]"
+            <PanelDivider
+              label={responseRight ? 'Resize response inspector width' : 'Resize response inspector height'}
+              vertical={responseRight}
+              className="response-resizer"
+              min={responseRight ? 320 : 140}
+              max={responseRight ? workspaceSize.width - 446 : workspaceSize.height - 186}
+              size={responseRight ? responseWidth ?? workspaceSize.width * 0.45 : responseHeight}
+              onResize={saveResponseSize}
+              onReset={() => saveResponseSize()}
             />
-            <ResponseInspector heightPx={responseHeight} onDebug={() => setAiOpen(true)} />
+            <ResponseInspector width={responseRight ? responseWidth ?? '45%' : undefined} heightPx={responseHeight} onDebug={() => setAiOpen(true)} />
             </> : null}
           </div>
         </main>
       )}
 
       {sessionRevokedMessage ? (
-        <div className="flex items-center justify-between border-b border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-xs text-amber-800 dark:text-amber-200">
+        <div className="flex items-center justify-between border-b border-[var(--pp-warning)]/40 bg-[var(--pp-warning-bg)] px-3 py-1.5 text-xs text-[var(--pp-warning)]">
           <span>{sessionRevokedMessage}</span>
           <button
             type="button"

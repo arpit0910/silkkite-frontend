@@ -21,7 +21,10 @@ describe('public website and crawlable page contracts', () => {
     expect(html).not.toContain('Pause motion');
     expect(html).not.toContain('One connected developer workspace');
     expect(html).not.toContain('<figcaption>');
-    expect(html).toContain('data-running="false"');
+    expect(html).toContain('aria-label="Sample request and response"');
+    expect(html).toContain('200 OK');
+    expect(html).toContain('class="sample-json"');
+    expect(html).toContain('href="#product-preview"');
   });
 
   it('makes monitoring discoverable without promising a measured uptime guarantee', () => {

@@ -149,14 +149,14 @@ export function VariableInput({
         }}
         className={`w-full rounded border bg-[var(--pp-surface)] px-2.5 text-xs text-[var(--pp-text)] placeholder:text-[var(--pp-text-muted)] focus:outline-none ${
           unresolvedVars.length > 0
-            ? 'border-amber-500/70 focus:border-amber-500'
+            ? 'border-[var(--pp-warning)]/70 focus:border-[var(--pp-warning)]'
             : 'border-[var(--pp-border)] focus:border-[var(--pp-accent)]'
         } ${className}`}
       />
       {unresolvedVars.length > 0 ? (
         <span
           title={`Unresolved variable(s): ${unresolvedVars.join(', ')}`}
-          className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] text-[var(--pp-warning)]"
+          className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded bg-[var(--pp-warning-bg)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--pp-warning)]"
         >
           ?{unresolvedVars[0]}
         </span>

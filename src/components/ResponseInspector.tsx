@@ -295,7 +295,7 @@ export function validateResponseContract(
   return { status: issues.length === 0 ? 'passed' : 'failed', issues };
 }
 
-export function ResponseInspector({ heightPx, onDebug }: { heightPx?: number; onDebug?: () => void } = {}) {
+export function ResponseInspector({ width, heightPx, onDebug }: { width?: number | string; heightPx?: number; onDebug?: () => void } = {}) {
   const queryClient = useQueryClient();
   const { sessionToken, activeWorkspaceId, activeTabId, activeCollectionTabId, activeEnvironmentId, openTabs, responsesByRequestId, isSendingByRequestId, updateActiveDraft } = useAppStore();
   const [tab, setTab] = useState<'body' | 'headers' | 'cookies' | 'tests' | 'console' | 'visualize' | 'examples' | 'diff' | 'types' | 'contract' | 'security' | 'promote'>('body');
@@ -421,7 +421,9 @@ export function ResponseInspector({ heightPx, onDebug }: { heightPx?: number; on
       ref={inspectorRef}
       tabIndex={-1}
       aria-label="Response inspector"
-      style={heightPx ? { height: `${heightPx}px`, maxHeight: 'calc(100% - 186px)' } : { maxHeight: 'calc(100% - 186px)' }}
+      style={width !== undefined
+        ? { width, maxWidth: 'calc(100% - 446px)', height: '100%' }
+        : { height: heightPx, maxHeight: 'calc(100% - 186px)' }}
       onKeyDown={(e) => {
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f' && tab === 'body' && res?.bodyText !== null) {
           e.preventDefault();
@@ -573,7 +575,7 @@ export function ResponseInspector({ heightPx, onDebug }: { heightPx?: number; on
           </div>
         </details> : null}
       </div>
-        <div className="flex min-w-0 shrink-0 items-center gap-5 overflow-x-auto whitespace-nowrap border-b border-[var(--pp-border)] px-4 text-[13px]">
+        <div className="editor-tabs flex min-w-0 shrink-0 items-center gap-5 overflow-x-auto whitespace-nowrap border-b border-[var(--pp-border)] px-4 text-[13px]">
           {(['body', 'headers', 'cookies', 'tests', 'console', 'visualize', 'examples', 'diff', 'types', 'contract', 'security', 'promote'] as const).map((t) => (
             <button
               key={t}
@@ -715,7 +717,7 @@ export function ResponseInspector({ heightPx, onDebug }: { heightPx?: number; on
           ) : (
             <div className="space-y-2">
               {formatted.previewTruncated ? (
-                <div className="flex items-center justify-between rounded border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs text-[var(--pp-warning)]">
+                <div className="flex items-center justify-between rounded border border-[var(--pp-warning)]/30 bg-[var(--pp-warning-bg)] px-3 py-1.5 text-xs text-[var(--pp-warning)]">
                   <span>Large response truncated for UI responsiveness ({res.bodyText?.length ?? 0} chars).</span>
                   <Button size="sm" variant="ghost" onClick={() => setShowFullLargeBody(true)}>
                     Render full body

@@ -75,7 +75,7 @@ function AdminPortal() {
     </header>
     <main className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-8">
       {logout.isError ? <div role="alert" className="text-sm text-[var(--pp-danger)]">Could not sign out. {errorMessage(logout.error)}</div> : null}
-      {!sessionToken ? <section className="mx-auto mt-8 max-w-md space-y-5 rounded-xl bg-[var(--pp-surface)] p-6 sm:mt-16 sm:p-8" aria-labelledby="admin-login-title">
+      {!sessionToken ? <section className="mx-auto mt-8 max-w-md space-y-5 rounded-2xl border border-[var(--pp-border)] shadow-sm bg-[var(--pp-surface)] p-6 sm:mt-16 sm:p-8" aria-labelledby="admin-login-title">
         <div><h1 id="admin-login-title" className="m-0 text-2xl font-semibold">Platform admin sign in</h1><p className="mb-0 mt-3 text-sm leading-relaxed text-[var(--pp-text-muted)]">Use the platform administrator account provisioned by your deployment operator. Team administrator access does not grant access here.</p></div>
         <form className="space-y-4" onSubmit={event => { event.preventDefault(); if (!login.isPending) login.mutate(); }}>
           <label className="block space-y-2"><span className="text-sm font-medium">Email</span><input className={fieldClass} type="email" autoComplete="username" required value={email} onChange={event => setEmail(event.target.value)} /></label>
@@ -91,7 +91,7 @@ function AdminPortal() {
         </div>
         {overview.isPending ? <StatusState kind="loading" title="Loading platform statistics…" /> : overview.isError ? <StatusState kind="error" title="Could not load statistics" description={errorMessage(overview.error)} action={<Button onClick={() => void overview.refetch()}>Try again</Button>} /> : overview.data ? <Overview data={overview.data} /> : null}
         <section className="rounded-xl bg-[var(--pp-surface)] p-4 sm:p-6">
-          <nav aria-label="Admin sections" className="mb-6 flex flex-wrap gap-5 border-b border-[var(--pp-border)]">
+          <nav aria-label="Admin sections" className="mb-6 flex flex-wrap gap-x-5 gap-y-2 border-b border-[var(--pp-border)]">
             {(['users', 'crashes', 'incidents', 'health', 'audit'] as const).map(value => <button key={value} type="button" aria-pressed={tab === value} onClick={() => setTab(value)} className={`border-b-2 pb-3 text-sm font-medium ${tab === value ? 'border-[var(--pp-accent)] text-[var(--pp-accent)]' : 'border-transparent text-[var(--pp-text-muted)]'}`}>{value === 'users' ? 'Users' : value === 'crashes' ? 'Crash reports' : value === 'health' ? 'Health & backups' : value === 'audit' ? 'Audit history' : 'Incidents'}</button>)}
           </nav>
           {tab === 'incidents' || tab === 'health' || tab === 'audit' ? <AdminOperations key={tab} section={tab} /> : tab === 'users' ? <>

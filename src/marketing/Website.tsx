@@ -5,7 +5,7 @@ import { SilkKiteMark } from '../components/SilkKiteLogo.js';
 import { CAPABILITIES, FEATURE_CATALOG, FEATURE_GROUPS, MARKETING_FAQS, PUBLIC_PAGES, WORKFLOW_PAGES, isPublicPath, type PublicPath } from './content.js';
 import { renderSeoHead } from './seo.js';
 import { CompanyPage, isCompanyPath } from './CompanyPages.js';
-import { DeveloperJourney, PRODUCT_AREAS, ProductAreas, ProductUniverse } from './LaunchProduct.js';
+import { DeveloperJourney, PRODUCT_AREAS, ProductAreas, RequestExample, OrderBody } from './LaunchProduct.js';
 import './website.css';
 import './launch.css';
 
@@ -34,7 +34,7 @@ export function MarketingChrome({ path, children, ...actions }: Actions & { path
   useEffect(() => { const escape = (e: KeyboardEvent) => { if (e.key === 'Escape' && menuOpen) { setMenuOpen(false); document.querySelector<HTMLButtonElement>('.site-menu-button')?.focus(); } }; window.addEventListener('keydown', escape); return () => window.removeEventListener('keydown', escape); }, [menuOpen]);
   return <div className="site site-launch">
     <a className="site-skip" href="#main-content">Skip to content</a>
-    <header className="site-header">
+    <header className="site-header" data-theme="dark">
       <div className="site-container site-nav">
         <a href="/" className="site-logo" aria-label="SilkKite home"><SilkKiteMark size={32} /><span>SilkKite<span className="site-logo-dot">.</span></span></a>
         <nav className="site-desktop-nav" aria-label="Main navigation">{NAVIGATION.map(([href, label]) => <a key={href} href={href} aria-current={path === href ? 'page' : undefined}>{label}</a>)}</nav>
@@ -50,11 +50,13 @@ export function MarketingChrome({ path, children, ...actions }: Actions & { path
       </nav>
     </header>
     {children}
-    <footer className="site-footer"><div className="site-container">
-      <div className="site-footer-top"><div><a href="/" className="site-logo"><SilkKiteMark size={32} /><span>SilkKite.</span></a><p>Your requests. Your evidence.<br />The whole testing story.</p></div>
-        <nav aria-label="Product links"><h2>Explore</h2><a href="/features">All features</a><a href="/features#author">API workspace</a><a href="/api-security-testing">Access-control testing</a><a href="/api-load-testing">API load testing</a><a href="/api-mocking">Mock APIs</a><a href="/api-monitoring">API monitoring</a><a href="/email-testing">Email testing</a></nav>
-        <nav aria-label="Resources"><h2>Get moving</h2><a href="/tools/json-formatter">JSON formatter</a><a href="/tools/sql-formatter">SQL formatter</a><a href="/help">Getting started</a><a href="/help#import">Import a collection</a><a href="/help#self-host">Self-hosting</a><a href="/faq">Questions & answers</a><a href="/sitemap.xml">Sitemap</a></nav>
-        <nav aria-label="Company and policies"><h2>Company</h2>{([['/about', 'About'], ['/contact', 'Contact'], ['/privacy', 'Privacy (draft)'], ['/terms', 'Terms (draft)']] as const).map(([href, label]) => <a key={href} href={href} aria-current={path === href ? 'page' : undefined}>{label}</a>)}</nav>
+    <footer className="site-footer" data-theme="dark"><div className="site-container">
+      <div className="site-footer-top"><div><a href="/" className="site-logo"><SilkKiteMark size={32} /><span>SilkKite.</span></a><p>One workspace for your API development and testing.</p></div>
+        <nav aria-label="Product links"><h2>Product</h2><a href="/features">All features</a><a href="/features#author">API workspace</a><a href="/api-security-testing">Access-control testing</a><a href="/api-load-testing">API load testing</a><a href="/api-mocking">Mock APIs</a><a href="/api-monitoring">API monitoring</a><a href="/email-testing">Email testing</a></nav>
+        <nav aria-label="Developer tools"><h2>Developer tools</h2><a href="/tools/json-formatter">JSON formatter</a><a href="/tools/sql-formatter">SQL formatter</a></nav>
+        <nav aria-label="Resources"><h2>Resources</h2><a href="/help">Getting started</a><a href="/help#import">Import a collection</a><a href="/help#self-host">Self-hosting</a><a href="/faq">Questions & answers</a><a href="/sitemap.xml">Sitemap</a></nav>
+        <nav aria-label="Company and policies"><h2>Company</h2><a href="/about" aria-current={path === '/about' ? 'page' : undefined}>About</a><a href="/contact" aria-current={path === '/contact' ? 'page' : undefined}>Contact</a></nav>
+        <nav aria-label="Legal"><h2>Legal</h2><a href="/privacy" aria-current={path === '/privacy' ? 'page' : undefined}>Privacy (draft)</a><a href="/terms" aria-current={path === '/terms' ? 'page' : undefined}>Terms (draft)</a></nav>
       </div>
       <div className="site-footer-bottom"><div><span>SilkKite · API development & testing</span><span>HTTP / GraphQL / WebSocket / SSE / raw gRPC</span></div><StartLink {...actions} className="site-text-link" /></div>
     </div></footer>
@@ -80,7 +82,7 @@ export function ProductPreview({ initialMode = 'request' }: { initialMode?: Demo
   const [emailView, setEmailView] = useState<'html' | 'text' | 'headers'>('html');
   const [monitorFailed, setMonitorFailed] = useState(false);
   const loadPassed = traffic <= 15;
-  return <section className="site-demo" id="product-preview" aria-label="Interactive product preview">
+  return <section className="site-demo" data-theme="dark" id="product-preview" aria-label="Interactive product preview">
     <div className="site-demo-tabs" role="tablist" aria-label="Preview workflows">
       {DEMO_MODES.map(({ id, label, shortLabel, icon: Icon }) => <button key={id} type="button" id={`preview-tab-${id}`} role="tab" aria-label={label} aria-selected={mode === id} aria-controls="preview-panel" tabIndex={mode === id ? 0 : -1}
         onKeyDown={(event) => {
@@ -99,7 +101,7 @@ export function ProductPreview({ initialMode = 'request' }: { initialMode?: Demo
         {mode === 'email' && <div className="site-email-demo"><div className="site-email-request"><h3>Run a request</h3><p>Trigger the signup event in your application.</p><pre>{'{\n  "email": "jamie@example.test",\n  "name": "Jamie",\n  "sendWelcomeEmail": true\n}'}</pre><button className="site-demo-button" onClick={() => setEmailSent(!emailSent)}><Play size={14} />{emailSent ? 'Reset sample' : 'Run signup sample'}</button><div className="site-email-result" aria-live="polite"><span>{emailSent ? '201 Created' : 'Ready to run'}</span><p>{emailSent ? 'Sample account created. Welcome email captured.' : 'Run the sample to see the request and captured email together.'}</p></div></div><div className="site-email-message"><h3>Captured email</h3>{emailSent ? <><div className="site-email-envelope"><Mail size={19} /><div><strong>Welcome, Jamie.</strong><span>App &lt;hello@example.test&gt;</span></div></div><div className="site-email-views" role="group" aria-label="Sample email content">{(['html','text','headers'] as const).map(tab => <button key={tab} aria-pressed={emailView === tab} onClick={() => setEmailView(tab)}>{tab === 'html' ? 'HTML' : tab === 'text' ? 'Text' : 'Headers'}</button>)}</div><div className="site-email-paper" aria-live="polite">{emailView === 'html' ? <><strong>Welcome, Jamie.</strong><p>Your account is ready. Your next good idea starts here.</p><span className="site-email-note"><Check size={15} />Captured in your private test inbox</span></> : <pre>{emailView === 'text' ? 'Welcome, Jamie.\n\nYour account is ready.\nYour next good idea starts here.' : 'From: hello@example.test\nTo: jamie@example.test\nSubject: Welcome, Jamie.\nContent-Type: text/html'}</pre>}</div></> : <div className="site-email-waiting"><Mail size={28} /><p>No sample email yet.</p></div>}<p className="site-demo-note">Private SMTP capture. No delivery to real recipients.</p></div></div>}
         {mode === 'request' && <div className="site-demo-content site-request-preview">
           <div><div className="site-demo-subheading">A request is just the beginning.</div><p>Inspect the response. Compare changes. Check the contract. Keep the context.</p><button className="site-demo-button" onClick={() => setHasRun(!hasRun)}><Play size={14} />{hasRun ? 'Reset sample' : 'Run sample request'}</button></div>
-          <div className="site-code-preview" aria-live="polite"><div><span className={hasRun ? 'site-status-good' : ''}>{hasRun ? '200 OK' : 'Ready to send'}</span><span>Example response</span></div><pre>{hasRun ? '{\n  "id": 42,\n  "status": "confirmed",\n  "owner": "user_a",\n  "total": 129.00\n}' : 'GET /orders/42\nAccept: application/json\nAuthorization: Bearer ••••••\n\n// Try the sample request'}</pre></div>
+          <div className="site-code-preview" aria-live="polite"><div><span className={hasRun ? 'site-status-good' : ''}>{hasRun ? '200 OK' : 'Ready to send'}</span><span>Example response</span></div>{hasRun ? <OrderBody /> : <pre>{'GET /orders/42\nAccept: application/json\nAuthorization: Bearer ••••••\n\n// Try the sample request'}</pre>}</div>
         </div>}
         {mode === 'security' && <div className="site-demo-content">
           <div className="site-demo-control"><div><div className="site-demo-subheading">Same resource. Different identities.</div><p>Expected access, compared with HTTP status evidence.</p></div><label className="site-demo-toggle"><input type="checkbox" checked={accessBug} onChange={(event) => setAccessBug(event.target.checked)} />Simulate an access bug</label></div>
@@ -121,10 +123,10 @@ export function ProductPreview({ initialMode = 'request' }: { initialMode?: Demo
 
 function FaqList({ compact = false }: { compact?: boolean }) {
   const [openIndex, setOpenIndex] = useState(0);
-  return <div className="site-faq-list">{(compact ? MARKETING_FAQS.slice(0, 4) : MARKETING_FAQS).map(({ question, answer }, index) => <details key={question} name={compact ? 'home-faq' : 'faq-page'} open={openIndex === index}><summary onClick={event => { event.preventDefault(); setOpenIndex(index); }}>{question}<ChevronDown size={19} aria-hidden="true" /></summary><p>{answer}</p></details>)}</div>;
+  return <div className="site-faq-list">{(compact ? MARKETING_FAQS.slice(0, 4) : MARKETING_FAQS).map(({ question, answer }, index) => <details key={question} name={compact ? 'home-faq' : 'faq-page'} open={openIndex === index}><summary onClick={event => { event.preventDefault(); setOpenIndex(openIndex === index ? -1 : index); }}>{question}<ChevronDown size={19} aria-hidden="true" /></summary><p>{answer}</p></details>)}</div>;
 }
 function FinalAction(actions: Actions) {
-  return <section className="site-final"><div className="site-container"><h2>Your next release.<br /><span>Better tested.</span></h2><div><p>Every feature is free to use.<br />Bring a request. Build up the evidence.</p><StartLink {...actions} className="site-button site-button-light" /><a className="site-final-docs" href="/help">Read the getting-started guide <ArrowRight size={15} /></a></div></div></section>;
+  return <section className="site-final" data-theme="dark"><div className="site-container"><h2>Put your API <span>to the test.</span></h2><div><p>Import a collection or start with a single request.</p><StartLink {...actions} className="site-button site-button-light" /><a className="site-final-docs" href="/help">Read the getting-started guide <ArrowRight size={15} /></a></div></div></section>;
 }
 const FEATURE_VISUALS = [
   { label: 'Build', icon: Braces, icons: [Braces, Upload, KeyRound, FileCode2], note: 'From an existing collection to your next request.', href: '/help#import', link: 'Bring your API' },
@@ -162,13 +164,13 @@ export function FeatureExplorer({ headingLevel = 3 }: { headingLevel?: 2 | 3 }) 
 
 export function MarketingHome(actions: Actions) {
   return <main id="main-content" className="launch-home">
-    <section className="launch-hero"><div className="site-container launch-hero-layout"><div className="launch-hero-copy"><h1>Build APIs.<br /><span>Stay in flow.</span></h1><p>Requests, tests, load, mocks, monitoring and email. Bring your whole developer workflow into one free workspace.</p><div className="launch-hero-actions"><StartLink {...actions} label={actions.isSignedIn?'Open workspace':'Start building — free'} /><a href="#product-preview" className="site-text-link">Try a sample<ArrowDown size={17}/></a></div><div className="launch-hero-notes"><span><Check size={15}/>Every feature is free to use.</span><a href="/help#import">Bring your existing collections<ArrowRight size={14}/></a></div></div><ProductUniverse /></div><nav className="site-container launch-product-index" aria-label="Product areas">{PRODUCT_AREAS.map(area=><a href={`#product-${area.id}`} key={area.id}>{area.short}<ArrowRight size={14}/></a>)}</nav></section>
-    <div className="site-compatibility site-container"><span>Your work comes with you.</span><ul aria-label="Supported import formats">{['Postman','OpenAPI','cURL','HAR','Insomnia','Bruno'].map(format=><li key={format}>{format}</li>)}</ul><a href="/help#import" aria-label="Learn about importing API collections"><ArrowRight size={20}/></a></div>
-    <section className="site-section site-container launch-product-section" id="workflows"><div className="site-section-heading"><h2>One workspace.<br/><span>Every angle covered.</span></h2><p>Build something, question it, watch it and share what you learn. Each part of your workflow has a place here.</p></div><ProductAreas /></section>
-    <section className="launch-playground"><div className="site-container"><div className="site-section-heading"><h2>Less reading about it.<br/><span>More trying it.</span></h2><p>Send a sample request, challenge an access rule or simulate a failure. These examples run locally and never contact your services.</p></div><ProductPreview /></div></section>
-    <section className="site-section site-container launch-flow"><div className="site-section-heading"><h2>Keep your momentum.<br/><span>Keep the context.</span></h2><p>Start small and take the useful work with you, from an imported collection to a repeatable team workflow.</p></div><DeveloperJourney /></section>
-    <section className="site-directory site-container" id="features"><div className="site-section-heading"><h2>There’s more in your toolkit.</h2><a className="site-text-link" href="/features">Every feature, in detail<ArrowRight size={16}/></a></div><FeatureExplorer /></section>
-    <section className="site-section site-container site-home-faq"><div><h2>Good questions.<br/><span>Clear answers.</span></h2><a className="site-text-link" href="/faq">All questions<ArrowRight size={16}/></a></div><FaqList compact /></section><FinalAction {...actions}/>
+    <section className="launch-hero" data-theme="dark"><div className="site-container launch-hero-layout"><div className="launch-hero-copy"><h1>Build APIs.<br /><span>Stay in flow.</span></h1><p>Build, test, mock and monitor APIs in one free developer workspace. Inspect responses and capture test emails alongside your team.</p><div className="launch-hero-actions"><StartLink {...actions} label={actions.isSignedIn?'Open workspace':'Start building'} /><a href="#product-preview" className="site-text-link">Try a sample<ArrowDown size={17}/></a></div><div className="launch-hero-notes"><span><Check size={15}/>Every feature is free to use.</span><a href="/help#import">Bring your existing collections<ArrowRight size={14}/></a></div></div><RequestExample /></div><nav className="site-container launch-product-index" aria-label="Product areas">{PRODUCT_AREAS.map(area=><a href={`#product-${area.id}`} key={area.id}>{area.short}<ArrowRight size={14}/></a>)}</nav></section>
+    <div className="site-band"><div className="site-compatibility site-container"><span>Import from</span><ul aria-label="Supported import formats">{['Postman','OpenAPI','cURL','HAR','Insomnia','Bruno'].map(format=><li key={format}>{format}</li>)}</ul><a href="/help#import" aria-label="Learn about importing API collections"><ArrowRight size={20}/></a></div></div>
+    <section className="site-section site-container launch-product-section" id="workflows"><div className="site-section-heading"><h2>What you can do with SilkKite</h2><p>Use the same saved requests to run tests, investigate failures and share working examples.</p></div><ProductAreas /></section>
+    <section className="launch-playground" data-theme="dark"><div className="site-container"><div className="site-section-heading"><h2>Try the workspace</h2><p>Send a sample request, challenge an access rule or simulate a failure. These examples run locally and never contact your services.</p></div><ProductPreview /></div></section>
+    <div className="site-band"><section className="site-section site-container launch-flow"><div className="site-section-heading"><h2>From first request to release</h2><p>Start small and take the useful work with you, from an imported collection to a repeatable team workflow.</p></div><DeveloperJourney /></section></div>
+    <section className="site-directory site-container" id="features"><div className="site-section-heading"><h2>Explore the platform</h2><a className="site-text-link" href="/features">Every feature, in detail<ArrowRight size={16}/></a></div><FeatureExplorer /></section>
+    <div className="site-band"><section className="site-section site-container site-home-faq"><div><h2>Frequently asked questions</h2><a className="site-text-link" href="/faq">All questions<ArrowRight size={16}/></a></div><FaqList compact /></section></div><FinalAction {...actions}/>
   </main>;
 }
 

@@ -249,7 +249,7 @@ export function DialogModal() {
               value={inputValue}
               placeholder={active.expectedName}
               onChange={(e) => setInputValue(e.target.value)}
-              className="w-full rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2 text-xs text-[var(--pp-text)] focus:border-rose-500 focus:outline-none"
+              className="w-full rounded-lg border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2 text-xs text-[var(--pp-text)] focus:border-[var(--pp-danger)] focus:outline-none"
             />
           </div>
         ) : null}

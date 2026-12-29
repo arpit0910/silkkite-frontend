@@ -999,7 +999,7 @@ export function CollectionEditor({
               {depGraph && (
                 <div className="space-y-3">
                   {depGraph.orphanedConsumers.length > 0 && (
-                    <div className="rounded border border-amber-500/40 bg-amber-500/10 p-2.5 text-xs">
+                    <div className="rounded border border-[var(--pp-warning)]/40 bg-[var(--pp-warning-bg)] p-2.5 text-xs">
                       <div className="font-semibold text-[var(--pp-warning)]">
                         Orphaned Variables (consumed without a producer in collection):
                       </div>
@@ -1025,7 +1025,7 @@ export function CollectionEditor({
                           className="flex flex-wrap items-center gap-2 rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2 text-xs"
                         >
                           <span className="font-semibold text-[var(--pp-text)]">{from?.name ?? e.fromRequestId}</span>
-                          <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[11px] text-[var(--pp-success)]">
+                          <span className="rounded bg-[var(--pp-success-bg)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--pp-success)]">
                             sets {`{{${e.variable}}}`}
                           </span>
                           <span className="text-[var(--pp-text-muted)]">→</span>
@@ -1342,7 +1342,7 @@ export function CollectionEditor({
                   scanFindings.length === 0 ? (
                     <p className="text-[11px] text-[var(--pp-success)]">No secret leaks detected.</p>
                   ) : (
-                    <div className="space-y-1 rounded border border-amber-500/40 bg-amber-500/10 p-2 text-[11px] text-[var(--pp-warning)]">
+                    <div className="space-y-1 rounded border border-[var(--pp-warning)]/40 bg-[var(--pp-warning-bg)] p-2 text-[11px] text-[var(--pp-warning)]">
                       <div className="font-semibold">
                         {scanFindings.length} potential secret{scanFindings.length === 1 ? '' : 's'} detected:
                       </div>
@@ -1407,14 +1407,14 @@ export function CollectionEditor({
           ) : null}
 
           {bulkNote ? (
-            <div role="status" className="rounded border border-emerald-500/35 bg-emerald-500/10 px-3 py-1.5 text-[var(--pp-success)]">
+            <div role="status" className="rounded border border-[var(--pp-success)]/35 bg-[var(--pp-success-bg)] px-3 py-1.5 text-[var(--pp-success)]">
               {bulkNote}
             </div>
           ) : null}
 
           {remoteAction.isPending ? <p role="status" className="text-sm text-[var(--pp-text-muted)]">Completing action…</p> : null}
           {error ? (
-            <div role="alert" className="rounded border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-[var(--pp-danger)]">
+            <div role="alert" className="rounded border border-[var(--pp-danger)]/40 bg-[var(--pp-danger-bg)] px-3 py-1.5 text-[var(--pp-danger)]">
               {error}
             </div>
           ) : null}

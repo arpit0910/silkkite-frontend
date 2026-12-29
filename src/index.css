@@ -91,3 +91,137 @@ select option {
 }
 
 .collection-actions button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px; text-align: left; font-size: 12px; }
+
+/* Shared controls for the application, admin, public tools and overlays. */
+:root,[data-theme] {
+  --pp-surface-2:var(--pp-muted);
+  --pp-focus:var(--pp-focus-ring);
+}
+:where(button,summary,select,[role="button"]):not(:disabled) { cursor:pointer }
+:where(button,select,input,textarea) { transition:background-color .16s,border-color .16s,color .16s }
+:where(input[type=checkbox],input[type=radio],input[type=range]) { accent-color:var(--pp-accent) }
+:where(input[type=checkbox],input[type=radio]) { width:16px; height:16px; flex-shrink:0 }
+:where(input,select,textarea):disabled { cursor:not-allowed }
+:where(input,textarea,select)[aria-invalid=true] { border-color:var(--pp-danger) }
+:where(input,textarea,select):not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=hidden]):is(.border,.tool-code) {
+  max-width:100%; border-radius:var(--radius-control); border-color:var(--pp-control-border);
+}
+:where(input,select):not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=hidden]).border { min-height:36px }
+:where(input,select,textarea).border:focus-visible { border-color:var(--pp-focus-ring) }
+:where([role=dialog],.feature-dialog) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),select) { min-height:40px }
+:where([role=dialog],.feature-dialog) label { overflow-wrap:anywhere }
+[role=dialog].fixed.inset-0 { background:color-mix(in srgb,var(--sk-brand) 58%,transparent); padding:16px }
+[role=dialog].fixed.inset-0 > :first-child,.feature-dialog,.auth-dialog form {
+  min-width:0;
+  max-height:calc(100dvh - 32px); border-radius:var(--radius-panel); box-shadow:var(--pp-shadow);
+}
+[role=dialog] h2 { overflow-wrap:anywhere }
+[role=dialog] :is([role=alert],[role=status]):not(.sr-only) { border-radius:var(--radius-control); line-height:1.5 }
+.auth-dialog { margin:auto; padding:0; width:min(448px,100% - 32px); background:transparent; color:var(--pp-text); overflow:visible }
+.auth-dialog::backdrop { background:color-mix(in srgb,var(--sk-brand) 75%,transparent) }
+.auth-dialog form { padding:clamp(16px,4vw,32px); font-size:14px }
+.auth-dialog form :is(input:not([type=checkbox]),select,button[type=submit]) { min-height:44px }
+.auth-dialog form label { font-size:14px }
+.auth-dialog form h2 svg { flex-shrink:0 }
+.auth-dialog form [role=alert] { padding:12px; font-size:14px }
+:where(.workspace-shell,.feature-surface,[role=dialog]) :is(pre,code,.font-mono) { font-variant-ligatures:none; tab-size:2 }
+:where(.workspace-shell,[role=dialog],main) table { font-variant-numeric:tabular-nums; font-size:13px }
+:where(.workspace-shell,[role=dialog],main) table :is(th,td) { padding:8px 12px; overflow-wrap:anywhere }
+:where(.workspace-shell,[role=dialog],main) table th { color:var(--pp-text-muted); background:var(--pp-muted); font-weight:600 }
+:where(.workspace-shell,[role=dialog],main) table tbody tr:hover { background:var(--pp-muted) }
+.workspace-shell[data-density=comfortable] td { height:48px }
+.workspace-shell :is([role=menu],details[data-popup]>div,.response-action-menu) { border-radius:12px; box-shadow:var(--pp-shadow) }
+.workspace-shell details[data-popup]>summary { min-height:32px; align-items:center }
+.workspace-shell details[data-popup][open]>summary { color:var(--pp-accent); background:var(--pp-muted) }
+.workspace-topbar { min-height:48px; gap:8px }
+.workspace-topbar :is(button,select,summary) { min-height:32px; border-radius:6px; white-space:nowrap }
+.workspace-topbar select[aria-label="Workspace selector"] { min-width:0; border-color:transparent; text-overflow:ellipsis }
+.workspace-topbar button:has(>svg:only-child) { min-width:32px }
+.workspace-topbar .appearance-menu select { min-height:36px }
+.workspace-search { container-type:inline-size }
+@container (max-width:245px) {
+  .workspace-search button { width:32px; padding:0; height:32px }
+  .workspace-search button>* { display:none }
+}
+.workspace-shell [aria-label='Primary sections'] { padding-block:8px; gap:4px }
+.workspace-shell [aria-label='Primary sections'] button[aria-current] { box-shadow:inset 3px 0 var(--pp-accent) }
+.workspace-shell [aria-label='Workspace sidebar'] { max-width:calc(100vw - 440px) }
+.workspace-shell .sidebar-tree-row { border-radius:6px; min-width:0 }
+.workspace-shell .sidebar-tree-row:focus-within { background:var(--pp-muted) }
+.request-tabs { min-height:44px }
+.request-breadcrumb { font-weight:500; min-width:0 }
+.editor-tabs { min-height:40px; gap:20px; scrollbar-width:thin }
+.editor-tabs button { flex-shrink:0; min-height:40px; font-size:13px }
+.editor-tabs button:focus-visible { outline-offset:-3px }
+.response-inspector { overflow:auto }
+.response-inspector .response-code { background:var(--sk-code-surface) }
+.dashboard-content>header h1 { font-size:var(--type-sub); overflow-wrap:anywhere }
+.dashboard-content>.grid>section,.monitor-summary,.tool-editor,.email-panel {
+  min-width:0; border:1px solid var(--pp-border); border-radius:var(--radius-card); background:var(--pp-surface)
+}
+.dashboard-content>.grid>section,.monitor-summary { padding:20px }
+.dashboard-content section>h2 { line-height:1.4 }
+.workspace-shell .feature-surface { padding:24px }
+.workspace-shell .feature-heading { margin-bottom:24px }
+.workspace-shell .feature-heading h1 { font-size:var(--type-sub) }
+.workspace-shell .feature-eyebrow { text-transform:none; letter-spacing:.04em; margin-bottom:8px }
+.feature-surface .tool-code { font:var(--type-code)/1.7 var(--pp-font-mono) }
+.feature-surface .tool-tabs button { min-height:40px }
+.feature-surface .tool-toolbar { gap:16px; flex-wrap:wrap }
+.feature-surface .tool-toolbar :is(.tool-options,.tool-actions) { flex-wrap:wrap }
+.feature-surface .tool-editor-header { min-height:48px; gap:8px; flex-wrap:wrap }
+@media(max-width:1023px){
+  .workspace-topbar [aria-label="Invite team members"] span { display:none }
+  .workspace-topbar button:has(>span.truncate) { max-width:112px }
+  .workspace-topbar select[aria-label="Workspace selector"] { max-width:120px }
+}
+@media(max-width:767px){
+  .workspace-shell [aria-label='Workspace sidebar'] { max-width:calc(100vw - 80px) }
+  .workspace-shell .feature-surface { padding:16px }
+  .workspace-topbar { padding-inline:8px; gap:4px }
+  .workspace-topbar .appearance-menu>div { position:fixed; top:48px; right:8px; width:min(320px,100vw - 16px); margin-top:0 }
+  .workspace-topbar button,.workspace-topbar summary { padding-inline:6px }
+  .workspace-topbar [aria-label="View User Profile"] span { display:none }
+  .workspace-topbar>div:last-child { gap:2px }
+  .workspace-shell>footer { overflow-x:auto; white-space:nowrap }
+  .workspace-shell .editor-tabs { gap:16px }
+  .workspace-shell [role=dialog].fixed.inset-0 { padding:12px }
+  .workspace-shell .request-tabs select { max-width:34vw }
+  .workspace-shell .request-tabs { flex-wrap:wrap }
+  .workspace-shell .request-tabs>div:first-child { min-width:130px }
+  .workspace-shell .monitor-summary { padding:16px }
+  .workspace-shell .feature-heading { flex-wrap:wrap; gap:12px }
+}
+@media(max-width:480px){
+  .workspace-topbar>div:first-child { flex:1; gap:2px }
+  .workspace-topbar select[aria-label="Workspace selector"] { flex:1; padding-inline:0 }
+  .workspace-topbar [title="Visit SilkKite Website (/)"] { flex-shrink:0; padding-inline:2px }
+  .workspace-topbar:has(button[aria-label="Toggle workspace navigation"]) select[aria-label="Workspace selector"] { max-width:100% }
+  .site-public-tools .tool-tabs { gap:12px }
+  .feature-surface .tool-tabs>button { font-size:13px; gap:4px }
+  .feature-surface .tool-editor-header>div { flex-wrap:wrap }
+}
+.workspace-topbar .appearance-menu:not([open])>div { display:none }
+.workspace-topbar .appearance-menu label>span { display:block; margin-bottom:8px; font-weight:500 }
+.workspace-topbar .appearance-menu summary:focus-visible { outline-offset:0 }
+.runner-tabs button { min-height:36px; border-radius:6px }
+.runner-tabs [aria-pressed=true] { box-shadow:inset 0 -2px currentColor }
+[aria-labelledby=admin-login-title] :is(input,button[type=submit]) { min-height:44px }
+[aria-label="Admin sections"] button { min-height:40px }
+[role=dialog] button[aria-label]:has(svg:only-child) { min-height:28px; min-width:28px; display:inline-grid; place-items:center }
+@media (pointer:coarse) {
+  .workspace-topbar button,.workspace-shell .appearance-menu summary { min-height:44px }
+  .site .site-demo button,.site .example-tabs button { min-height:44px }
+}
+.panel-divider {
+  position:relative; flex-shrink:0; z-index:10;
+  touch-action:none; user-select:none; background:var(--pp-border);
+  transition:background-color .16s;
+}
+.panel-divider[aria-orientation=vertical] { width:6px; cursor:col-resize }
+.panel-divider[aria-orientation=horizontal] { height:6px; cursor:row-resize }
+.panel-divider:is(:hover,:active,:focus-visible) { background:var(--pp-accent); outline-offset:-2px }
+@media(pointer:coarse){
+  .panel-divider::after { content:""; position:absolute; inset:-9px 0 }
+  .panel-divider[aria-orientation=vertical]::after { inset:0 -9px }
+}

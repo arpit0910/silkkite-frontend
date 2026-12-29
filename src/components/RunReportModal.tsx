@@ -118,11 +118,11 @@ export function RunReportModal({
             <div className="text-[10px] uppercase text-[var(--pp-text-muted)]">APIs Run</div>
             <div className="mt-0.5 text-lg font-bold text-[var(--pp-text)]">{stats.total}</div>
           </div>
-          <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3">
+          <div className="rounded-lg border border-[var(--pp-success)]/30 bg-[var(--pp-success-bg)] p-3">
             <div className="text-[10px] uppercase text-[var(--pp-success)]">Passed</div>
             <div className="mt-0.5 text-lg font-bold text-[var(--pp-success)]">{stats.passed}</div>
           </div>
-          <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3">
+          <div className="rounded-lg border border-[var(--pp-danger)]/30 bg-[var(--pp-danger-bg)] p-3">
             <div className="text-[10px] uppercase text-[var(--pp-danger)]">Failed</div>
             <div className="mt-0.5 text-lg font-bold text-[var(--pp-danger)]">{stats.failed}</div>
           </div>
@@ -199,8 +199,8 @@ export function RunReportModal({
                             key={aIdx}
                             className={`rounded px-1.5 py-0.5 text-[10px] ${
                               a.passed
-                                ? 'bg-emerald-500/15 text-[var(--pp-success)]'
-                                : 'bg-rose-500/15 text-[var(--pp-danger)]'
+                                ? 'bg-[var(--pp-success-bg)] text-[var(--pp-success)]'
+                                : 'bg-[var(--pp-danger-bg)] text-[var(--pp-danger)]'
                             }`}
                           >
                             {a.passed ? '✓' : '✗'} {a.name}

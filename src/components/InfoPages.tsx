@@ -364,12 +364,10 @@ export function InfoPages({ page, variant = 'app', onNavigate, onClose }: InfoPa
   return (
     <main
       aria-label={`${page} page`}
-      className={`flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-10 ${
-        isWebsite ? 'bg-[#101321] text-[#f0f2fa]' : 'bg-[var(--pp-bg)]'
-      }`}
+      className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-6 sm:px-6 sm:py-10 bg-[var(--pp-bg)] text-[var(--pp-text)]"
     >
       <div className="mx-auto w-full max-w-4xl space-y-6">
-        <div className={`space-y-3 border-b pb-5 ${isWebsite ? 'border-white/10' : 'border-[var(--pp-border)]'}`}>
+        <div className="space-y-3 border-b pb-5 border-[var(--pp-border)]">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Button size="sm" variant="secondary" onClick={onClose}>
               <ArrowLeft className="h-3.5 w-3.5" /> {isWebsite ? 'Back to Website' : 'Back to App'}
@@ -392,10 +390,10 @@ export function InfoPages({ page, variant = 'app', onNavigate, onClose }: InfoPa
             </div>
           </div>
           <div className="space-y-1">
-            <h1 className={`m-0 text-2xl font-bold ${isWebsite ? 'text-white' : 'text-[var(--pp-text)]'}`}>
+            <h1 className="m-0 text-2xl font-bold text-[var(--pp-text)]">
               {page === 'faq' ? 'Frequently Asked Questions' : page === 'help' ? 'Help & Documentation' : 'SilkKite Features'}
             </h1>
-            <p className={`m-0 text-xs leading-relaxed ${isWebsite ? 'text-slate-400' : 'text-[var(--pp-text-muted)]'}`}>
+            <p className="m-0 text-sm leading-relaxed text-[var(--pp-text-muted)]">
               {subtitle}
             </p>
           </div>
@@ -404,16 +402,12 @@ export function InfoPages({ page, variant = 'app', onNavigate, onClose }: InfoPa
         {page === 'features' ? (
           <div className="space-y-6">
             <div
-              className={`rounded-xl border p-4 text-xs ${
-                isWebsite
-                  ? 'border-[#984b34]/40 bg-[#523a2a]/50 text-[#f0f2fa]'
-                  : 'border-[var(--pp-border)] bg-[var(--pp-surface)] text-[var(--pp-text)]'
-              }`}
+              className="rounded-xl border p-4 text-xs border-[var(--pp-border)] bg-[var(--pp-surface)] text-[var(--pp-text)]"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <span className="font-semibold">17 Core, Pro &amp; Enterprise Features — 100% Free</span>
-                  <p className={`m-0 mt-1 text-xs ${isWebsite ? 'text-[#a8b0c6]' : 'text-[var(--pp-text-muted)]'}`}>
+                  <p className="m-0 mt-1 text-xs text-[var(--pp-text-muted)]">
                     Capabilities that normally require paid seats elsewhere—load testing, visual flows,
                     chaos mocks, secret scanning, Vault sync, governance linting, and live docs—are
                     all included out of the box in SilkKite.
@@ -426,11 +420,7 @@ export function InfoPages({ page, variant = 'app', onNavigate, onClose }: InfoPa
                   <a
                     key={s.category}
                     href={`#cat-${s.category.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
-                    className={`rounded-md border px-2.5 py-1 text-[11px] font-medium no-underline transition-colors ${
-                      isWebsite
-                        ? 'border-[#30364c] bg-[#171b2c] text-[#e9dbd1] hover:border-[#decabc]'
-                        : 'border-[var(--pp-border)] bg-[var(--pp-surface-elevated)] text-[var(--pp-text)]'
-                    }`}
+                    className="rounded-md border px-2.5 py-1 text-[11px] font-medium no-underline transition-colors border-[var(--pp-border)] bg-[var(--pp-surface-elevated)] text-[var(--pp-text)]"
                   >
                     {s.category}
                   </a>
@@ -441,56 +431,40 @@ export function InfoPages({ page, variant = 'app', onNavigate, onClose }: InfoPa
               <section
                 id={`cat-${section.category.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
                 key={section.category}
-                className={`overflow-hidden rounded-xl border ${
-                  isWebsite
-                    ? 'border-white/10 bg-white/[0.03]'
-                    : 'border-[var(--pp-border)] bg-[var(--pp-surface)]'
-                }`}
+                className="overflow-hidden rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)]"
               >
                 <div
-                  className={`flex items-center justify-between border-b px-5 py-3 ${
-                    isWebsite
-                      ? 'border-white/10 bg-white/[0.04]'
-                      : 'border-[var(--pp-border)] bg-[var(--pp-surface-elevated)]/40'
-                  }`}
+                  className="flex items-center justify-between border-b px-5 py-3 border-[var(--pp-border)] bg-[var(--pp-surface-elevated)]/40"
                 >
-                  <h2 className={`m-0 text-sm font-semibold ${isWebsite ? 'text-white' : 'text-[var(--pp-text)]'}`}>
+                  <h2 className="m-0 text-sm font-semibold text-[var(--pp-text)]">
                     {section.category}
                   </h2>
                   <Badge tone="neutral">{section.badge}</Badge>
                 </div>
-                <div className={`divide-y ${isWebsite ? 'divide-white/10' : 'divide-[var(--pp-border)]'}`}>
+                <div className="divide-y divide-[var(--pp-border)]">
                   {section.items.map((item) => (
                     <div key={item.title} className="space-y-2 px-5 py-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h3 className={`m-0 text-xs font-semibold ${isWebsite ? 'text-white' : 'text-[var(--pp-text)]'}`}>
+                        <h3 className="m-0 text-xs font-semibold text-[var(--pp-text)]">
                           {item.title}
                         </h3>
                         <Badge tone={item.tier.startsWith('Enterprise') ? 'info' : item.tier.startsWith('Pro') ? 'success' : 'neutral'}>
                           {item.tier}
                         </Badge>
                       </div>
-                      <p className={`m-0 text-xs leading-relaxed ${isWebsite ? 'text-slate-300' : 'text-[var(--pp-text-muted)]'}`}>
+                      <p className="m-0 text-sm leading-relaxed text-[var(--pp-text-muted)]">
                         {item.description}
                       </p>
                       <div
-                        className={`rounded-md border px-3 py-2 ${
-                          isWebsite
-                            ? 'border-white/10 bg-[#090d16]/80'
-                            : 'border-[var(--pp-border)] bg-[var(--pp-surface-elevated)]/30'
-                        }`}
+                        className="rounded-md border px-3 py-2 border-[var(--pp-border)] bg-[var(--pp-surface-elevated)]/30"
                       >
                         <div
-                          className={`mb-1 text-[11px] font-semibold uppercase tracking-wide ${
-                            isWebsite ? 'text-[#5eead4]' : 'text-[var(--sk-teal)]'
-                          }`}
+                          className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--sk-teal)]"
                         >
                           How to use
                         </div>
                         <ol
-                          className={`m-0 list-decimal space-y-1 pl-4 text-xs leading-relaxed ${
-                            isWebsite ? 'text-slate-400' : 'text-[var(--pp-text-muted)]'
-                          }`}
+                          className="m-0 list-decimal space-y-1 pl-4 text-xs leading-relaxed text-[var(--pp-text-muted)]"
                         >
                           {item.howToUse.map((step, stepIndex) => (
                             <li key={stepIndex}>{step}</li>
@@ -508,19 +482,13 @@ export function InfoPages({ page, variant = 'app', onNavigate, onClose }: InfoPa
             {HELP_GUIDES.map((guide) => (
               <section
                 key={guide.title}
-                className={`space-y-3 rounded-xl border p-5 ${
-                  isWebsite
-                    ? 'border-white/10 bg-white/[0.03]'
-                    : 'border-[var(--pp-border)] bg-[var(--pp-surface)]'
-                }`}
+                className="space-y-3 rounded-xl border p-5 border-[var(--pp-border)] bg-[var(--pp-surface)]"
               >
-                <h2 className={`m-0 text-sm font-semibold ${isWebsite ? 'text-white' : 'text-[var(--pp-text)]'}`}>
+                <h2 className="m-0 text-sm font-semibold text-[var(--pp-text)]">
                   {guide.title}
                 </h2>
                 <ol
-                  className={`m-0 list-decimal space-y-2 pl-5 text-xs leading-relaxed ${
-                    isWebsite ? 'text-slate-300' : 'text-[var(--pp-text-muted)]'
-                  }`}
+                  className="m-0 list-decimal space-y-2 pl-5 text-xs leading-relaxed text-[var(--pp-text-muted)]"
                 >
                   {guide.steps.map((step, i) => (
                     <li key={i}>{step}</li>
@@ -531,18 +499,14 @@ export function InfoPages({ page, variant = 'app', onNavigate, onClose }: InfoPa
           </div>
         ) : (
           <div
-            className={`divide-y rounded-xl border ${
-              isWebsite
-                ? 'divide-white/10 border-white/10 bg-white/[0.03]'
-                : 'divide-[var(--pp-border)] border-[var(--pp-border)] bg-[var(--pp-surface)]'
-            }`}
+            className="divide-y rounded-xl border divide-[var(--pp-border)] border-[var(--pp-border)] bg-[var(--pp-surface)]"
           >
             {FAQ_ITEMS.map((item, idx) => (
               <article key={item.question} className="space-y-1.5 p-5">
-                <h2 className={`m-0 text-xs font-semibold ${isWebsite ? 'text-white' : 'text-[var(--pp-text)]'}`}>
+                <h2 className="m-0 text-xs font-semibold text-[var(--pp-text)]">
                   Q{idx + 1}. {item.question}
                 </h2>
-                <p className={`m-0 text-xs leading-relaxed ${isWebsite ? 'text-slate-300' : 'text-[var(--pp-text-muted)]'}`}>
+                <p className="m-0 text-sm leading-relaxed text-[var(--pp-text-muted)]">
                   {item.answer}
                 </p>
               </article>

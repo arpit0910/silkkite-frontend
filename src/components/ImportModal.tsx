@@ -166,7 +166,7 @@ export function ImportModal() {
         </div>
 
         {!isSignedIn ? (
-          <div className="space-y-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-center text-xs">
+          <div className="space-y-3 rounded-lg border border-[var(--pp-warning)]/40 bg-[var(--pp-warning-bg)] p-4 text-center text-xs">
             <p className="text-sm font-medium text-[var(--pp-text)]">
               Sign in required to import collections
             </p>
@@ -310,7 +310,7 @@ export function ImportModal() {
         ) : null}
 
         {error ? (
-          <div role="alert" className="rounded bg-rose-500/15 p-2 text-xs text-[var(--pp-danger)]">
+          <div role="alert" className="rounded bg-[var(--pp-danger-bg)] p-2 text-xs text-[var(--pp-danger)]">
             {error}
           </div>
         ) : null}

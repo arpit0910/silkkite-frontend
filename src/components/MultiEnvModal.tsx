@@ -122,7 +122,7 @@ export function MultiEnvModal({ open, onClose, request, environments }: MultiEnv
           </div>
         </div>
 
-        {error ? <div className="rounded bg-rose-500/15 p-2 text-xs text-[var(--pp-danger)]">{error}</div> : null}
+        {error ? <div className="rounded bg-[var(--pp-danger-bg)] p-2 text-xs text-[var(--pp-danger)]">{error}</div> : null}
 
         {result ? (
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto">

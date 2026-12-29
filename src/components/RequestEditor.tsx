@@ -586,7 +586,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
         e.preventDefault();
         setTabContextMenu({ x: e.clientX, y: e.clientY });
       }}
-      className="relative flex items-center justify-between gap-2 border-b border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 pt-1"
+      className="request-tabs relative flex items-center justify-between gap-2 border-b border-[var(--pp-border)] bg-[var(--pp-surface)] px-2 pt-1"
     >
       <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
         {openCollectionTabs.map((colId) => {
@@ -612,7 +612,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
                 onClick={() => setActiveCollectionTabId(col.id)}
                 className="flex max-w-44 items-center gap-1.5 truncate"
               >
-                <Folder className="h-3 w-3 shrink-0 text-[var(--sk-brand)]" />
+                <Folder className="h-3 w-3 shrink-0 text-[var(--pp-accent)]" />
                 <span className="truncate">{col.name}</span>
               </button>
               <button
@@ -672,7 +672,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
           title="New request tab"
           disabled={creatingRequest}
           onClick={() => void quickNewRequest()}
-          className="rounded p-1.5 text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)] hover:text-[var(--pp-text)]"
+          className="rounded p-1.5 text-[var(--pp-text-muted)] hover:bg-[var(--pp-muted)] hover:text-[var(--pp-text)]"
         >
           <Plus className="h-3.5 w-3.5" />
         </button>
@@ -711,7 +711,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
                 if (t.kind === 'collection') closeCollectionTab(t.id);
                 else closeTab(t.id);
               }}
-              className="block w-full px-3 py-1.5 text-left text-[var(--pp-text)] hover:bg-[var(--pp-surface-elevated)]"
+              className="block w-full px-3 py-1.5 text-left text-[var(--pp-text)] hover:bg-[var(--pp-muted)]"
             >
               Close Tab
             </button>
@@ -725,7 +725,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
                 setTabContextMenu(null);
                 closeOtherTabs(t);
               }}
-              className="block w-full px-3 py-1.5 text-left text-[var(--pp-text)] hover:bg-[var(--pp-surface-elevated)]"
+              className="block w-full px-3 py-1.5 text-left text-[var(--pp-text)] hover:bg-[var(--pp-muted)]"
             >
               Close Other Tabs
             </button>
@@ -737,7 +737,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
               setTabContextMenu(null);
               void handleCloseAllTabs();
             }}
-            className="block w-full px-3 py-1.5 text-left text-[var(--pp-danger)] hover:bg-[var(--pp-surface-elevated)]"
+            className="block w-full px-3 py-1.5 text-left text-[var(--pp-danger)] hover:bg-[var(--pp-muted)]"
           >
             Close All Tabs
           </button>
@@ -840,12 +840,12 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
       </dialog>
 
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--pp-border)] bg-[var(--pp-bg)] px-3 py-2 text-xs">
-        <div className="truncate text-[var(--pp-text-muted)]">
+        <div className="request-breadcrumb truncate text-[var(--pp-text-muted)]">
           <span>{collectionName}</span>
           <span className="mx-1.5">/</span>
           <span className="font-semibold text-[var(--pp-text)]">{req.name}</span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           {shareNote ? <span className="text-xs text-[var(--pp-success)]">{shareNote}</span> : null}
           <Button
             size="sm"
@@ -884,7 +884,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
                         navigator.clipboard?.writeText(`{{${tok}}}`);
                         setDynVarOpen(false);
                       }}
-                      className="flex w-full items-center justify-between rounded px-2 py-1 text-left hover:bg-[var(--pp-surface-elevated)]"
+                      className="flex w-full items-center justify-between rounded px-2 py-1 text-left hover:bg-[var(--pp-muted)]"
                     >
                       <span className="font-mono text-[var(--pp-accent)]">{`{{${tok}}}`}</span>
                       <span className="text-xs text-[var(--pp-text-muted)]">{desc}</span>
@@ -909,7 +909,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
               <span
                 key={m.socketId}
                 title={`${m.displayName} (${m.email}) is viewing this request`}
-                className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-emerald-500/40 bg-emerald-500/15 text-xs font-bold text-[var(--pp-success)]"
+                className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-[var(--pp-success)]/40 bg-[var(--pp-success-bg)] text-xs font-bold text-[var(--pp-success)]"
               >
                 {(m.displayName || m.email).slice(0, 2).toUpperCase()}
               </span>
@@ -990,8 +990,8 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
                         key={idx}
                         className={
                           isSet
-                            ? 'font-semibold text-[#13734A] dark:text-[#6EE7A0]'
-                            : 'font-semibold text-[#B42318] dark:text-[#FF9C93]'
+                            ? 'font-semibold text-[var(--pp-success)]'
+                            : 'font-semibold text-[var(--pp-danger)]'
                         }
                       >
                         {part}
@@ -1174,12 +1174,12 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
       <RequestVariables key={`${req.id}:${activeEnv?.id ?? ''}`} collection={collections.find(c => c.id === req.collectionId)} environment={activeEnv ?? undefined} names={extractTemplateVariables(req)} />
 
       {targetValidationError ? (
-        <div role="alert" className="bg-amber-500/15 px-4 py-1.5 text-xs text-[var(--pp-warning)]">
+        <div role="alert" className="bg-[var(--pp-warning-bg)] px-4 py-1.5 text-xs text-[var(--pp-warning)]">
           {targetValidationError}
         </div>
       ) : null}
 
-      <div className="flex items-center gap-4 overflow-x-auto whitespace-nowrap border-b border-[var(--pp-border)] bg-[var(--pp-surface)] px-4 text-xs">
+      <div className="editor-tabs flex items-center gap-4 overflow-x-auto whitespace-nowrap border-b border-[var(--pp-border)] bg-[var(--pp-surface)] px-4 text-xs">
         {(['docs', 'params', 'auth', 'headers', 'body', 'scripts', 'streams', 'settings'] as const).map((tabKey) => (
           <button
             key={tabKey}
@@ -2105,7 +2105,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
             </div>
 
             {bodyError ? (
-              <div role="alert" className="rounded border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-[var(--pp-danger)]">
+              <div role="alert" className="rounded border border-[var(--pp-danger)]/40 bg-[var(--pp-danger-bg)] px-3 py-1.5 text-[var(--pp-danger)]">
                 {bodyError}
               </div>
             ) : null}
@@ -2664,7 +2664,7 @@ export function RequestEditor({ environments, collections = [], requests = [] }:
               ) : null}
             </div>
             {streamError ? (
-              <div role="alert" className="rounded border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-[var(--pp-danger)]">
+              <div role="alert" className="rounded border border-[var(--pp-danger)]/40 bg-[var(--pp-danger-bg)] px-3 py-1.5 text-[var(--pp-danger)]">
                 {streamError}
               </div>
             ) : null}

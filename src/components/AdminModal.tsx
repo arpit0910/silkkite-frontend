@@ -425,7 +425,7 @@ export function AdminModal({ organisationId, invitationToken, onInvitationConsum
               </Button>
             </div>
             {addMutation.error ? (
-              <div role="alert" className="rounded bg-rose-500/15 p-2 text-[var(--pp-danger)]">
+              <div role="alert" className="rounded bg-[var(--pp-danger-bg)] p-2 text-[var(--pp-danger)]">
                 {addMutation.error instanceof Error ? addMutation.error.message : 'Failed to add member'}
               </div>
             ) : null}

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { SilkKiteMark } from './SilkKiteLogo.js';
 import { Eye, EyeOff } from 'lucide-react';
 import type { Role } from '../contracts/index.js';
 import type { EmailAction } from '../api/email-action.js';
@@ -148,6 +149,15 @@ export function AuthModal({ emailAction, onEmailActionConsumed }: { emailAction?
     verifyEmail(verificationToken);
   }, [verificationToken, verifyEmail]);
 
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const node = dialog.current;
+    if (!authModalOpen || !node) return;
+    node.showModal();
+    node.querySelector('input')?.focus();
+    return () => node.close();
+  }, [authModalOpen]);
+
   if (!authModalOpen) return null;
 
   const isPending =
@@ -158,12 +168,14 @@ export function AuthModal({ emailAction, onEmailActionConsumed }: { emailAction?
     resetPasswordMutation.isPending || verifyEmailMutation.isPending || resendVerificationMutation.isPending;
 
   return (
-    <div
+    <dialog
+      ref={dialog}
+      onCancel={() => setAuthModalOpen(false)}
       role="dialog"
       onClick={(event) => { if (event.target === event.currentTarget) { setAuthModalOpen(false); } }}
       aria-modal="true"
       aria-label="Sign in or create account"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+      className="auth-dialog"
     >
       <form
         onSubmit={(event) => {
@@ -214,7 +226,7 @@ export function AuthModal({ emailAction, onEmailActionConsumed }: { emailAction?
         className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto space-y-4 rounded-lg border border-[var(--pp-border)] bg-[var(--pp-surface)] p-5 shadow-xl"
       >
         <div className="flex items-center justify-between">
-          <h2 className="m-0 text-base font-bold text-[var(--pp-text)]">{mode === 'register' ? 'Create your account' : 'SilkKite Account'}</h2>
+          <h2 className="m-0 flex items-center gap-3 text-xl font-semibold text-[var(--pp-text)]"><SilkKiteMark size={32} />{mode === 'register' ? 'Create your account' : 'SilkKite Account'}</h2>
           <Button size="sm" variant="ghost" onClick={() => setAuthModalOpen(false)}>
             Close
           </Button>
@@ -290,7 +302,7 @@ export function AuthModal({ emailAction, onEmailActionConsumed }: { emailAction?
                 Enter your account email. We’ll send a password reset link that expires in 15 minutes.
               </p>
               {generatedResetToken ? (
-                <div className="space-y-1.5 rounded border border-emerald-500/30 bg-emerald-500/10 p-2.5 text-[11px] text-[var(--pp-success)]">
+                <div className="space-y-1.5 rounded border border-[var(--pp-success)]/30 bg-[var(--pp-success-bg)] p-2.5 text-[11px] text-[var(--pp-success)]">
                   <div>Reset token generated:</div>
                   <code className="block break-all rounded bg-[var(--pp-bg)] px-2 py-1 font-mono text-[var(--pp-text)]">
                     {generatedResetToken}
@@ -410,6 +422,7 @@ export function AuthModal({ emailAction, onEmailActionConsumed }: { emailAction?
               <div className="relative">
                 <input
                   type={showPassword ? 'text' : 'password'}
+                  aria-label="Password"
                   placeholder={mode === 'register' ? 'Create a password' : 'Your password'}
                   autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
                   minLength={mode === 'register' ? 8 : undefined}
@@ -465,13 +478,13 @@ export function AuthModal({ emailAction, onEmailActionConsumed }: { emailAction?
         ) : null}
 
         {notice ? (
-          <div role="status" className="rounded bg-emerald-500/15 p-2 text-xs text-[var(--pp-success)]">
+          <div role="status" className="rounded bg-[var(--pp-success-bg)] p-2 text-xs text-[var(--pp-success)]">
             {notice}
           </div>
         ) : null}
 
         {error ? (
-          <div role="alert" className="rounded bg-rose-500/15 p-2 text-xs text-[var(--pp-danger)]">
+          <div role="alert" className="rounded bg-[var(--pp-danger-bg)] p-2 text-xs text-[var(--pp-danger)]">
             {error}
           </div>
         ) : null}
@@ -511,6 +524,6 @@ export function AuthModal({ emailAction, onEmailActionConsumed }: { emailAction?
           </Button>
         </div>
       </form>
-    </div>
+    </dialog>
   );
 }

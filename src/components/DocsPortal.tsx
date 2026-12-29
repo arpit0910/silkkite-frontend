@@ -127,7 +127,7 @@ export function DocsPortal({ token, onBack }: DocsPortalProps) {
 
   if (loading) {
     return (
-      <div className="flex h-screen items-center justify-center bg-[var(--pp-bg)] p-6">
+      <div className="flex h-dvh items-center justify-center bg-[var(--pp-bg)] p-6">
         <StatusState kind="loading" title="Loading API Reference Portal…" />
       </div>
     );
@@ -135,7 +135,7 @@ export function DocsPortal({ token, onBack }: DocsPortalProps) {
 
   if (error || !collection) {
     return (
-      <div className="flex h-screen flex-col items-center justify-center gap-4 bg-[var(--pp-bg)] p-6">
+      <div className="flex h-dvh flex-col items-center justify-center gap-4 bg-[var(--pp-bg)] p-6">
         <StatusState kind="error" title="API Documentation Unavailable" description={error ?? 'Invalid share token'} />
         <Button size="sm" variant="secondary" onClick={onBack}>
           <ArrowLeft className="h-3.5 w-3.5" /> Back to SilkKite
@@ -149,7 +149,7 @@ export function DocsPortal({ token, onBack }: DocsPortalProps) {
 
   return (
     <div
-      className="flex h-screen flex-col bg-[var(--pp-bg)] text-[var(--pp-text)]"
+      className="flex h-dvh flex-col bg-[var(--pp-bg)] text-[var(--pp-text)]"
       style={brandAccent ? ({ '--pp-accent': brandAccent } as React.CSSProperties) : undefined}
     >
       {hub?.branding?.customCss && <style>{hub.branding.customCss}</style>}
@@ -180,7 +180,7 @@ export function DocsPortal({ token, onBack }: DocsPortalProps) {
         </div>
         <div className="flex items-center gap-3">
           {hub?.branding?.footerText && (
-            <span className="hidden text-[11px] text-[var(--pp-text-muted)] md:inline">
+            <span className="hidden text-xs text-[var(--pp-text-muted)] md:inline">
               {hub.branding.footerText}
             </span>
           )}
@@ -194,7 +194,7 @@ export function DocsPortal({ token, onBack }: DocsPortalProps) {
             <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-[var(--pp-text-muted)]" />
             <input
               type="search"
-              placeholder="Search endpoints…"
+              aria-label="Search endpoints" placeholder="Search endpoints…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] py-1.5 pl-8 pr-2 text-xs text-[var(--pp-text)]"
@@ -205,11 +205,12 @@ export function DocsPortal({ token, onBack }: DocsPortalProps) {
               <button
                 key={r.id}
                 type="button"
+                aria-current={activeReq?.id === r.id ? "true" : undefined}
                 onClick={() => handleSelectRequest(r)}
                 className={`flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-xs ${
                   activeReq?.id === r.id
-                    ? 'bg-[var(--pp-surface-elevated)] font-semibold text-[var(--pp-text)]'
-                    : 'text-[var(--pp-text-muted)] hover:bg-[var(--pp-surface-elevated)]/50'
+                    ? 'bg-[var(--pp-muted)] font-semibold text-[var(--pp-text)]'
+                    : 'text-[var(--pp-text-muted)] hover:bg-[var(--pp-muted)]/50'
                 }`}
               >
                 <Badge tone={methodTone(r.method)}>{r.method}</Badge>
@@ -223,8 +224,8 @@ export function DocsPortal({ token, onBack }: DocsPortalProps) {
           {!activeReq ? (
             <StatusState kind="empty" title="No endpoints found" description={requests.length ? 'Try clearing your search filter.' : 'This published collection has no endpoints yet.'} />
           ) : (
-            <div className="mx-auto grid max-w-5xl gap-6 lg:grid-cols-2">
-              <div className="space-y-4">
+            <div className="mx-auto grid max-w-5xl grid-cols-1 gap-6 lg:grid-cols-2">
+              <div className="min-w-0 space-y-4 [overflow-wrap:anywhere]">
                 <div className="space-y-2">
                   <div className="flex items-center gap-2">
                     <Badge tone={methodTone(activeReq.method)}>{activeReq.method}</Badge>
@@ -239,12 +240,12 @@ export function DocsPortal({ token, onBack }: DocsPortalProps) {
                 </div>
 
                 {activeReq.headers.filter((h) => h.enabled).length > 0 ? (
-                  <div className="space-y-1.5 rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] p-3 text-xs">
+                  <div className="space-y-1.5 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-3 text-xs">
                     <div className="font-semibold text-[var(--pp-text)]">Headers</div>
                     {activeReq.headers
                       .filter((h) => h.enabled)
                       .map((h) => (
-                        <div key={h.id} className="flex justify-between font-mono text-[11px]">
+                        <div key={h.id} className="flex justify-between font-mono text-xs">
                           <span className="text-[var(--pp-text)]">{h.key}</span>
                           <span className="text-[var(--pp-text-muted)]">{h.value}</span>
                         </div>
@@ -252,20 +253,20 @@ export function DocsPortal({ token, onBack }: DocsPortalProps) {
                   </div>
                 ) : null}
 
-                <div className="space-y-2 rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 text-xs">
+                <div className="space-y-2 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 text-xs">
                   <div className="font-semibold text-[var(--pp-text)]">Try It Out</div>
                   <input
                     type="text"
-                    value={tryUrl}
+                    aria-label="Request URL" value={tryUrl}
                     onChange={(e) => setTryUrl(e.target.value)}
                     className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] px-2.5 py-1.5 font-mono text-xs text-[var(--pp-text)]"
                   />
                   {activeReq.body.mode === 'raw' ? (
                     <textarea
                       rows={5}
-                      value={tryBody}
+                      aria-label="Request body" value={tryBody}
                       onChange={(e) => setTryBody(e.target.value)}
-                      className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] p-2 font-mono text-[11px] text-[var(--pp-text)]"
+                      className="w-full rounded border border-[var(--pp-border)] bg-[var(--pp-bg)] p-2 font-mono text-xs text-[var(--pp-text)]"
                     />
                   ) : null}
                   <Button size="sm" variant="primary" disabled={trySending} onClick={handleTryItOut}>
@@ -274,10 +275,10 @@ export function DocsPortal({ token, onBack }: DocsPortalProps) {
                 </div>
               </div>
 
-              <div className="space-y-4">
-                <div className="space-y-2 rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 text-xs">
+              <div className="min-w-0 space-y-4 [overflow-wrap:anywhere]">
+                <div className="space-y-2 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 text-xs">
                   <div className="font-semibold text-[var(--pp-text)]">cURL Example</div>
-                  <pre className="m-0 overflow-x-auto rounded bg-[var(--pp-bg)] p-3 font-mono text-[11px] text-[var(--pp-text)]">
+                  <pre className="m-0 overflow-x-auto rounded bg-[var(--pp-bg)] p-3 font-mono text-xs text-[var(--pp-text)]">
                     {generateCodeSnippet('curl', activeReq, activeReq.urlTemplate, {
                       colVars: collection.variables,
                     })}
@@ -285,7 +286,7 @@ export function DocsPortal({ token, onBack }: DocsPortalProps) {
                 </div>
 
                 {tryResult ? (
-                  <div className="space-y-2 rounded border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 text-xs">
+                  <div className="space-y-2 rounded-xl border border-[var(--pp-border)] bg-[var(--pp-surface)] p-4 text-xs">
                     <div className="flex items-center justify-between">
                       <span className="font-semibold text-[var(--pp-text)]">Live Response</span>
                       <div className="flex items-center gap-2">
@@ -295,7 +296,7 @@ export function DocsPortal({ token, onBack }: DocsPortalProps) {
                         <span className="text-[var(--pp-text-muted)]">{tryResult.ms} ms</span>
                       </div>
                     </div>
-                    <pre className="m-0 max-h-64 overflow-auto rounded bg-[var(--pp-bg)] p-3 font-mono text-[11px] text-[var(--pp-text)]">
+                    <pre className="m-0 max-h-64 overflow-auto rounded bg-[var(--pp-bg)] p-3 font-mono text-xs text-[var(--pp-text)]">
                       {tryResult.body}
                     </pre>
                   </div>
