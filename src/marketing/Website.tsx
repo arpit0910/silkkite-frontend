@@ -5,7 +5,7 @@ import { SilkKiteMark } from '../components/SilkKiteLogo.js';
 import { CAPABILITIES, FEATURE_CATALOG, FEATURE_GROUPS, MARKETING_FAQS, PUBLIC_PAGES, WORKFLOW_PAGES, isPublicPath, type PublicPath } from './content.js';
 import { renderSeoHead } from './seo.js';
 import { CompanyPage, isCompanyPath } from './CompanyPages.js';
-import { DeveloperJourney, PRODUCT_AREAS, ProductAreas, RequestExample, OrderBody } from './LaunchProduct.js';
+import { DeveloperJourney, ProductAreas, RequestExample, OrderBody } from './LaunchProduct.js';
 import './website.css';
 import './launch.css';
 
@@ -27,7 +27,7 @@ export function StartLink({ isSignedIn, onSignUp, onOpenWorkspace, className = '
     {label ?? (isSignedIn ? 'Open workspace' : 'Create free account')}<ArrowRight size={17} aria-hidden="true" />
   </ActionLink>;
 }
-const NAVIGATION = [['/features', 'Product'], ['/#workflows', 'Workflows'], ['/tools/json-formatter', 'Tools'], ['/help', 'Guides']] as const;
+const NAVIGATION = [['/features', 'Features'], ['/tools/json-formatter', 'Tools'], ['/help', 'Guides']] as const;
 
 export function MarketingChrome({ path, children, ...actions }: Actions & { path: string; children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -40,7 +40,7 @@ export function MarketingChrome({ path, children, ...actions }: Actions & { path
         <nav className="site-desktop-nav" aria-label="Main navigation">{NAVIGATION.map(([href, label]) => <a key={href} href={href} aria-current={path === href ? 'page' : undefined}>{label}</a>)}</nav>
         <div className="site-nav-actions">
           {!actions.isSignedIn && <ActionLink href="/home?auth=login" action={actions.onSignIn} className="site-login">Sign in</ActionLink>}
-          <StartLink {...actions} className="site-button site-button-small" label={actions.isSignedIn ? 'Workspace' : 'Start free'} />
+          <StartLink {...actions} className="site-button site-button-small" label={actions.isSignedIn ? 'Workspace' : 'Sign up'} />
           <button className="site-menu-button" aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={menuOpen} aria-controls="site-mobile-navigation" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X size={22} /> : <Menu size={22} />}</button>
         </div>
       </div>
@@ -164,8 +164,26 @@ export function FeatureExplorer({ headingLevel = 3 }: { headingLevel?: 2 | 3 }) 
 
 export function MarketingHome(actions: Actions) {
   return <main id="main-content" className="launch-home">
-    <section className="launch-hero" data-theme="dark"><div className="site-container launch-hero-layout"><div className="launch-hero-copy"><h1>Build APIs.<br /><span>Stay in flow.</span></h1><p>Build, test, mock and monitor APIs in one free developer workspace. Inspect responses and capture test emails alongside your team.</p><div className="launch-hero-actions"><StartLink {...actions} label={actions.isSignedIn?'Open workspace':'Start building'} /><a href="#product-preview" className="site-text-link">Try a sample<ArrowDown size={17}/></a></div><div className="launch-hero-notes"><span><Check size={15}/>Every feature is free to use.</span><a href="/help#import">Bring your existing collections<ArrowRight size={14}/></a></div></div><RequestExample /></div><nav className="site-container launch-product-index" aria-label="Product areas">{PRODUCT_AREAS.map(area=><a href={`#product-${area.id}`} key={area.id}>{area.short}<ArrowRight size={14}/></a>)}</nav></section>
-    <div className="site-band"><div className="site-compatibility site-container"><span>Import from</span><ul aria-label="Supported import formats">{['Postman','OpenAPI','cURL','HAR','Insomnia','Bruno'].map(format=><li key={format}>{format}</li>)}</ul><a href="/help#import" aria-label="Learn about importing API collections"><ArrowRight size={20}/></a></div></div>
+    <section className="launch-hero" data-theme="dark">
+      <div className="site-container launch-hero-layout">
+        <div className="launch-hero-copy">
+          <h1>Build APIs.<br /><span>Stay in flow.</span></h1>
+          <p>Send requests, test edge cases and monitor your APIs. Share collections and inspect test emails in one workspace.</p>
+          <div className="launch-hero-actions">
+            <StartLink {...actions} label={actions.isSignedIn ? 'Open workspace' : 'Start building'} />
+            <a href="#product-preview" className="site-text-link"><Play size={16} aria-hidden="true" />Try a sample</a>
+          </div>
+          <div className="launch-hero-notes"><Check size={16} aria-hidden="true" />Every feature is free to use.</div>
+        </div>
+        <RequestExample />
+      </div>
+    </section>
+    <div className="site-band">
+      <div className="site-compatibility site-container">
+        <a href="/help#import">Import a collection <ArrowRight size={16} aria-hidden="true" /></a>
+        <ul aria-label="Supported import formats">{['Postman','OpenAPI','cURL','HAR','Insomnia','Bruno'].map(format => <li key={format}>{format}</li>)}</ul>
+      </div>
+    </div>
     <section className="site-section site-container launch-product-section" id="workflows"><div className="site-section-heading"><h2>What you can do with SilkKite</h2><p>Use the same saved requests to run tests, investigate failures and share working examples.</p></div><ProductAreas /></section>
     <section className="launch-playground" data-theme="dark"><div className="site-container"><div className="site-section-heading"><h2>Try the workspace</h2><p>Send a sample request, challenge an access rule or simulate a failure. These examples run locally and never contact your services.</p></div><ProductPreview /></div></section>
     <div className="site-band"><section className="site-section site-container launch-flow"><div className="site-section-heading"><h2>From first request to release</h2><p>Start small and take the useful work with you, from an imported collection to a repeatable team workflow.</p></div><DeveloperJourney /></section></div>

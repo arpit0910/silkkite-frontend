@@ -1,14 +1,14 @@
-import { useState } from 'react';
-import { ArrowRight, FolderOpen, Send, CheckCircle2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowRight, FolderOpen, Send, CheckCircle2, Copy, Check } from 'lucide-react';
 
 
 export const PRODUCT_AREAS = [
-  { id: 'build', title: 'Build & inspect', short: 'Build APIs', description: 'From a single request to a complete collection. Work with your protocols, auth, environments and response details in one place.', proof: 'HTTP · GraphQL · WebSocket · SSE · raw gRPC', href: '/features#author', link: 'Explore the API workspace', secondary: '/features#inspect', secondaryLabel: 'Response inspection' },
-  { id: 'test', title: 'Test & validate', short: 'Run tests', description: 'Turn expected behavior into repeatable checks. Run collections, validate contracts and compare access across test identities.', proof: 'Assertions · Contracts · Access checks', href: '/api-security-testing', link: 'Explore API testing', secondary: '/features#test', secondaryLabel: 'Collection runs' },
-  { id: 'simulate', title: 'Load & simulate', short: 'Load & mocks', description: 'Find the slow paths and rehearse the failures. Reuse saved requests for load tests and build against configurable mock services.', proof: 'Load profiles · Latency · Stateful mocks', href: '/api-load-testing', link: 'Explore load testing', secondary: '/api-mocking', secondaryLabel: 'Mock services' },
-  { id: 'observe', title: 'Monitor & debug', short: 'Monitor APIs', description: 'Keep checking after the first successful response. Watch endpoints, inspect their history and capture incoming webhooks.', proof: 'HTTP checks · History · Webhook capture', href: '/api-monitoring', link: 'Explore monitoring', secondary: '/features#operate', secondaryLabel: 'Debugging tools' },
-  { id: 'email', title: 'Capture & inspect email', short: 'Test email', description: 'Check the message behind a signup, reset or receipt. Capture SMTP email privately and inspect the content and attachments.', proof: 'Private inboxes · HTML & text · Attachments', href: '/email-testing', link: 'Explore email testing', secondary: '/help#email', secondaryLabel: 'SMTP setup guide' },
-  { id: 'collaborate', title: 'Collaborate & ship', short: 'Ship together', description: 'Keep requests and knowledge moving with your team. Share workspaces, publish API docs and take repeatable collection runs into CI.', proof: 'Team roles · Documentation · CI starters', href: '/features#operate', link: 'Explore team workflows', secondary: '/help#self-host', secondaryLabel: 'Deployment options' },
+  { id: 'build', title: 'Build & inspect', description: 'From a single request to a complete collection. Work with your protocols, auth, environments and response details in one place.', proof: 'HTTP · GraphQL · WebSocket · SSE · raw gRPC', href: '/features#author', link: 'Explore the API workspace', secondary: '/features#inspect', secondaryLabel: 'Response inspection' },
+  { id: 'test', title: 'Test & validate', description: 'Turn expected behavior into repeatable checks. Run collections, validate contracts and compare access across test identities.', proof: 'Assertions · Contracts · Access checks', href: '/api-security-testing', link: 'Explore API testing', secondary: '/features#test', secondaryLabel: 'Collection runs' },
+  { id: 'simulate', title: 'Load & simulate', description: 'Find the slow paths and rehearse the failures. Reuse saved requests for load tests and build against configurable mock services.', proof: 'Load profiles · Latency · Stateful mocks', href: '/api-load-testing', link: 'Explore load testing', secondary: '/api-mocking', secondaryLabel: 'Mock services' },
+  { id: 'observe', title: 'Monitor & debug', description: 'Keep checking after the first successful response. Watch endpoints, inspect their history and capture incoming webhooks.', proof: 'HTTP checks · History · Webhook capture', href: '/api-monitoring', link: 'Explore monitoring', secondary: '/features#operate', secondaryLabel: 'Debugging tools' },
+  { id: 'email', title: 'Capture & inspect email', description: 'Check the message behind a signup, reset or receipt. Capture SMTP email privately and inspect the content and attachments.', proof: 'Private inboxes · HTML & text · Attachments', href: '/email-testing', link: 'Explore email testing', secondary: '/help#email', secondaryLabel: 'SMTP setup guide' },
+  { id: 'collaborate', title: 'Collaborate & ship', description: 'Keep requests and knowledge moving with your team. Share workspaces, publish API docs and take repeatable collection runs into CI.', proof: 'Team roles · Documentation · CI starters', href: '/features#operate', link: 'Explore team workflows', secondary: '/help#self-host', secondaryLabel: 'Deployment options' },
 ] as const;
 
 export function OrderBody() {
@@ -20,22 +20,53 @@ export function OrderBody() {
   </pre>;
 }
 
+const sampleViews = ['Body', 'Headers', 'Tests'] as const;
+type SampleView = typeof sampleViews[number];
+
 export function RequestExample() {
-  const [view, setView] = useState<'Body' | 'Headers' | 'Tests'>('Body');
-  return <section className="request-example" aria-label="Sample request and response">
-    <div className="example-bar"><FolderOpen size={16} />Orders API <span>/</span> Get an order <small>Sample</small></div>
-    <div className="example-address"><code><b>GET</b> <span>https://api.example.com</span>/orders/42</code>
-      <a href="#product-preview" aria-label="Try sending a sample request"><Send size={15}/>Try it</a>
+  const [view, setView] = useState<SampleView>('Body');
+  const [copied, setCopied] = useState('');
+  const output = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(''), 2000);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+
+  async function copyOutput() {
+    try {
+      await navigator.clipboard.writeText(output.current?.innerText ?? '');
+      setCopied('Copied');
+    } catch {
+      setCopied('Copy unavailable');
+    }
+  }
+
+  return <section className="request-example" data-theme="light" aria-label="Sample request and response">
+    <div className="example-bar">
+      <FolderOpen size={17} aria-hidden="true" /> Orders API <span>/</span> Get an order
+      <small>Sample</small>
+    </div>
+    <div className="example-address">
+      <code><b>GET</b> <span>https://api.example.com</span>/orders/42</code>
+      <a href="#product-preview" aria-label="Try sending a sample request"><Send size={15} aria-hidden="true" />Try it</a>
     </div>
     <div className="example-header"><span>Headers</span><code>Accept</code><code>application/json</code></div>
-    <div className="example-results">
-      <div className="example-tabs">{(['Body','Headers','Tests'] as const).map(tab =>
-        <button key={tab} type="button" aria-pressed={view === tab} onClick={() => setView(tab)}>{tab}</button>)}
-        <strong><CheckCircle2 size={15}/>200 OK</strong>
+    <div className="example-results" data-theme="dark">
+      <div className="example-tabs">
+        {sampleViews.map(tab => <button key={tab} type="button" aria-pressed={view === tab}
+          onClick={() => { setView(tab); setCopied(''); }}>{tab}</button>)}
+        <strong><CheckCircle2 size={14} aria-hidden="true" />200 OK</strong>
       </div>
-      <div className="example-output" aria-live="polite">
+      <div className="example-output" aria-live="polite" ref={output}>
         {view === 'Body' ? <OrderBody /> : view === 'Headers' ? <pre>Content-Type: application/json{'\n'}Cache-Control: no-store</pre> :
           <p><CheckCircle2 size={16} /> Passed · Response status is 200</p>}
+      </div>
+      <div className="example-footer">
+        <span>{view === 'Body' ? 'application/json' : view === 'Headers' ? 'Response headers' : '1 test passed'}</span>
+        <button type="button" onClick={copyOutput} aria-live="polite">
+          {copied === 'Copied' ? <Check size={14} /> : <Copy size={14} />}{copied || 'Copy'}
+        </button>
       </div>
     </div>
   </section>;

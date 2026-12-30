@@ -142,7 +142,6 @@
 .site-email-waiting p{font-size:14px}
 
 .site-compatibility{display:flex;align-items:center;gap:24px;justify-content:space-between;padding-block:24px;border-block:1px solid var(--site-rule)}
-.site-compatibility>span{font-size:14px;color:var(--site-muted)}
 .site-compatibility ul{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(18px,2.5vw,38px);padding:0;margin:0;font-size:16px;font-weight:500}
 .site-section-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:40px;margin-bottom:36px}
 .site-section-heading h2{max-width:20ch}
@@ -351,9 +350,7 @@
 .site-load-report dt{font-size:12px}
 .site-load-report>div span{flex-basis:100%;margin:0}
 .site-compatibility{flex-wrap:wrap;gap:16px;padding-block:22px}
-.site-compatibility>span{width:100%;font-size:14px}
 .site-compatibility ul{justify-content:flex-start;gap:10px 20px;font-size:15px;flex:1}
-.site-compatibility>a{min-width:30px;min-height:44px;display:flex;align-items:center}
 .site-section-heading{display:block;margin-bottom:28px}
 .site-section-heading p{margin-top:20px;font-size:16px}
 .site-section-heading>.site-text-link{margin-top:16px}

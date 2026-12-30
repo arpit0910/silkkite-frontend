@@ -8,6 +8,14 @@ import entryHtml from '../index.html?raw';
 import { PRODUCT_AREAS } from './marketing/LaunchProduct.js';
 
 describe('public website and crawlable page contracts', () => {
+  it('links Sign up to registration and keeps the six capabilities without a shortcut bar', () => {
+    const home = renderToString(<MarketingSite path="/" />);
+    expect(home).toMatch(/href="\/home\?auth=register"[^>]*>Sign up</);
+    expect(home).not.toContain('launch-product-index');
+    expect(home).not.toContain('Start free');
+    expect(renderToString(<MarketingSite path="/" isSignedIn />)).toMatch(/href="\/home"[^>]*>Workspace</);
+  });
+
   it('gives six product areas equal structural prominence with real illustration assets', () => {
     const html = renderToString(<MarketingSite path="/" />);
     expect(PRODUCT_AREAS).toHaveLength(6);

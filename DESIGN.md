@@ -102,7 +102,7 @@ The [design system](docs/design-system.md) defines the current colors, typograph
 
 ## Product presentation
 
-Keep the original SilkKite mark and #27211D foundation. Show an illustrative Orders request and response in the hero. Give all six capabilities equal space and preserve the working sample controls, import links, free offering and legal draft labels. Never imply that simulated examples are live traffic. Do not add unsupported performance or security claims.
+Keep the original SilkKite mark and #27211D foundation. Keep the header Sign up action linked to registration. Pair a light Orders request with a dark response and a Copy action for the selected sample. Follow the hero directly with supported imports. Give all six capabilities equal space and preserve the working sample controls, import links, free offering and legal draft labels. Never imply that simulated examples are live traffic. Do not add unsupported performance or security claims.
 
 Use the local React, Tailwind and CSS variable system. Keep the workspace fluid and compact. Check light, dark, keyboard, reduced motion, mobile and landscape behavior. Validate the production prerender and keep existing route metadata.
 
